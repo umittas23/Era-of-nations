@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Swedish Empire / Carolean era: Blue with golden cross + Three Crowns -->
+  <rect width="900" height="600" fill="#006AA7"/>
+  <!-- Yellow cross -->
+  <rect x="0" y="230" width="900" height="140" fill="#FECC02"/>
+  <rect x="280" y="0" width="140" height="600" fill="#FECC02"/>
+  <!-- Three crowns (Tre Kronor) in blue on cross -->
+  <!-- Top-left quadrant crowns -->
+  <g fill="#006AA7">
+    <!-- Crown 1 (upper left quadrant) -->
+    <rect x="90" y="95" width="60" height="16" rx="3"/>
+    <polygon points="90,95 103,73 116,95" fill="#006AA7"/>
+    <polygon points="107,95 120,73 133,95" fill="#006AA7"/>
+    <polygon points="107,95 147,73 150,95" fill="#006AA7"/>
+    <rect x="90" y="111" width="60" height="24" rx="3"/>
+    <!-- Crown 2 (upper right quadrant) -->
+    <rect x="550" y="95" width="60" height="16" rx="3"/>
+    <polygon points="550,95 563,73 576,95" fill="#006AA7"/>
+    <polygon points="563,95 576,73 589,95" fill="#006AA7"/>
+    <polygon points="563,95 603,73 610,95" fill="#006AA7"/>
+    <rect x="550" y="111" width="60" height="24" rx="3"/>
+    <!-- Crown 3 (lower center - between lower quadrants) -->
+    <rect x="320" y="420" width="60" height="16" rx="3"/>
+    <polygon points="320,420 333,398 346,420" fill="#006AA7"/>
+    <polygon points="333,420 346,398 359,420" fill="#006AA7"/>
+    <polygon points="333,420 373,398 380,420" fill="#006AA7"/>
+    <rect x="320" y="436" width="60" height="24" rx="3"/>
+  </g>
+</svg>

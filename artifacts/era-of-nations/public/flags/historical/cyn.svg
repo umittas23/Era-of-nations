@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 300">
+  <!-- White background -->
+  <rect width="450" height="300" fill="white"/>
+  <!-- Red top stripe (10%) -->
+  <rect width="450" height="30" fill="#E30A17"/>
+  <!-- Red bottom stripe (10%) -->
+  <rect y="270" width="450" height="30" fill="#E30A17"/>
+  <!-- Red crescent: large circle minus offset white circle -->
+  <circle cx="200" cy="150" r="62" fill="#E30A17"/>
+  <circle cx="228" cy="150" r="52" fill="white"/>
+  <!-- Red 5-pointed star, center (315,150), outer r=28, inner r=11 -->
+  <polygon
+    points="315,122 321.5,140.1 341.7,141.0 326.3,153.8 331.9,173.6 315,162.5 298.1,173.6 303.7,153.8 288.3,141.0 308.5,140.1"
+    fill="#E30A17"/>
+</svg>

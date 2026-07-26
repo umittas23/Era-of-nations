@@ -1,0 +1,13 @@
+Projemizde hem tek oyunculu hem de genel oyun akışında bazı kritik mekaniksel hatalar (buglar) var. Lütfen aşağıdaki 6 hatayı sırasıyla incele, kodlardaki mantık hatalarını bul ve hepsini tek seferde düzelt:
+​İl Fethetme Barının Sıfırlanması Hatası:
+Bir ili fethederken fetih barı biraz doluyor ama sonra kendi kendine sıfırlanıp iptal oluyor, şehir fethedilemiyor. Bunun sebebi muhtemelen oyunun saniyelik güncelleme (tick) döngüsünün, fetih durumunu sürekli baştan tetiklemesi veya ordunun o ilde sabit durduğunu algılayamamasıdır. Fetih başladığında, ordu o ilden ayrılmadığı veya saldırıya uğramadığı sürece fetih ilerlemesinin sıfırlanmamasını sağla.
+​Haritada Rastgele Savaş İşaretlerinin Çıkması:
+Haritanın alakasız yerlerinde, orada hiç ordu olmamasına rağmen rastgele savaş/çarpışma simgeleri beliriyor. Savaş bittikten veya ordular yok olduktan sonra aktif savaşlar listesinden (active battles state) bu savaşların temizlendiğinden emin ol. Hayalet savaşları tamamen yok et.
+​Düşman Orduların Işınlanması Hatası:
+Düşman ordusuna saldırmak için hareket ettiğimde veya onlar hareket ettiğinde, ordular yolda yürümek yerine bir anda hedef ile ışınlanıyor. Orduların hareket yollarını (pathfinding) ve harita üzerindeki konum güncellemelerini yumuşat (smooth transition). Anlık konum eşitlemelerini saniyede bir yapmak yerine akıcı hale getir.
+​Düşman Orduların Pasifliği (Benim İlimi Fethetmeme Sorunu):
+Yapay zeka (bot) orduları benim illerimi ele geçirmeye çalışmıyor, sadece savunma yapıyor gibi pasif kalıyorlar. Botların saldırganlık kodunu güncelle: Eğer bot ordusu oyuncunun boş veya zayıf korunan bir iline komşuysa, o ili fethetmek için doğrudan ordu göndersin ve fetih mekaniğini başlatsın.
+​Savaştan Geri Çekilememe (Sonsuz Döngü) Hatası:
+Savaş sırasında başka bir ile gitmek için "Geri Çekil" dediğimde ordu gitmiyor, gitmeye çalışıyor gibi görünüp bugda kalıyor. Bunun sebebi ordu hala "savaşta" (isFighting: true) olarak kaldığı için hareket kodunun kilitlenmesidir. Geri çekilme butonuna basıldığında; önce ordunun aktif savaş bağı koparılsın, savaş durumu sonlandırılsın ve ardından ordu güvenli ile hareket ettirilsin.
+​Barış Sonrası Orduların Silinmeme ve Savaşın Bitmeme Hatası:
+Bir ülkeyle barış anlaşması yapılmasına rağmen, o an haritada devam eden orduların savaş animasyonları durmuyor, ordular silinmiyor veya garip görsel hatalar oluşuyor. Barış imzalandığı an, o iki ülke arasındaki tüm aktif savaşları (active battles) derhal sonlandır, savaş animasyonlarını kaldır ve orduların savaş durumlarını sıfırla.

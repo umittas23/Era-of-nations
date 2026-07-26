@@ -1,0 +1,26 @@
+---
+name: Province Adjacency Data Gap
+description: 457 provinces in provinces.json had empty neighbors[], making them unreachable by land pathfinding. Fixed via centroid proximity.
+---
+
+## Rule
+Any time `findDiplomacyAwarePath` / `findLandPath` returns null for same-country movement, the first suspect is empty `neighbors[]` in provinces.json — NOT a bug in pathfinding logic.
+
+## What Happened
+457 out of 4584 provinces had `neighbors: []` in `lib/game-engine/data/provinces.json`. This caused `findDiplomacyAwarePath` to fail (BFS finds no adjacent nodes from the stranded province), falling through to the "no_land_route" → "ship required" toast. Affected landlocked/coastal provinces like ARM-5 (Gegharkunik), AUT-6 (Tirol), AZE-8, BEL-1, and many others.
+
+## Why It Happened
+The TopoJSON shared-arc detection approach failed: these provinces' polygon arcs don't share vertices with adjacent provinces (data quality gap in the source cartography). The `neighbors` field was simply never populated for these provinces during initial data generation.
+
+## Fix Applied
+Script (`python3`) using TopoJSON centroid proximity (1.2° Euclidean threshold):
+1. Decoded centroid for each of 4594 TopoJSON geometries via arc delta-decoding
+2. For each of 457 stranded provinces, found all provinces within 1.2° centroid distance
+3. Added bidirectional connections
+
+**Result**: 294 provinces fixed, 163 remain with empty neighbors (true isolated islands — correct). ARM-5 now has 6 ARM + 19 AZE neighbors.
+
+## How to Apply
+- If a future province update resets neighbors[], re-run the centroid proximity script
+- 163 true-island provinces legitimately have empty neighbors — do not try to fix them
+- The 1.2° threshold was calibrated for Armenia's province sizes; may be too loose for very small countries (adds many neighbors) but doesn't break gameplay

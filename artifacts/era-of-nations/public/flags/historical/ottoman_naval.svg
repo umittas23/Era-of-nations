@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Ottoman Naval Flag: Red field, white crescent + single star (distinct proportions) -->
+  <rect width="900" height="600" fill="#C8102E"/>
+  <!-- Crescent — thicker and more open than modern Turkish flag -->
+  <circle cx="370" cy="300" r="190" fill="white"/>
+  <circle cx="445" cy="290" r="155" fill="#C8102E"/>
+  <!-- 8-pointed star (not 5-pointed like modern Turkey) -->
+  <g transform="translate(590,300)" fill="white">
+    <polygon points="0,-55 13,-13 55,0 13,13 0,55 -13,13 -55,0 -13,-13"/>
+    <polygon points="0,-55 13,-13 55,0 13,13 0,55 -13,13 -55,0 -13,-13"
+             transform="rotate(45)"/>
+  </g>
+</svg>

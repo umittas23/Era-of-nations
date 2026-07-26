@@ -1,0 +1,34 @@
+​1. Savaş Mekaniği: Çarpışma ve Canlı Savaş Animasyonu
+​İki ordu aynı il (province) sınırlarına girdiğinde sistem otomatik olarak bir savaş durumu başlatacak.
+​Savaş Animasyonu (Harita Üstü Görsel Şölen):
+​Savaş başladığında, o ilin tam ortasında orduların sprite'ları yerine birbirine vuran kılıçlar, patlama efektleri veya küçük askerlerin birbirine hücum ettiği loop eden bir savaş animasyonu (sprite sheet) döner.
+​Üstlerinde iki ordunun da kalan asker sayısını gösteren, can barı (health bar) gibi azalan iki farklı renkli bar yer alır.
+​Arkada Dönen Matematik (Sunucu Tarafında):
+​Hile olmaması için savaş hasarları saniyede bir (tick tabanlı) sunucuda hesaplanır.
+​Orduların güçlerine göre (örneğin savunma bonusu, general etkisi veya ordu büyüklüğü) saniyede bir birbirlerinin asker sayısını düşürürler.
+​2. Taktiksel Geri Çekilme (Retreat)
+​Savaş başladığında oyuncu çaresiz kalmamalı, ordusunu kurtarabilmeli.
+​Nasıl Çalışır?
+​Savaş animasyonu devam ederken, savaşın olduğu ile tıkladığında altta "Geri Çekil" (Retreat) butonu aktif olur.
+​Butona basınca haritada orduyu kaçırmak istediğin komşu (ve sana ait olan) bir ili seçersin.
+​Dengelenmesi (Penalty):
+​Geri çekilmek bedava olmamalı. Ordu arkasını dönüp kaçarken darbe alacağı için kaçış anında mevcut asker sayısının %15'ini anında kaybeder. Bu da oyuncuyu "savaşıp ölmek mi, yoksa ağır kayıpla kaçmak mı" ikilemine sokar.
+​3. İl Fethetme ve "İşgal Çizgileri" (Agedeki Gibi)
+​Görselliği en çok besleyecek ve haritayı canlandıracak mekanik tam olarak bu.
+​İşgal Süreci (Occupation Timer):
+​Eğer bir ilde düşman ordusu yoksa ve senin ordun o ilin üstüne gelirse, ilin üzerinde 3 saniyelik bir geri sayım barı (Fetih Barı) dolar.
+​Süre bittiğinde il fethedilmiş olur.
+​Çizgili Görsel Efekt (The Stripe Overlay):
+​Fetih tamamlandığı an, o ilin kendi renginin üzerine yarı saydam, çapraz kırmızı çizgiler (işgal deseni) gelir.
+​Bunu Unity'de ilin sprite'ının üzerine yarı saydam çizgili bir maske overlay (katman) koyarak veya basit bir shader ile yapabiliriz.
+​Kurtarma (Liberation):
+​Eğer ilin asıl sahibi kendi ordusuyla tekrar o çizgili ilin üzerine gelip 3 saniye beklerse, çizgiler kalkar ve il eski temiz haline geri döner.
+​4. Barış Mekaniği: Savaş Skoru ve Masası
+​Savaşlar sonsuza kadar sürmez. Oyunu asıl stratejik kılan şey barış masasıdır.
+​Savaş Skoru (War Score):
+​Savaş boyunca kazandığın her muharebe sana +1 ile +5 arası, işgal ettiğin her çizgili il ise sana +10 Savaş Skoru kazandırır. Maksimum skor %100 olur.
+​Barış Masası Ekranı:
+​Oyuncu "Barış Teklif Et" dediğinde bir UI (arayüz) açılır.
+​Burada sol tarafta işgal ettiğin illerin listesi görünür. Her ilin savaş skoru değeri vardır (örneğin başkent 40 puan, küçük bir il 10 puan).
+​Biriktirdiğin toplam savaş skoruna göre (örneğin %60 skorun varsa) o sınıra kadar il seçip düşmandan talep edebilirsin.
+​Karşı taraf teklifi kabul ederse, o iller tamamen senin rengine boyanır ve üzerlerindeki kırmızı çizgiler silinip kalıcı olarak senin toprağın olur.

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Mongol Empire: Blue field with gold Soyombo-inspired symbol -->
+  <rect width="900" height="600" fill="#2255AA"/>
+  <!-- Simplified Soyombo / fire symbol in gold -->
+  <g transform="translate(450,300)" fill="#FFD700">
+    <!-- Flame top -->
+    <polygon points="0,-220 -30,-160 0,-180 30,-160"/>
+    <polygon points="-25,-170 -55,-110 -25,-130 0,-140"/>
+    <polygon points="25,-170 55,-110 25,-130 0,-140"/>
+    <!-- Sun circle -->
+    <circle cx="0" cy="-80" r="40" fill="#FFD700"/>
+    <!-- Crescent moon below sun -->
+    <path d="M -35,-30 Q 0,10 35,-30 Q 0,-50 -35,-30 Z"/>
+    <!-- Yin-yang bars -->
+    <rect x="-60" y="10" width="120" height="20" rx="10"/>
+    <rect x="-80" y="40" width="160" height="20" rx="10"/>
+    <!-- Taijitu (simplified) -->
+    <rect x="-60" y="70" width="120" height="20" rx="10"/>
+    <!-- Two vertical bars flanking -->
+    <rect x="-120" y="-50" width="20" height="170" rx="8"/>
+    <rect x="100" y="-50" width="20" height="170" rx="8"/>
+  </g>
+</svg>

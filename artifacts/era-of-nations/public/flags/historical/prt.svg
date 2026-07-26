@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Portuguese Kingdom flag: Blue cross on white, with castle/sphere in center -->
+  <rect width="900" height="600" fill="white"/>
+  <!-- Blue border/cross sections -->
+  <rect width="900" height="120" fill="#003399"/>
+  <rect y="480" width="900" height="120" fill="#003399"/>
+  <rect width="140" height="600" fill="#003399"/>
+  <rect x="760" width="140" height="600" fill="#003399"/>
+  <!-- White field -->
+  <rect x="140" y="120" width="620" height="360" fill="white"/>
+  <!-- 5 blue shields in quincunx pattern -->
+  <rect x="360" y="190" width="80" height="60" fill="#003399"/>
+  <rect x="460" y="190" width="80" height="60" fill="#003399"/>
+  <rect x="260" y="270" width="80" height="60" fill="#003399"/>
+  <rect x="360" y="270" width="180" height="60" fill="#003399"/>
+  <rect x="560" y="270" width="80" height="60" fill="#003399"/>
+  <rect x="360" y="350" width="80" height="60" fill="#003399"/>
+  <rect x="460" y="350" width="80" height="60" fill="#003399"/>
+  <!-- White bezants on shields (simplified) -->
+  <circle cx="400" cy="220" r="8" fill="white"/>
+  <circle cx="500" cy="220" r="8" fill="white"/>
+  <circle cx="300" cy="300" r="8" fill="white"/>
+  <circle cx="450" cy="300" r="8" fill="white"/>
+  <circle cx="600" cy="300" r="8" fill="white"/>
+  <circle cx="400" cy="380" r="8" fill="white"/>
+  <circle cx="500" cy="380" r="8" fill="white"/>
+  <!-- Red castle border (simplified) -->
+  <rect x="140" y="120" width="620" height="20" fill="#CC0000" opacity="0.4"/>
+</svg>

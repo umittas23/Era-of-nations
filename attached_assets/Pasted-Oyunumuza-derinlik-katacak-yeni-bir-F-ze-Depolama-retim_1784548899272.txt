@@ -1,0 +1,21 @@
+Oyunumuza derinlik katacak yeni bir Füze Depolama/Üretim sistemi, Askeri Ticaret Pazarı ve Füze Hasar/Animasyon mekanikleri eklemek istiyorum. Lütfen aşağıdaki tüm özellikleri projedeki ekonomi, bina, askeri ve görsel sistemlere entegre et:
+Cephanelik (Bina) ve Füze Depolama Mekaniği:
+İllere inşa edilebilen "Cephanelik" (Arsenal / Silo) adında yeni bir askeri bina ekle.
+Üretilen füzeler küresel bir havuzda değil, hangi ildeki cephanelikte üretildiyse o ilin envanterinde (local inventory) depolansın.
+Eğer bir düşman ülkesi veya oyuncu, içinde cephanelik ve füze olan bir ili tamamen fethederse (işgal çizgileri dolup il el değiştirdiğinde), o ilde depolanan tüm füzeler anında fetihten kazanan yeni ülkenin envanterine geçsin (yağmalama mekaniği).
+Füze Modelleri, Çeşitleri ve Yüzdesel Hasar Mekaniği:
+Oyunda üretilebilecek 4 farklı füze modeli tanımla. Bu füzeler düştükleri ilin nüfusuna ve eğer o ilde bir ordu bulunuyorsa mevcut orduya yüzdesel (%) olarak hasar versin:
+Kısa Menzilli Füze: Geliştirmesi ucuz, sadece komşu illeri vurabilir. Düştüğü ildeki orduya %10, ilin nüfusuna %5 hasar verir.
+Orta Menzilli Seyir Füzesi: Maliyeti normal, 3-4 il uzağa gidebilir. Düştüğü ildeki askeri binalara hasar verir, ayrıca orduya %25, ilin nüfusuna %15 hasar verir.
+Kıtalararası Kinetik Füze: Pahalı, haritanın her yerine gidebilir. Düştüğü ildeki orduya %50, ilin nüfusuna %30 hasar verir.
+Atom Bombası (Nükleer Füze): Üretmesi aşırı pahalı ve uzun sürer. Atıldığı ildeki orduyu %100 (tamamen) yok eder, ilin nüfusuna %90 hasar verir. Ayrıca ilin ekonomisini sıfırlar ve o ili birkaç dakikalığına kimsenin alamayacağı çorak bir toprağa dönüştürür.
+Füze Fırlatma ve Etki Animasyonları:
+Bir füze ateşlendiğinde, ateşlenen kaynak ilden hedef ile doğru harita üzerinde kavisli (parabolik) bir şekilde uçan ve arkasında hafif bir iz (trail) bırakan bir füze görseli/efekti ilerlesin.
+Füze hedef ile ulaştığı anda, ilin üzerinde güzel bir patlama animasyonu devreye girsin. Atom bombası için haritada klasik bir nükleer mantar bulutu efekti, diğer füzeler için ise şık bir patlama/parlama efekti gösterilsin.
+Oyunun kasmaması için bu animasyonları CSS Keyframes veya hafif bir Canvas efekti kullanarak yap, tarayıcının işlemcisini yorma.
+Askeri Ticaret (Pazar) Sistemi:
+Ülkelerin birbirleriyle veya küresel pazar üzerinden askeri teçhizat alıp satabileceği bir "Askeri Ticaret" arayüzü ekle.
+Ticareti yapılabilecek ürünler: Piyade Silahı, Tank, Savaş Uçağı, Savaş Gemisi ve üretilen Füzeler olsun.
+Oyuncu veya bot ülkeler ellerindeki fazla askeri araçları belirledikleri bir altın fiyatı karşılığında pazara koyabilsin.
+Parası olan başka bir ülke bu silahları satın aldığında, satıcının kasasına altın eklenirken, silahlar alıcı ülkenin envanterine transfer edilsin. Yapay zeka (bot) ülkeler de savaşa girdiklerinde bu pazardan otomatik olarak araç satın alabilsin.
+Lütfen bu mekanikleri mevcut harita, ordu, nüfus yapısı ve state yönetim kodlarıyla tam uyumlu, performansı hiç düşürmeyecek şekilde sisteme ekle. hem çok oyunculu hemde tek oyunculu için

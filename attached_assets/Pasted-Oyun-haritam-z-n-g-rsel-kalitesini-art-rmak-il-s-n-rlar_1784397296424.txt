@@ -1,0 +1,15 @@
+Oyun haritamızın görsel kalitesini artırmak, il sınırlarını, nehirleri ve ülke sınırlarını profesyonel bir strateji oyunu standartlarına getirmek istiyorum. Şu an bu unsurlar birbirine karışabiliyor veya net görünmüyor. Harita çizim sistemini (SVG / Canvas yapısını) şu profesyonel kurallara göre tamamen yeniden düzenle:
+​Katman Hiyerarşisi (Layering System):
+Haritadaki tüm elementlerin üst üste binme sırasını kesin hatlarla ayır. En alttan en üste doğru katman sıralaması tam olarak şöyle olmalı:
+​En Alt Katman: Denizler, okyanuslar ve temel kara parçası (Landmass).
+​İkinci Katman: Nehirler ve göller. Nehir çizgileri kara parçasının üstünde ama il/ülke sınırlarının altında kalmalı.
+​Üçüncü Katman: İl (eyalet) sınırları. İnce ve yarı saydam çizgilerle çizilmeli.
+​En Üst Katman: Ülke (krallık/devlet) dış sınırları. En net ve en belirgin katman burası olmalı.
+​Çizgi (Stroke) ve Sınır Ayrımı:
+​İl Sınırları: Komşu iki ilin çizgileri üst üste bindiğinde kalınlaşma yapmasın (stroke-alignment veya vector-effect kullan). Çizgiler açık gri veya hafif koyu tonlarda, ince (örneğin 0.5px veya 1px) olmalı.
+​Ülke Sınırları: Farklı iki ülkenin birleştiği sınırlar, il içi sınırlardan en az 2-3 kat daha kalın olmalı. Bu sınırları daha koyu, gerekirse hafifçe parlayan veya kesikli (dashed) çizgilerle çok belirgin hale getir. İç sınırlar rengini korurken, dış ülke sınırları net bir çerçeve oluşturmalı.
+​Nehirlerin Doğal Entegrasyonu:
+​Nehir çizgileri (paths), il ve ülke sınır çizgileriyle tamamen aynı kalınlıkta veya renkte olmasın. Nehirler mavi tonlarında ve uçlarına doğru incelen (tapered) veya doğal kıvrımlı su efektine sahip olmalı. Sınır çizgilerinin altından geçerek haritada kirlilik yaratması önlenmeli.
+​Dinamik Sınır Güncellemesi (War/Peace Borders):
+​Bir ülke barış anlaşmasıyla veya fetihle yeni bir il aldığında, sadece o ilin rengi değişmesin; ülkenin dış hatlarını belirleyen kalın "ülke sınırı" katmanı da dinamik olarak kendini güncellesin. Yeni toprağı içine alacak şekilde ana sınır çizgisi genişlemeli, içeride kalan eski sınırlar ise ince "il sınırı" moduna dönmeli.
+​Lütfen harita bileşenimizi (Map/Render kodlarını) bu katmanlama ve çizgi hiyerarşisine göre optimize ederek, sınırların birbirine karışmasını önleyen, tamamen pürüzsüz ve profesyonel bir harita görünümü oluştur.

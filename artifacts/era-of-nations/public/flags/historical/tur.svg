@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Ottoman Empire flag: Green field with white crescent and star -->
+  <!-- Green was the traditional Islamic / Ottoman dynastic color -->
+  <rect width="900" height="600" fill="#1A7A3C"/>
+  <!-- White crescent (open to right) -->
+  <circle cx="390" cy="300" r="175" fill="white"/>
+  <circle cx="450" cy="300" r="143" fill="#1A7A3C"/>
+  <!-- White 8-pointed star (Ottoman historical star had 8 points) -->
+  <g transform="translate(580,300)" fill="white">
+    <polygon points="0,-60 14,-14 60,0 14,14 0,60 -14,14 -60,0 -14,-14"/>
+    <polygon points="0,-60 14,-14 60,0 14,14 0,60 -14,14 -60,0 -14,-14"
+             transform="rotate(45)"/>
+  </g>
+</svg>

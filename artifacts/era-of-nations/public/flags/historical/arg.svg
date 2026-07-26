@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Argentine flag with Sol de Mayo -->
+  <rect width="900" height="200" fill="#74ACDF"/>
+  <rect y="200" width="900" height="200" fill="white"/>
+  <rect y="400" width="900" height="200" fill="#74ACDF"/>
+  <!-- Sol de Mayo (sun with face) -->
+  <g transform="translate(450,300)">
+    <!-- Rays (alternating straight and wavy/curved) -->
+    <g fill="#F6B40E" stroke="#85340A" stroke-width="2">
+      <!-- 16 straight rays -->
+      <polygon points="0,0 -10,-70 10,-70"/>
+      <polygon points="0,0 49,-50 62,-36"/>
+      <polygon points="0,0 70,-10 70,10"/>
+      <polygon points="0,0 49,50 62,36"/>
+      <polygon points="0,0 -10,70 10,70"/>
+      <polygon points="0,0 -49,50 -62,36"/>
+      <polygon points="0,0 -70,-10 -70,10"/>
+      <polygon points="0,0 -49,-50 -62,-36"/>
+      <!-- 8 wavy/flame rays between -->
+      <path d="M0,0 Q-5,-40 5,-55 Q15,-70 0,-80" fill="#F6B40E"/>
+      <path d="M0,0 Q30,-30 50,-25 Q70,-20 72,-40" fill="#F6B40E"/>
+      <path d="M0,0 Q40,10 45,35 Q50,60 65,65" fill="#F6B40E"/>
+      <path d="M0,0 Q20,35 10,55 Q0,75 15,82" fill="#F6B40E"/>
+      <path d="M0,0 Q-15,35 -5,55 Q5,75 -10,82" fill="#F6B40E"/>
+      <path d="M0,0 Q-40,15 -45,38 Q-50,60 -65,65" fill="#F6B40E"/>
+      <path d="M0,0 Q-40,5 -50,-20 Q-60,-45 -72,-45" fill="#F6B40E"/>
+      <path d="M0,0 Q-10,-38 5,-55 Q20,-72 5,-85" fill="#F6B40E"/>
+    </g>
+    <!-- Sun circle -->
+    <circle r="55" fill="#F6B40E" stroke="#85340A" stroke-width="2"/>
+    <!-- Face -->
+    <circle cx="-16" cy="-12" r="6" fill="#85340A"/>
+    <circle cx="16" cy="-12" r="6" fill="#85340A"/>
+    <path d="M -18,8 Q 0,26 18,8" fill="none" stroke="#85340A" stroke-width="4" stroke-linecap="round"/>
+    <!-- Eyebrows -->
+    <path d="M -22,-22 Q -16,-28 -10,-22" fill="none" stroke="#85340A" stroke-width="3"/>
+    <path d="M 10,-22 Q 16,-28 22,-22" fill="none" stroke="#85340A" stroke-width="3"/>
+  </g>
+</svg>

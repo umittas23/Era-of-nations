@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Austrian Empire (before Austro-Hungary): Red/White/Red tricolor -->
+  <rect width="900" height="200" fill="#ED2939"/>
+  <rect y="200" width="900" height="200" fill="white"/>
+  <rect y="400" width="900" height="200" fill="#ED2939"/>
+  <!-- Double-headed eagle in black on white stripe -->
+  <g transform="translate(450,300)" fill="#111111">
+    <ellipse cx="0" cy="10" rx="55" ry="65"/>
+    <ellipse cx="-110" cy="-20" rx="90" ry="35" transform="rotate(-15,-110,-20)"/>
+    <ellipse cx="110" cy="-20" rx="90" ry="35" transform="rotate(15,110,-20)"/>
+    <circle cx="-45" cy="-90" r="30"/>
+    <circle cx="45" cy="-90" r="30"/>
+    <!-- Crowns -->
+    <rect x="-62" y="-126" width="34" height="12"/>
+    <polygon points="-62,-126 -53,-145 -44,-126"/>
+    <polygon points="-44,-126 -35,-145 -28,-126"/>
+    <rect x="28" y="-126" width="34" height="12"/>
+    <polygon points="28,-126 37,-145 46,-126"/>
+    <polygon points="46,-126 55,-145 62,-126"/>
+  </g>
+</svg>

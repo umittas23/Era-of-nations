@@ -1,0 +1,73 @@
+// 1. DENİZ BÖLGELERİ VE KOMŞULUK HARİTASI (Karalar burada YOKTUR)
+// x ve y: Bölgenin denizdeki tam merkez koordinatları
+const seaZones = {
+  "sea_01": { id: "sea_01", name: "Karadeniz 01", x: 150, y: 100, neighbors: ["sea_02"] },
+  "sea_02": { id: "sea_02", name: "Karadeniz 02", x: 250, y: 120, neighbors: ["sea_01", "sea_03"] },
+  "sea_03": { id: "sea_03", name: "Karadeniz 03", x: 350, y: 110, neighbors: ["sea_02", "sea_04"] },
+  "sea_04": { id: "sea_04", name: "Karadeniz 04", x: 450, y: 130, neighbors: ["sea_03"] }
+};
+
+// 2. EN KISA DENİZ ROTASINI BULAN ALGORİTMA (BFS - Karadan geçmesi İMKANSIZDIR)
+function getSeaPath(startId, targetId) {
+  let queue = [[startId]];
+  let visited = new Set([startId]);
+
+  while (queue.length > 0) {
+    let path = queue.shift();
+    let current = path[path.length - 1];
+
+    if (current === targetId) return path;
+
+    for (let neighbor of seaZones[current].neighbors) {
+      if (!visited.has(neighbor)) {
+        visited.add(neighbor);
+        queue.push([...path, neighbor]);
+      }
+    }
+  }
+  return null; // Geçerli deniz yolu bulunamadı
+}
+
+// 3. GEMİ HAREKET SİSTEMİ (Zamancıl ve Adım Adım İlerleme)
+class Ship {
+  constructor(currentSeaId) {
+    this.currentZoneId = currentSeaId;
+    this.x = seaZones[currentSeaId].x;
+    this.y = seaZones[currentSeaId].y;
+    this.path = []; // İzleyeceği deniz durakları listesi
+    this.speed = 2; // Geminin ilerleme hızı
+  }
+
+  // Oyuncu bir deniz bölgesine tıkladığında çalışacak rota emri
+  moveTo(targetSeaId) {
+    const newPath = getSeaPath(this.currentZoneId, targetSeaId);
+    if (newPath) {
+      this.path = newPath.slice(1); // Başlangıç noktasını listeden çıkar, hedeflere odaklan
+    }
+  }
+
+  // Oyunun her karesinde (loop/frame) çalışan güncelleme fonksiyonu
+  update() {
+    if (this.path.length === 0) return; // Rota bitti, gemi varış noktasında duruyor
+
+    let nextZoneId = this.path[0];
+    let target = seaZones[nextZoneId];
+
+    // Şu anki konum ile sıradaki deniz noktası arasındaki mesafe
+    let dx = target.x - this.x;
+    let dy = target.y - this.y;
+    let distance = Math.sqrt(dx * dx + dy * dy);
+
+    if (distance < this.speed) {
+      // Sıradaki deniz durağına ulaştı!
+      this.x = target.x;
+      this.y = target.y;
+      this.currentZoneId = nextZoneId;
+      this.path.shift(); // Ulaşılan durağı listeden sil, sıradakine geç
+    } else {
+      // Bir sonraki deniz durağına doğru zamanla yürü
+      this.x += (dx / distance) * this.speed;
+      this.y += (dy / distance) * this.speed;
+    }
+  }
+}

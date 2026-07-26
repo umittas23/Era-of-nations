@@ -1,0 +1,18 @@
+SUNUCU MERKEZLİ KOORDİNAT YAYININDAN EMİR/OLAY TABANLI MULTIPLAYER MİMARİSİNE GEÇİŞ):
+​Oyundaki 10-20 saniyelik korkunç gecikmeyi ve ağ tıkanıklığını kökten çözmek için sunucu (Host) ile istemci (Client) arasındaki veri iletişim mantığını tamamen değiştiriyoruz.
+​Sunucunun saniyede 10 kez tüm harita ve ordu koordinatlarını hesaplayıp yayınladığı (10Hz state broadcast) hantal yapıyı tamamen iptal et. Bunun yerine Age of History (AOH) modlarının kullandığı hafif "Emir/Olay Tabanlı (Command-Driven) & Yerel Animasyon" mimarisine geç:
+​1. Sunucuda Sürekli Koordinat Hesaplamayı ve Yayını Durdur
+​Sunucu (server.js) veya Host tarafındaki sürekli ordu koordinat hesabı yapan setInterval döngülerini tamamen sil.
+​Sunucu artık sadece bir haberci (Relay Server) gibi çalışsın. Sunucunun tek görevi, bir oyuncudan gelen anlık emri (Command) diğer oyuncuya anında iletmek olsun.
+​2. Emir Tabanlı (Command-Driven) Veri Yapısı
+​Bir oyuncu orduyu yürüttüğünde sunucuya sadece tek seferlik küçük bir emir paketi gitsin:
+socket.emit("ARMY_MOVE_COMMAND", { armyId: "X", fromProvince: "A", toProvince: "B", departureTime: Date.now(), speed: Y })
+​Sunucu bu emri alır almaz diğer oyuncuya (istemciye) olduğu gibi yönlendirsin.
+​3. Animasyonları ve Çizimleri İstemciler Kendi Lokalinde Yapsın (Client-Side Simulation)
+​İstemci (client) sunucudan ARMY_MOVE_COMMAND emrini aldığı salisede, kendi bilgisayarındaki Canvas çizim döngüsü (requestAnimationFrame) üzerinden o ordu ikonunu başlangıç eyaletinden hedef eyalete doğru kendi ekran kartıyla tamamen yerel olarak yürütsün.
+​Sunucudan yol boyunca sürekli koordinat paketi beklenmesin. İstemci orduyu kendi hesaplamalarıyla pürüzsüzce kaydırsın.
+​4. Sadece Gün Dönümlerinde Eşitleme Yap (Milestone Sync)
+​Harita durumları, altın miktarları ve asker sayıları gibi kritik verilerin kesin eşitlemesi sadece ve sadece oyun içi gün değiştiğinde (Day Tick) veya bir ordu hedefe varıp savaşa girdiğinde tek seferlik küçük bir durum paketiyle yapılsın.
+​5. Node.js Event Loop'u Serbest Bırak
+​Sunucunun işlemcisini kilitleyen ve paketlerin 20 saniye gecikmesine yol açan tüm hantal hesaplamaları arka plandan temizle. Bağlantıları sadece saf WebSocket moduna (transports: ['websocket']) zorla.
+​Mevcut kodları bozmadan, oyunu saniyede yüzlerce paket gönderen bir aksiyon oyunundan, sadece hamle olunca haberleşen profesyonel bir strateji oyununa dönüştür.

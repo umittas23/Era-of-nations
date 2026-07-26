@@ -1,0 +1,18 @@
+Oyunumuzdaki denizcilik, donanma savaşı ve lojistik sistemini son kurallara göre tamamen şekillendirmek istiyorum. Lütfen aşağıdaki tüm özellikleri mevcut harita, bina, kaynak (petrol) ve arayüz (UI) sistemlerimize entegre et:
+​Liman (Harbor) Gereksinimi ve Gemi Üretim Mantığı:
+​Gemiler kesinlikle normal askeri birim basma menüsünde (piyade/ordu gibi) yer almayacak ve oradan üretilmeyecek.
+​Bir denize veya su karesine gemi indirilebilmesi ya da mevcut gemilerin diğer denizlere açılabilmesi için, o ilde mutlaka "Liman" (Harbor/Port) binasının inşa edilmiş olması zorunlu olsun. Limanı olmayan illerden denize gemi bırakılamasın veya gemiler o ile yanaşıp lojistik destek alamasın.
+​Gemi Arayüzü (UI) ve Yeni Buton:
+​Oyunun ana arayüzünde (ekranın üst veya yan panelindeki menüde) yer alan "Pazar" butonunun hemen sağına yeni bir "Gemi" (Donanma) butonu ekle.
+​Bu butona tıklandığında özel bir Donanma Yönetim Paneli açılsın. Oyuncu sadece limanı olan şehirlerini seçerek buradan "Taşıma Gemisi" veya "Savaş Gemisi" siparişi verebilsin.
+​Gemi Türleri, Fiziksel Görünüm ve Asker Taşıma Mekaniği:
+​Taşıma Gemisi (Transport Ship): Haritada üzerinde asker veya lojistik simgesi olan fiziksel bir gemi modeli/SVG'si olarak deniz karelerinde canlı görünecek. Kara orduları limandan bu gemiye bindiğinde karadaki ordu görseli gizlenecek, geminin içine girecek ve geminin üzerinde kaç asker taşıdığı yazacak.
+​Savaş Gemisi (Warship): Üzerinde topları olan, askeri gücü temsil eden daha büyük ve heybetli bir gemi modeli olarak görünecek. Asker taşıyamayacak ancak kıyıdaki düşman illerine yaklaştığında denizden karaya doğru top atışı animasyonları yapabilecek.
+​Tüm gemiler hareket ederken haritada yumuşak bir yüzme efektiyle (smooth transition) ilerleyecek.
+​Lojistik (Petrol), Deniz Savaşları ve Çıkartma Mekaniği:
+​Gemiler hareket ettikçe oyunda halihazırda var olan petrol kaynağından, katedilen mesafe başına petrol tüketecek. Petrol biterse gemi denizde mahsur kalacak.
+​İki düşman gemisi aynı deniz karesine geldiğinde, o bölgede su patlaması ve ateş etme efektleriyle deniz savaşı başlayacak. Taşıma gemisi batarsa içindeki tüm askerler de yok olacak.
+​İçinde ordu olan taşıma gemisi düşman kıyısına ulaştığında "Çıkartma Yap" emri verilecek. Kıyı ilinin üzerinde görsel bir çıkartma ilerleme barı dolacak ve süre bitince ordu gemiden fiziksel olarak karaya çıkıp fetih mekanizmasını başlatacak.
+​Füzelerle Donanmaları Vurma:
+​Füze sistemimiz güncellenecek: Oyuncu veya botlar, füzelerini açık denizde fiziksel olarak duran düşman gemi ikonlarının tam üzerine hedefleyip ateşleyebilecek. Füze vurduğunda geminin canı veya içindeki asker sayısı yüzdesel (%) olarak azalacak. Atom bombası atılırsa o deniz karesindeki tüm donanma anında silinecek.
+​Lütfen bu gelişmiş liman tabanlı gemi sistemini ve arayüz butonunu projedeki ilgili tüm dosyalara performansı hiç yormayacak şekilde entegre et.

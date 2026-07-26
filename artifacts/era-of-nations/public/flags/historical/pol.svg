@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <rect width="900" height="300" fill="white"/>
+  <rect y="300" width="900" height="300" fill="#DC143C"/>
+  <!-- Simplified Polish eagle in white on the red half -->
+  <g transform="translate(450,420)" fill="white">
+    <!-- Body -->
+    <ellipse cx="0" cy="0" rx="55" ry="70"/>
+    <!-- Wings -->
+    <ellipse cx="-90" cy="-30" rx="70" ry="30" transform="rotate(-20,-90,-30)"/>
+    <ellipse cx="90" cy="-30" rx="70" ry="30" transform="rotate(20,90,-30)"/>
+    <!-- Head -->
+    <circle cx="0" cy="-80" r="32"/>
+    <!-- Crown -->
+    <rect x="-25" y="-118" width="50" height="14" fill="white"/>
+    <polygon points="-25,-118 -18,-138 -11,-118" fill="white"/>
+    <polygon points="-7,-118 0,-138 7,-118" fill="white"/>
+    <polygon points="7,-118 18,-138 25,-118" fill="white"/>
+    <!-- Beak -->
+    <polygon points="-8,-65 8,-65 0,-52" fill="#FFD700"/>
+    <!-- Talons -->
+    <polygon points="-30,65 -50,90 -20,75" fill="#FFD700"/>
+    <polygon points="30,65 50,90 20,75" fill="#FFD700"/>
+  </g>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Mexican Empire flag: Green / White / Red with imperial eagle -->
+  <rect width="300" height="600" fill="#006847"/>
+  <rect x="300" width="300" height="600" fill="white"/>
+  <rect x="600" width="300" height="600" fill="#CE1126"/>
+  <!-- Simplified imperial eagle with serpent on white stripe -->
+  <g transform="translate(450,300)">
+    <!-- Cactus (nopal) -->
+    <rect x="-8" y="30" width="16" height="80" fill="#006847"/>
+    <ellipse cx="-40" cy="10" rx="25" ry="38" fill="#006847"/>
+    <ellipse cx="40" cy="10" rx="25" ry="38" fill="#006847"/>
+    <!-- Eagle body -->
+    <ellipse cx="0" cy="-30" rx="55" ry="65" fill="#8B5E00"/>
+    <!-- Wings spread -->
+    <ellipse cx="-120" cy="-50" rx="90" ry="35" transform="rotate(-10,-120,-50)" fill="#8B5E00"/>
+    <ellipse cx="120" cy="-50" rx="90" ry="35" transform="rotate(10,120,-50)" fill="#8B5E00"/>
+    <!-- Head -->
+    <circle cx="0" cy="-95" r="35" fill="#8B5E00"/>
+    <!-- Crown -->
+    <path d="M -22,-130 L -22,-118 L 0,-128 L 22,-118 L 22,-130 Z" fill="#FFD700"/>
+    <!-- Beak with serpent -->
+    <polygon points="-6,-75 6,-75 0,-58" fill="#FFD700"/>
+    <!-- Serpent -->
+    <path d="M 10,-70 Q 40,-50 60,-20 Q 80,10 70,40" fill="none" stroke="#006847" stroke-width="8" stroke-linecap="round"/>
+  </g>
+</svg>

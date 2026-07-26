@@ -1,0 +1,20 @@
+- [GameMap Canvas Architecture](gamemap-canvas-arch.md) — three-canvas layered renderer replacing SVG; picking buffer for O(1) hover.
+- [game-engine package setup](game-engine-setup.md) — lib/game-engine uses src exports, no build step; tsc project refs show TS6305 but Vite runs fine.
+- [Percentage-height flex + canvas collapse](percentage-height-flex-canvas.md) — width/height:100% child of a flex-1 area can silently resolve to 0 height; use absolute inset:0 instead.
+- [MP network architecture](mp-network-arch.md) — delta/full split across two Firebase paths; tick rate decoupled from 10 Hz send cap; AI staggered across countries.
+- [Buildings system pattern](buildings-system.md) — economy/research buildings in lib/game-engine/src/buildings.ts; use `as Partial<Record<...>>` cast for `?? {}` fallback to avoid TS type errors.
+- [Occupation & Liberation System](occupation-liberation-system.md) — 6s occupation / 3s liberation timers; CSS battle overlay; batched stripe fix; auto-combat; liberation ref-guard pattern.
+- [Wikimedia bulk image downloads](wikimedia-image-downloads.md) — upload.wikimedia.org bulk fetches get 429/403 from this sandbox regardless of delay/UA; use other sources instead.
+- [Bulk leader-photo sourcing](leader-photo-sourcing.md) — blind image-search auto-pick for a named real person has ~40-50% wrong-person/bad-photo rate; always visually verify each candidate before committing.
+- [Firebase to Socket.io multiplayer migration](firebase-to-socketio-migration.md) — in-memory relay server pattern, presence via real disconnect events, preserve-call-surface swap technique.
+- [MP sync clock rules](mp-sync-clock.md) — dayOffset must advance by speed/tick; smoothDayRef forward-only; deltas must skip rAF coalescer.
+- [MP army interpolation buffer](mp-army-interp-buffer.md) — entity interp buffer in GameMap + 5Hz React throttle; optimistic-move fallback via bufferHasMovement check.
+- [Ref-not-state army tick pattern](ref-not-state-army-tick.md) — high-freq canvas values belong in useRef, not useState; armyTickMarker→lastTickAtRef eliminated 5-10Hz full re-renders.
+- [Command-driven MP army animation](command-driven-mp-arch.md) — ARMY_MOVE_COMMAND replaces 10Hz stepProgress broadcast; clients animate via wall-clock departure time; stepProgress excluded from armiesEqual.
+- [Host simulation/broadcast separation](host-broadcast-separation.md) — RAF loop is pure simulation; broadcast runs in setInterval(200ms) macrotask; commitState calls buildAndSendDeltaRef immediately for player actions.
+- [Naval Unit System Architecture](naval-system-arch.md) — sea zones are virtual provinces (SEA_* prefix); `isSeaZone()` is the single guard; naval armies only move via sea adjacency; land province lookup must guard with isSeaZone().
+- [Naval Panel & Harbour System](naval-harbour-system.md) — Liman (port) building gates sea zone recruitment; countryHasPortForSeaZone() checks via PROVINCES.neighbors; NavalPanel.tsx shows harbour provinces + deploy UI; GameHeader gets onOpenNaval prop; naval tokens render teal with ⚓ icon.
+- [Province Adjacency Data Gap](provinces-adjacency-data-gap.md) — 457 provinces had empty neighbors[]; "ship required" toast for same-country moves = missing adjacency, not pathfinding bug. Fixed via centroid proximity script.
+- [Oil Well & Trade System](oil-trade-build-system.md) — per-province oilWells, OIL_PRODUCING_COUNTRIES TDZ gotcha, trade modal + DiplomacyAction "trade" in both Game + MultiplayerGame.
+- [Missile System Architecture](missile-system-arch.md) — three missile types in lib/game-engine/src/missiles.ts; missileImpactsRef plain-ref pattern for canvas explosion animation; MP host handles launchMissile action then immediately commitState + broadcasts.
+- [Alliance offer semantics](alliance-offer-semantics.md) — sending a proposal creates a pending offer; active alliance status requires explicit recipient acceptance.

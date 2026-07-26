@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Flag of the Brazilian Confederation: Green with gold diamond and blue sphere -->
+  <rect width="900" height="600" fill="#009C3B"/>
+  <!-- Gold diamond -->
+  <polygon points="450,60 810,300 450,540 90,300" fill="#FFDF00"/>
+  <!-- Blue circle with stars and white band -->
+  <circle cx="450" cy="300" r="160" fill="#002776"/>
+  <!-- White banner across circle -->
+  <rect x="290" y="272" width="320" height="56" fill="white" transform="rotate(0,450,300)"/>
+  <text x="450" y="312" text-anchor="middle" fill="#009C3B" font-size="36" font-family="serif" font-weight="bold">ORDEM E PROGRESSO</text>
+  <!-- Stars (simplified as dots) -->
+  <g fill="white" opacity="0.9">
+    <circle cx="380" cy="220" r="8"/>
+    <circle cx="430" cy="200" r="8"/>
+    <circle cx="480" cy="210" r="8"/>
+    <circle cx="520" cy="225" r="8"/>
+    <circle cx="370" cy="250" r="6"/>
+    <circle cx="530" cy="250" r="6"/>
+    <circle cx="360" cy="350" r="8"/>
+    <circle cx="410" cy="380" r="8"/>
+    <circle cx="470" cy="390" r="8"/>
+    <circle cx="530" cy="370" r="8"/>
+    <circle cx="350" cy="320" r="6"/>
+    <circle cx="545" cy="320" r="6"/>
+  </g>
+</svg>

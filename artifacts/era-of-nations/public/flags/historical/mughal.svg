@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Mughal Empire: Green field with golden moon and sun -->
+  <rect width="900" height="600" fill="#006400"/>
+  <!-- Golden crescent moon -->
+  <circle cx="420" cy="280" r="150" fill="#FFD700"/>
+  <circle cx="480" cy="270" r="125" fill="#006400"/>
+  <!-- Sun disk -->
+  <circle cx="590" cy="290" r="90" fill="#FFD700"/>
+  <!-- Sun rays -->
+  <g fill="#FFD700">
+    <line x1="590" y1="170" x2="590" y2="145" stroke="#FFD700" stroke-width="14"/>
+    <line x1="590" y1="410" x2="590" y2="435" stroke="#FFD700" stroke-width="14"/>
+    <line x1="470" y1="290" x2="445" y2="290" stroke="#FFD700" stroke-width="14"/>
+    <line x1="710" y1="290" x2="735" y2="290" stroke="#FFD700" stroke-width="14"/>
+    <line x1="505" y1="205" x2="488" y2="188" stroke="#FFD700" stroke-width="14"/>
+    <line x1="675" y1="205" x2="692" y2="188" stroke="#FFD700" stroke-width="14"/>
+    <line x1="505" y1="375" x2="488" y2="392" stroke="#FFD700" stroke-width="14"/>
+    <line x1="675" y1="375" x2="692" y2="392" stroke="#FFD700" stroke-width="14"/>
+  </g>
+  <!-- Stars scattered -->
+  <g fill="#FFD700">
+    <polygon transform="translate(200,200)" points="0,-18 4,-6 16,-6 7,0 11,13 0,6 -11,13 -7,0 -16,-6 -4,-6"/>
+    <polygon transform="translate(250,380)" points="0,-18 4,-6 16,-6 7,0 11,13 0,6 -11,13 -7,0 -16,-6 -4,-6"/>
+    <polygon transform="translate(130,320)" points="0,-18 4,-6 16,-6 7,0 11,13 0,6 -11,13 -7,0 -16,-6 -4,-6"/>
+    <polygon transform="translate(750,170)" points="0,-18 4,-6 16,-6 7,0 11,13 0,6 -11,13 -7,0 -16,-6 -4,-6"/>
+    <polygon transform="translate(780,430)" points="0,-18 4,-6 16,-6 7,0 11,13 0,6 -11,13 -7,0 -16,-6 -4,-6"/>
+  </g>
+</svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Joseon Dynasty flag (Taegukgi predecessor) -->
+  <rect width="900" height="600" fill="white"/>
+  <!-- Taeguk (yin-yang) symbol in center -->
+  <circle cx="450" cy="300" r="130" fill="#CD2E3A"/>
+  <path d="M 450,170 A 65,65 0 0 1 450,300 A 65,65 0 0 0 450,430 A 130,130 0 0 1 450,170 Z" fill="#0047A0"/>
+  <circle cx="450" cy="235" r="32" fill="#CD2E3A"/>
+  <circle cx="450" cy="365" r="32" fill="#0047A0"/>
+  <!-- Four trigrams (simplified as broken/unbroken lines) -->
+  <!-- ☰ Geon (top left) - three solid lines -->
+  <rect x="150" y="110" width="160" height="16" fill="black"/>
+  <rect x="150" y="140" width="160" height="16" fill="black"/>
+  <rect x="150" y="170" width="160" height="16" fill="black"/>
+  <!-- ☷ Gon (top right) - three broken lines -->
+  <rect x="590" y="110" width="70" height="16" fill="black"/>
+  <rect x="680" y="110" width="70" height="16" fill="black"/>
+  <rect x="590" y="140" width="70" height="16" fill="black"/>
+  <rect x="680" y="140" width="70" height="16" fill="black"/>
+  <rect x="590" y="170" width="70" height="16" fill="black"/>
+  <rect x="680" y="170" width="70" height="16" fill="black"/>
+  <!-- ☵ Gam (bottom left) - broken-solid-broken -->
+  <rect x="150" y="414" width="70" height="16" fill="black"/>
+  <rect x="240" y="414" width="70" height="16" fill="black"/>
+  <rect x="150" y="444" width="160" height="16" fill="black"/>
+  <rect x="150" y="474" width="70" height="16" fill="black"/>
+  <rect x="240" y="474" width="70" height="16" fill="black"/>
+  <!-- ☲ Li (bottom right) - solid-broken-solid -->
+  <rect x="590" y="414" width="160" height="16" fill="black"/>
+  <rect x="590" y="444" width="70" height="16" fill="black"/>
+  <rect x="680" y="444" width="70" height="16" fill="black"/>
+  <rect x="590" y="474" width="160" height="16" fill="black"/>
+</svg>

@@ -1,0 +1,33 @@
+---
+name: Naval Panel & Harbour System
+description: How the Liman (port) building gates ship deployment and how NavalPanel wires up.
+---
+
+## Rule
+Ship deployment into a sea zone requires:
+1. A **Tersane** (shipyard military factory) — any level ≥ 1 (pre-existing check).
+2. A **Liman** (port economy building) at country level ≥ 1, AND the country must own at least one province whose `neighbors[]` array contains the target sea zone ID.
+
+## Helper
+`countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
+- Reads `state.economyBuildings[iso3].port` (country-level, not per-province).
+- Filters `PROVINCES` to find owned provinces adjacent to the sea zone.
+
+**Why:** The spec required a harbour gate; economy port building was already country-level so province-level detection goes through `PROVINCES.neighbors` (static data).
+
+## UI wiring
+- `GameHeader.tsx` has `onOpenNaval?: () => void` prop → "Gemi / donanma" button with `Anchor` icon (sky-blue).
+- `NavalPanel.tsx` — full naval management modal:
+  - Lists harbour provinces (owned + portLevel ≥ 1, has sea-zone neighbor).
+  - Shows available sea zones across all harbour provinces.
+  - Deploys: destroyer (Savaş Gemisi), frigate (Fırkateyn), landing_ship (Taşıma Gemisi), submarine (Denizaltı).
+  - Shows existing fleet per sea zone using `isNavalArmy()`.
+- Both `Game.tsx` and `MultiplayerGame.tsx` have `showNavalPanel` state; pass `onRecruit` via `militaryActions.recruit(seaZoneId, unitType, count)`.
+
+## Canvas visual
+`drawArmyToken` in `GameMap.tsx`:
+- Detects naval army via `isNavalArmy(army)`.
+- Uses teal/blue border instead of gold/red.
+- Draws a translucent wave strip at bottom of token box.
+- Draws ⚓ emoji at the right edge of the token in matching accent colour.
+- `isNavalArmy` and `UNIT_TYPES` imported from `@workspace/game-engine`.

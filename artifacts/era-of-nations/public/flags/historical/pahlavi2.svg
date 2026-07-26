@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Imperial Iran (Pahlavi): Green/White/Red with Lion and Sun -->
+  <rect width="900" height="200" fill="#239F40"/>
+  <rect y="200" width="900" height="200" fill="white"/>
+  <rect y="400" width="900" height="200" fill="#DA0000"/>
+  <!-- Lion and Sun (simplified) -->
+  <g transform="translate(450,300)">
+    <!-- Sun rays -->
+    <g fill="#F4C430">
+      <polygon points="0,-90 -10,-60 10,-60"/>
+      <polygon points="64,-64 50,-40 36,-56"/>
+      <polygon points="90,0 60,-10 60,10"/>
+      <polygon points="64,64 36,56 50,40"/>
+      <polygon points="0,90 -10,60 10,60"/>
+      <polygon points="-64,64 -50,40 -36,56"/>
+      <polygon points="-90,0 -60,-10 -60,10"/>
+      <polygon points="-64,-64 -36,-56 -50,-40"/>
+    </g>
+    <!-- Sun -->
+    <circle r="55" fill="#F4C430"/>
+    <!-- Lion body (simplified) -->
+    <ellipse cx="20" cy="10" rx="70" ry="40" fill="#F4C430" opacity="0.9"/>
+    <!-- Lion head -->
+    <circle cx="-30" cy="-20" r="35" fill="#F4C430" opacity="0.9"/>
+    <!-- Sword -->
+    <rect cx="60" cy="5" x="55" y="-5" width="70" height="8" fill="#C0C0C0" transform="rotate(-10,90,0)"/>
+  </g>
+</svg>

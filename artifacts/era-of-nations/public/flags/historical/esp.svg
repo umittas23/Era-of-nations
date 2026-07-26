@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Burgundy Cross / Aspa de Borgoña — white background with red diagonal cross -->
+  <rect width="900" height="600" fill="white"/>
+  <!-- Diagonal cross (Burgundy/Borgoña cross) -->
+  <line x1="0" y1="0" x2="900" y2="600" stroke="#C60B1E" stroke-width="90"/>
+  <line x1="900" y1="0" x2="0" y2="600" stroke="#C60B1E" stroke-width="90"/>
+  <!-- Knotted appearance with dots along the cross -->
+  <circle cx="225" cy="150" r="18" fill="#8B0000"/>
+  <circle cx="675" cy="150" r="18" fill="#8B0000"/>
+  <circle cx="450" cy="300" r="18" fill="#8B0000"/>
+  <circle cx="225" cy="450" r="18" fill="#8B0000"/>
+  <circle cx="675" cy="450" r="18" fill="#8B0000"/>
+</svg>

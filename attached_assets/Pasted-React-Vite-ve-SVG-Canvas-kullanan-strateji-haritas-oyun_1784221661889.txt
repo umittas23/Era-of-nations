@@ -1,0 +1,17 @@
+React + Vite ve SVG/Canvas kullanan strateji haritası oyunumda tek oyunculu (single-player) modda savaşırken veya il fethederken çok ciddi kasma (FPS düşüşü) ve donma sorunları yaşıyorum.
+​Bu kasmaları tamamen ortadan kaldırmak ve oyunu akıcı hale getirmek için senden mevcut kodu optimize etmeni ve üzerine yeni mekanikler eklemeni istiyorum.
+​Senden ricam, kodları şu optimizasyon kurallarına göre düzenlemen veya baştan yazman:
+​React Rerender Optimizasyonu (Kasmayı Önleme):
+​Haritadaki tüm illerin (provinces) her saniye baştan çizilmesini önlemek için illeri çizen bileşeni 'React.memo' ile sar. Sadece sahibi (owner), asker sayısı veya işgal durumu değişen il yeniden çizilsin. Diğer statik iller render edilmesin.
+​Saniye başına değişen asker sayıları ve fetih barları için tüm harita state'ini güncellemek yerine, doğrudan DOM 'ref'leri (useRef) kullanarak sadece ilgili ilin üzerindeki metni veya barı güncelle.
+​Savaş Mekaniği ve Animasyon:
+​İki ordu aynı il sınırına geldiğinde savaş başlasın. Savaş hasar hesaplamaları saniyede bir (tick tabanlı) arka planda dönsün.
+​Savaş anında ilin ortasında kılıç sallama veya patlama efekti dönsün. Bu animasyon tamamen CSS Keyframes kullanılarak yapılsın (JS ile her kareyi hesaplatıp CPU'yu yorma).
+​Taktiksel Geri Çekilme (Retreat): Savaş sırasında oyuncu ile tıklayıp "Geri Çekil" butonuna basarak ordusunu komşu bir dost ile kaçırabilsin. Kaçarken mevcut askerlerin %15'i ceza olarak eksilsin.
+​İşgal (Fetih) Çizgileri:
+​Boş bir düşman ilinin üzerinde ordu 6 saniye durursa il işgal edilsin.
+​İşgal tamamlandığında ilin renginin üzerine çapraz kırmızı çizgiler (işgal deseni) gelsin. Bunu SVG içinde tek bir ortak <pattern id="stripes"> tanımlayarak ve ile sadece CSS class'ı vererek yap.
+​İl sahibi ordusuyla gelip 3 saniye durursa işgal kalksın (kırmızı çizgiler silinsin).
+​Barış Mekaniği ve Savaş Skoru:
+​Savaşlar sırasında kazanılan her muharebe ve işgal edilen her çizgili il bir "Savaş Skoru" (0-100 arası) versin.
+​"Barış Teklif Et" butonuyla bir arayüz açılsın ve oyuncu biriktirdiği savaş skoruna göre işgal ettiği illeri kalıcı olarak talep edebilsin.

@@ -1,45 +1,55 @@
-# [Project name]
+# Era of Nations
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Çok oyunculu web tabanlı strateji oyunu. Oyuncular dünya haritasında ülke seçerek gerçek zamanlı olarak savaş, diplomasi, ekonomi ve askeri operasyonlar yürütür.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `pnpm --filter @workspace/era-of-nations run dev` — frontend (port 20904)
+- `pnpm --filter @workspace/api-server run dev` — API + Socket.io sunucusu (port 8080)
+- `pnpm run typecheck` — tam typecheck
+- `pnpm run build` — tüm paketleri derle
+- `pnpm --filter @workspace/api-spec run codegen` — OpenAPI'dan hook ve Zod şemalarını üret
+- `pnpm --filter @workspace/db run push` — DB şema değişikliklerini gönder (sadece dev)
+- Gerekli env: `DATABASE_URL` — Postgres bağlantı dizesi
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
+- Frontend: React 19 + Vite 7 + Tailwind CSS 4
+- API: Express 5 + Socket.io 4 (çok oyunculu)
+- Game Engine: `lib/game-engine` (lib paketi, derleme adımı yok)
+- Harita: Canvas renderer, d3-geo projeksiyon
 - DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Validasyon: Zod, drizzle-zod
+- API codegen: Orval (OpenAPI spec'ten)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/era-of-nations/` — React frontend (oyun UI, harita, paneller)
+- `artifacts/api-server/src/multiplayer/` — Socket.io çok oyunculu sunucu (oda, oyuncu, oyun durumu)
+- `lib/game-engine/` — Oyun motoru (ülkeler, iller, ordu, bina, füze sistemi)
+- `artifacts/era-of-nations/public/geodata/` — Harita GeoJSON verisi (provinces, countries, lakes, rivers)
+- `artifacts/era-of-nations/public/flags/` — Ülke bayrakları (SVG)
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
-
-## Product
-
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Çok oyunculu relay mimarisi**: Sunucu sadece mesajları yönlendirir; host istemci simülasyonu çalıştırır ve delta/tam durum yayınlar.
+- **Canvas üçlü katman renderer**: SVG yerine 3 canvas (terrain, static, dynamic) — O(1) hover için picking buffer.
+- **lib/game-engine src exports**: Derleme adımı yoktur; Vite doğrudan TypeScript dosyalarını işler.
+- **Socket.io path `/api/socket.io`**: Paylaşımlı proxy `/api` yolunu API server'a yönlendirir, WebSocket upgrade da bu sayede çalışır.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+_Kullanıcı tercihlerini buraya ekle._
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- `lib/game-engine` composite=true ama Vite TS6305 uyarısı verebilir — çalışmayı engellemiyor.
+- Ordu animasyonları `useRef` kullanır, `useState` değil — yüksek frekanslı canvas güncellemeleri için kritik.
+- Harita hover O(1) picking buffer ile çalışır, SVG event listener değil.
+- Eksik adjacency verisi (457 il) "ship required" toast'ına yol açar — pathfinding bug değil.
 
 ## Pointers
 
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- `pnpm-workspace` skill: workspace yapısı, TypeScript proje referansları
+- `.agents/memory/MEMORY.md`: Önceki oturumlardan önemli kararlar ve mimari notlar

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- England: St George's Cross — white with red cross -->
+  <rect width="900" height="600" fill="white"/>
+  <rect y="220" width="900" height="160" fill="#C8102E"/>
+  <rect x="370" width="160" height="600" fill="#C8102E"/>
+</svg>

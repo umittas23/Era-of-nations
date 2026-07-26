@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- French Empire (Napoleonic): Blue/White/Red tricolor with golden imperial eagle -->
+  <rect width="300" height="600" fill="#002395"/>
+  <rect x="300" width="300" height="600" fill="white"/>
+  <rect x="600" width="300" height="600" fill="#ED2939"/>
+  <!-- Napoleonic eagle (simplified) in gold on white stripe -->
+  <g transform="translate(450,300)" fill="#FFD700">
+    <!-- Body -->
+    <ellipse cx="0" cy="20" rx="45" ry="60"/>
+    <!-- Wings spread wide -->
+    <ellipse cx="-110" cy="-30" rx="100" ry="40" transform="rotate(-20,-110,-30)"/>
+    <ellipse cx="110" cy="-30" rx="100" ry="40" transform="rotate(20,110,-30)"/>
+    <!-- Head (right-facing) -->
+    <circle cx="20" cy="-85" r="32"/>
+    <!-- Beak -->
+    <polygon points="32,-70 52,-78 35,-60" fill="#CC8800"/>
+    <!-- Crown of laurels -->
+    <g fill="#CC8800">
+      <circle cx="-25" cy="-120" r="8"/>
+      <circle cx="-10" cy="-126" r="8"/>
+      <circle cx="5" cy="-128" r="8"/>
+      <circle cx="20" cy="-126" r="8"/>
+    </g>
+    <!-- Thunderbolts in talons -->
+    <polygon points="-30,70 -50,90 -25,80 -45,110 -20,90 -40,115" fill="#CC8800"/>
+    <polygon points="30,70 50,90 25,80 45,110 20,90 40,115" fill="#CC8800"/>
+  </g>
+</svg>

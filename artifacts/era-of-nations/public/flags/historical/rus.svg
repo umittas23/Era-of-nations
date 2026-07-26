@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 450">
+  <!-- Soviet Union flag (correct 2:1 proportions) -->
+  <rect width="900" height="450" fill="#D52B1E"/>
+
+  <!-- ★ Five-pointed gold star with red outline -->
+  <!-- Center: (160, 110), outer r=57, inner r=23 -->
+  <polygon fill="#FFD700"
+    points="160,53 175,93 218,93 185,118 197,158 160,133 123,158 135,118 102,93 145,93"/>
+
+  <!-- ☭ SICKLE blade via paint-over -->
+  <!-- Outer gold circle: center (193,280), r=100 -->
+  <circle cx="193" cy="280" r="100" fill="#FFD700"/>
+  <!-- Red cutout (inner circle shifted up+right): center (222,245), r=79 -->
+  <circle cx="222" cy="245" r="79" fill="#D52B1E"/>
+
+  <!-- SICKLE HANDLE
+       Crescent tips calculated from intersection of the two circles:
+       C1=(193,280) r=100,  C2=(222,245) r=79,  d=46.8
+       a=65.2  h=76.3  midpt=(206.6,236.6)
+       P1=(265,287)  P2=(148,186)
+       Handle from P1=(265,287) going 48° from horizontal (SE) length=125 -->
+  <polygon fill="#FFD700"
+    points="259,298 272,277 376,352 363,373"/>
+
+  <!-- HAMMER HANDLE  from (168,370) to (290,248)  45° angle  width=18 -->
+  <polygon fill="#FFD700"
+    points="177,379 159,361 281,239 299,257"/>
+
+  <!-- HAMMER HEAD  centered at (290,248)  perpendicular to 45° handle
+       Extends 45px in the perpendicular direction on each side, 18px along handle -->
+  <polygon fill="#FFD700"
+    points="248,206 270,184 332,246 310,268"/>
+</svg>

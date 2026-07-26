@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Ethiopian Empire (Haile Selassie era): Green/Yellow/Red with Lion of Judah -->
+  <rect width="900" height="200" fill="#078930"/>
+  <rect y="200" width="900" height="200" fill="#FCDD09"/>
+  <rect y="400" width="900" height="200" fill="#DA121A"/>
+  <!-- Lion of Judah (simplified) -->
+  <g transform="translate(450,300)">
+    <!-- Body -->
+    <ellipse cx="30" cy="10" rx="120" ry="55" fill="#CC8800"/>
+    <!-- Head -->
+    <circle cx="-60" cy="-15" r="60" fill="#CC8800"/>
+    <!-- Mane (circle of darker color) -->
+    <circle cx="-60" cy="-15" r="70" fill="none" stroke="#885500" stroke-width="22" opacity="0.7"/>
+    <!-- Tail -->
+    <path d="M 150,10 Q 190,-20 180,40 Q 170,70 200,60" fill="none" stroke="#CC8800" stroke-width="16" stroke-linecap="round"/>
+    <!-- Legs -->
+    <rect x="-20" y="60" width="20" height="45" rx="8" fill="#CC8800"/>
+    <rect x="20" y="60" width="20" height="45" rx="8" fill="#CC8800"/>
+    <rect x="70" y="60" width="20" height="45" rx="8" fill="#CC8800"/>
+    <rect x="110" y="60" width="20" height="45" rx="8" fill="#CC8800"/>
+    <!-- Eye -->
+    <circle cx="-75" cy="-22" r="8" fill="#111111"/>
+    <!-- Crown -->
+    <rect x="-80" y="-88" width="40" height="12" fill="#FFD700"/>
+    <polygon points="-80,-88 -69,-108 -58,-88" fill="#FFD700"/>
+    <polygon points="-58,-88 -47,-108 -40,-88" fill="#FFD700"/>
+    <!-- Cross (scepter) -->
+    <rect x="-130" y="-50" width="10" height="70" fill="#FFD700"/>
+    <rect x="-145" y="-30" width="40" height="10" fill="#FFD700"/>
+  </g>
+</svg>

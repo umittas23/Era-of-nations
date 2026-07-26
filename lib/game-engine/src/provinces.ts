@@ -1,0 +1,457 @@
+import provincesData from "../data/provinces.json";
+import provinceAreasData from "../data/provinceAreas.json";
+import countryPopulationsData from "../data/populations.json";
+import seaZonesData from "../data/sea-zones.json";
+import provinceSeaZonesData from "../data/province-sea-zones.json";
+import coastalProvincesData from "../data/coastal-provinces.json";
+
+export interface ProvinceStatic {
+  id: string;
+  name: string;
+  nameLocal: string | null;
+  country: string;
+  countryIso3: string;
+  neighbors: string[];
+}
+
+// ── Sea Zones ─────────────────────────────────────────────────────────────────
+
+export interface SeaZone {
+  id: string;
+  /** Turkish display name */
+  name: string;
+  /** [longitude, latitude] center for rendering the fleet token */
+  center: [number, number];
+  /** Adjacent sea zone IDs */
+  neighbors: string[];
+  /** ISO3 country codes with a coast on this sea zone */
+  coastalCountries: string[];
+  /**
+   * Approximate boundary polygon as [longitude, latitude] pairs.
+   * Used to draw visible sea zone borders on the map canvas.
+   */
+  polygon?: [number, number][];
+}
+
+export const SEA_ZONES: SeaZone[] = seaZonesData as SeaZone[];
+
+/**
+ * Pre-computed mapping: province ID → nearest sea zone ID.
+ * Used to route naval fleets from/to land harbors via the geographically
+ * closest sea zone instead of an arbitrary country-level coastal zone.
+ * Generated from province centroids × sea zone centers.
+ */
+export const PROVINCE_SEA_ZONES: Record<string, string> = provinceSeaZonesData as Record<string, string>;
+
+export const SEA_ZONES_BY_ID: Map<string, SeaZone> = new Map(
+  SEA_ZONES.map((sz) => [sz.id, sz]),
+);
+
+/** Returns true for IDs that belong to a sea zone (not a land province). */
+export function isSeaZone(id: string): boolean {
+  return id.startsWith("SEA_");
+}
+
+/** Returns the sea zones that border the given country. */
+export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
+  return SEA_ZONES.filter((sz) => sz.coastalCountries.includes(countryIso3));
+}
+
+/**
+ * Returns sea zones accessible from a specific province.
+ * Uses the province's country to find relevant sea zones.
+ */
+export function getSeaZonesForProvince(provinceId: string): SeaZone[] {
+  const province = PROVINCES_BY_ID.get(provinceId);
+  if (!province) return [];
+  return getCoastalSeaZones(province.countryIso3);
+}
+
+/**
+ * Pre-computed set of provinces that directly border the ocean.
+ * Generated from TopoJSON arc analysis: a province with at least one arc
+ * not shared with any land neighbor has an ocean-facing boundary.
+ */
+const COASTAL_PROVINCE_SET: Set<string> = new Set(coastalProvincesData as string[]);
+
+/**
+ * Returns true if the given province can host a port (Liman) building.
+ * Only provinces that directly border the ocean (have a sea-facing boundary)
+ * are considered coastal — inland border provinces are excluded.
+ */
+export function isCoastalProvince(provinceId: string): boolean {
+  return COASTAL_PROVINCE_SET.has(provinceId);
+}
+
+export const PROVINCES: ProvinceStatic[] = provincesData as ProvinceStatic[];
+
+export const PROVINCES_BY_ID: Map<string, ProvinceStatic> = new Map(
+  PROVINCES.map((p) => [p.id, p]),
+);
+
+export const PROVINCE_IDS_BY_COUNTRY: Map<string, string[]> = (() => {
+  const map = new Map<string, string[]>();
+  for (const p of PROVINCES) {
+    const arr = map.get(p.countryIso3) ?? [];
+    arr.push(p.id);
+    map.set(p.countryIso3, arr);
+  }
+  return map;
+})();
+
+export function allCountryIso3s(): string[] {
+  return Array.from(PROVINCE_IDS_BY_COUNTRY.keys());
+}
+
+/** Spherical surface area (steradians) per province id, from Natural Earth geometry. */
+export const PROVINCE_AREAS: Record<string, number> = provinceAreasData as Record<string, number>;
+
+/** Real-world (approx.) total population per country ISO3, used to scale in-game populations. */
+export const COUNTRY_POPULATIONS: Record<string, number> = countryPopulationsData as Record<string, number>;
+
+/**
+ * Real-world-based population for a province: the country's real population
+ * distributed across its provinces proportionally to land area (the best
+ * available proxy absent per-province census data).
+ */
+export function realWorldPopulationFor(provinceId: string): number {
+  const province = PROVINCES_BY_ID.get(provinceId);
+  if (!province) return 0;
+  const countryPop = COUNTRY_POPULATIONS[province.countryIso3] ?? 1_000_000;
+  const provinceIds = PROVINCE_IDS_BY_COUNTRY.get(province.countryIso3) ?? [provinceId];
+  const totalArea = provinceIds.reduce((sum, id) => sum + (PROVINCE_AREAS[id] ?? 0), 0);
+  const ownArea = PROVINCE_AREAS[provinceId] ?? 0;
+  if (totalArea <= 0) return Math.round(countryPop / provinceIds.length);
+  return Math.max(1, Math.round(countryPop * (ownArea / totalArea)));
+}
+
+/**
+ * Greedy graph-coloring of the country adjacency graph (two countries are
+ * "adjacent" if any of their provinces share a border) so that neighbouring
+ * countries never receive the same palette index on the map. Deterministic:
+ * countries are processed in a fixed (sorted) order and picked from a stable
+ * ring of palette slots, minimising visual repetition among nearby colors.
+ */
+// ── Sea zone transit waypoints ────────────────────────────────────────────────
+/**
+ * Returns the midpoint of the shared border between two adjacent rectangular
+ * sea zones in [lon, lat] space.  Using this as an intermediate waypoint in
+ * ship animation keeps the token strictly inside water rather than cutting
+ * across peninsulas or land when animating between zone centres.
+ *
+ * Returns null when the two zones don't share a detectable edge (EPS=1°).
+ */
+/**
+ * Hardcoded waypoints for sea-zone transitions where a straight line between
+ * the two zone centres would cross land.  Each entry provides an intermediate
+ * [longitude, latitude] point guaranteed to be in open water.
+ * Key format: "FROM_ID|TO_ID" (both directions listed separately).
+ *
+ * Rule: whenever getSeaZoneTransitPoint() would otherwise return null AND the
+ * straight path cuts through a landmass, add an entry here.
+ */
+const STRAIT_WAYPOINTS: Record<string, [number, number]> = {
+
+  // ── Türk Boğazları ──────────────────────────────────────────────────────
+  "SEA_BLACK_SW|SEA_BOSPHORUS":      [29.0, 41.1],   // İstanbul Boğazı girişi (KB)
+  "SEA_BOSPHORUS|SEA_BLACK_SW":      [29.0, 41.1],
+  "SEA_BOSPHORUS|SEA_MARMARA":       [28.8, 41.0],   // İstanbul Boğazı çıkışı
+  "SEA_MARMARA|SEA_BOSPHORUS":       [28.8, 41.0],
+  "SEA_MARMARA|SEA_AEGEAN":          [26.2, 40.1],   // Çanakkale Boğazı (Dardaneller) çıkışı
+  "SEA_AEGEAN|SEA_MARMARA":          [26.2, 40.1],
+  // Eski doğrudan Boğaz↔Ege bağlantısı Marmara ile ikiye bölündü;
+  // eski waypoint yedek olarak kalıyor (fallback için)
+  "SEA_BOSPHORUS|SEA_AEGEAN":        [26.8, 40.4],   // (artık kullanılmıyor — Marmara araya girdi)
+  "SEA_AEGEAN|SEA_BOSPHORUS":        [26.8, 40.4],
+
+  // ── Akdeniz ↔ Ege ───────────────────────────────────────────────────────
+  "SEA_MED_EC_N|SEA_AEGEAN":         [23.0, 37.8],   // Yunanistan güney açıkları
+  "SEA_AEGEAN|SEA_MED_EC_N":         [23.0, 37.8],
+  "SEA_AEGEAN|SEA_MED_FE_S":         [28.5, 35.5],   // Türkiye GD açıkları
+  "SEA_MED_FE_S|SEA_AEGEAN":         [28.5, 35.5],
+  "SEA_AEGEAN|SEA_IONIAN":           [21.5, 36.5],   // Girit güneyi
+  "SEA_IONIAN|SEA_AEGEAN":           [21.5, 36.5],
+
+  // ── Adriyatik & İyon ────────────────────────────────────────────────────
+  "SEA_ADRIATIC|SEA_MED_EC_N":       [19.5, 39.5],   // Otranto Boğazı
+  "SEA_MED_EC_N|SEA_ADRIATIC":       [19.5, 39.5],
+  "SEA_ADRIATIC|SEA_IONIAN":         [19.0, 38.5],   // Yunanistan BK açıkları
+  "SEA_IONIAN|SEA_ADRIATIC":         [19.0, 38.5],
+  "SEA_ADRIATIC|SEA_MED_C_N":        [15.5, 39.0],   // İtalya güney açıkları
+  "SEA_MED_C_N|SEA_ADRIATIC":        [15.5, 39.0],
+  "SEA_IONIAN|SEA_MED_EC_N":         [20.5, 37.5],
+  "SEA_MED_EC_N|SEA_IONIAN":         [20.5, 37.5],
+  "SEA_IONIAN|SEA_MED_C_N":          [15.5, 37.5],
+  "SEA_MED_C_N|SEA_IONIAN":          [15.5, 37.5],
+
+  // ── Süveyş Kanalı ───────────────────────────────────────────────────────
+  "SEA_MED_FE_S|SEA_SUEZ":           [32.5, 30.5],
+  "SEA_SUEZ|SEA_MED_FE_S":           [32.5, 30.5],
+  "SEA_SUEZ|SEA_RED_SEA":            [32.5, 29.5],
+  "SEA_RED_SEA|SEA_SUEZ":            [32.5, 29.5],
+
+  // ── Kızıldeniz / Aden Körfezi (Bab-el-Mendeb) ───────────────────────────
+  "SEA_RED_SEA|SEA_GULF_ADEN":       [43.3, 12.5],
+  "SEA_GULF_ADEN|SEA_RED_SEA":       [43.3, 12.5],
+
+  // ── Hürmüz Boğazı (Basra ↔ Umman) ──────────────────────────────────────
+  "SEA_PERSIAN_GULF|SEA_GULF_OMAN":  [56.3, 26.0],
+  "SEA_GULF_OMAN|SEA_PERSIAN_GULF":  [56.3, 26.0],
+
+  // ── Umman Körfezi ↔ Arabistan ───────────────────────────────────────────
+  "SEA_GULF_OMAN|SEA_ARABIAN_W":     [57.5, 18.5],   // Umman kıyısı açıkları
+  "SEA_ARABIAN_W|SEA_GULF_OMAN":     [57.5, 18.5],
+  "SEA_ARABIAN_W|SEA_ARABIAN_E":     [61.0, 13.5],   // Yemen/Umman güneyi
+  "SEA_ARABIAN_E|SEA_ARABIAN_W":     [61.0, 13.5],
+  "SEA_ARABIAN_W|SEA_IND_N":         [62.0,  4.0],   // Hindistan güneybatısı
+  "SEA_IND_N|SEA_ARABIAN_W":         [62.0,  4.0],
+  "SEA_ARABIAN_E|SEA_IND_N":         [72.0,  4.5],   // Sri Lanka batısı
+  "SEA_IND_N|SEA_ARABIAN_E":         [72.0,  4.5],
+  "SEA_ARABIAN_E|SEA_BAY_BENGAL":    [80.0,  5.0],   // Sri Lanka güneyi
+  "SEA_BAY_BENGAL|SEA_ARABIAN_E":    [80.0,  5.0],
+  "SEA_ARABIAN_E|SEA_GULF_OMAN":     [62.5, 20.5],   // Pakistan kıyısı
+  "SEA_GULF_OMAN|SEA_ARABIAN_E":     [62.5, 20.5],
+
+  // ── Lakkadiv Denizi ─────────────────────────────────────────────────────
+  "SEA_LACCADIVE|SEA_IND_N":         [74.0,  5.5],   // Sri Lanka GB açıkları
+  "SEA_IND_N|SEA_LACCADIVE":         [74.0,  5.5],
+  "SEA_LACCADIVE|SEA_BAY_BENGAL":    [81.5,  6.5],   // Sri Lanka GD açıkları
+  "SEA_BAY_BENGAL|SEA_LACCADIVE":    [81.5,  6.5],
+  "SEA_LACCADIVE|SEA_ARABIAN_E":     [72.0, 11.5],   // Hindistan BK açıkları
+  "SEA_ARABIAN_E|SEA_LACCADIVE":     [72.0, 11.5],
+
+  // ── Bengal Körfezi ──────────────────────────────────────────────────────
+  "SEA_BAY_BENGAL|SEA_IND_N":        [80.5,  5.5],   // Sri Lanka güneyi
+  "SEA_IND_N|SEA_BAY_BENGAL":        [80.5,  5.5],
+  "SEA_BAY_BENGAL|SEA_ANDAMAN":      [96.0, 12.0],   // Andaman yaklaşımı
+  "SEA_ANDAMAN|SEA_BAY_BENGAL":      [96.0, 12.0],
+
+  // ── Malakka Boğazı (Andaman ↔ Güney Çin / Tayland Körfezi) ─────────────
+  "SEA_ANDAMAN|SEA_SOUTH_CHINA":     [103.8,  1.3],  // Malakka Boğazı güneyi
+  "SEA_SOUTH_CHINA|SEA_ANDAMAN":     [103.8,  1.3],
+  "SEA_ANDAMAN|SEA_GULF_THAILAND":   [101.5,  5.5],  // Malakka Boğazı orta
+  "SEA_GULF_THAILAND|SEA_ANDAMAN":   [101.5,  5.5],
+  "SEA_ANDAMAN|SEA_JAVA":            [104.5,  0.5],  // Malakka Boğazı güneyi
+  "SEA_JAVA|SEA_ANDAMAN":            [104.5,  0.5],
+
+  // ── Güney Çin Denizi bağlantıları ───────────────────────────────────────
+  "SEA_SOUTH_CHINA|SEA_GULF_THAILAND":[105.5,  8.5], // Vietnam güney açıkları
+  "SEA_GULF_THAILAND|SEA_SOUTH_CHINA":[105.5,  8.5],
+  "SEA_SOUTH_CHINA|SEA_EAST_CHINA":  [120.5, 22.5],  // Tayvan Boğazı
+  "SEA_EAST_CHINA|SEA_SOUTH_CHINA":  [120.5, 22.5],
+  "SEA_SOUTH_CHINA|SEA_PHILIPPINE":  [127.0, 12.0],  // Filipinler doğusu
+  "SEA_PHILIPPINE|SEA_SOUTH_CHINA":  [127.0, 12.0],
+  "SEA_SOUTH_CHINA|SEA_JAVA":        [108.0,  1.0],  // Güney Çin güneyi
+  "SEA_JAVA|SEA_SOUTH_CHINA":        [108.0,  1.0],
+  "SEA_SOUTH_CHINA|SEA_CELEBES":     [119.5,  5.5],  // Sele Denizi girişi
+  "SEA_CELEBES|SEA_SOUTH_CHINA":     [119.5,  5.5],
+  "SEA_SOUTH_CHINA|SEA_SULU":        [119.0, 10.0],  // Sulu Denizi girişi
+  "SEA_SULU|SEA_SOUTH_CHINA":        [119.0, 10.0],
+
+  // ── Sele (Celebes) & Sulu Denizleri ────────────────────────────────────
+  "SEA_CELEBES|SEA_SULU":            [121.0,  7.5],
+  "SEA_SULU|SEA_CELEBES":            [121.0,  7.5],
+  "SEA_CELEBES|SEA_BANDA":           [124.5,  0.5],  // Sulawesi GD açıkları
+  "SEA_BANDA|SEA_CELEBES":           [124.5,  0.5],
+  "SEA_CELEBES|SEA_PHILIPPINE":      [126.5,  7.5],  // Mindanao güneyi
+  "SEA_PHILIPPINE|SEA_CELEBES":      [126.5,  7.5],
+
+  // ── Endonezya İç Denizleri ───────────────────────────────────────────────
+  "SEA_JAVA|SEA_IND_NE":             [103.5, -4.0],  // Sumatra güneyi
+  "SEA_IND_NE|SEA_JAVA":             [103.5, -4.0],
+  "SEA_JAVA|SEA_IND_E":              [108.0, -9.5],  // Java güneyi açıkları
+  "SEA_IND_E|SEA_JAVA":              [108.0, -9.5],
+  "SEA_JAVA|SEA_BANDA":              [115.7, -8.3],  // Lombok Boğazı
+  "SEA_BANDA|SEA_JAVA":              [115.7, -8.3],
+  "SEA_JAVA|SEA_TIMOR":              [116.5, -9.5],  // Sape Boğazı
+  "SEA_TIMOR|SEA_JAVA":              [116.5, -9.5],
+  "SEA_BANDA|SEA_TIMOR":             [127.0, -9.5],  // Banda-Timor arası
+  "SEA_TIMOR|SEA_BANDA":             [127.0, -9.5],
+  "SEA_BANDA|SEA_PHILIPPINE":        [128.5,  8.0],  // Maluku kuzeyi
+  "SEA_PHILIPPINE|SEA_BANDA":        [128.5,  8.0],
+  "SEA_BANDA|SEA_CORAL":             [133.0, -5.5],  // Halmahera-Seram açıkları
+  "SEA_CORAL|SEA_BANDA":             [133.0, -5.5],
+  "SEA_BANDA|SEA_ARAFURA":           [130.5, -8.0],  // Banda-Arafura arası
+  "SEA_ARAFURA|SEA_BANDA":           [130.5, -8.0],
+  "SEA_TIMOR|SEA_ARAFURA":           [129.0,-11.5],  // Timor-Arafura arası
+  "SEA_ARAFURA|SEA_TIMOR":           [129.0,-11.5],
+  "SEA_TIMOR|SEA_CORAL":             [131.5,-11.0],  // Timor-Mercan arası
+  "SEA_CORAL|SEA_TIMOR":             [131.5,-11.0],
+
+  // ── Arafura & Torres Boğazı ─────────────────────────────────────────────
+  "SEA_ARAFURA|SEA_CORAL":           [142.0,-10.5],  // Torres Boğazı
+  "SEA_CORAL|SEA_ARAFURA":           [142.0,-10.5],
+  "SEA_ARAFURA|SEA_GULF_CARPENTARIA":[135.5,-12.0],
+  "SEA_GULF_CARPENTARIA|SEA_ARAFURA":[135.5,-12.0],
+  "SEA_GULF_CARPENTARIA|SEA_CORAL":  [141.0,-12.5],
+  "SEA_CORAL|SEA_GULF_CARPENTARIA":  [141.0,-12.5],
+
+  // ── Tasman Denizi ────────────────────────────────────────────────────────
+  "SEA_TASMAN|SEA_CORAL":            [151.0,-27.0],  // Avustralya KD açıkları
+  "SEA_CORAL|SEA_TASMAN":            [151.0,-27.0],
+  "SEA_TASMAN|SEA_SW_PAC":           [170.0,-42.0],  // Yeni Zelanda GB açıkları
+  "SEA_SW_PAC|SEA_TASMAN":           [170.0,-42.0],
+
+  // ── Doğu Asya Boğazları ──────────────────────────────────────────────────
+  "SEA_EAST_CHINA|SEA_YELLOW_SEA":   [123.0, 31.5],  // Doğu Çin-Sarı Deniz
+  "SEA_YELLOW_SEA|SEA_EAST_CHINA":   [123.0, 31.5],
+  "SEA_EAST_CHINA|SEA_SEA_OF_JAPAN": [129.5, 34.5],  // Kore Boğazı / Tsushima
+  "SEA_SEA_OF_JAPAN|SEA_EAST_CHINA": [129.5, 34.5],
+  "SEA_EAST_CHINA|SEA_NW_PAC_S":     [141.5, 32.0],  // Japonya doğusu
+  "SEA_NW_PAC_S|SEA_EAST_CHINA":     [141.5, 32.0],
+  "SEA_PHILIPPINE|SEA_NW_PAC_S":     [138.0, 20.0],  // Filipinler doğusu
+  "SEA_NW_PAC_S|SEA_PHILIPPINE":     [138.0, 20.0],
+  "SEA_PHILIPPINE|SEA_W_PAC_NW":     [138.5, 17.0],
+  "SEA_W_PAC_NW|SEA_PHILIPPINE":     [138.5, 17.0],
+
+  // ── Karayip & Meksika Körfezi ────────────────────────────────────────────
+  "SEA_CARIBBEAN|SEA_GULF_MEXICO":   [-86.0, 21.5],  // Yucatan Kanalı
+  "SEA_GULF_MEXICO|SEA_CARIBBEAN":   [-86.0, 21.5],
+
+  // ── Orta Atlantik 02 → Ekvator Atl. 01 geçişi ───────────────────────────
+  // Waypoint açık Atlantik'te — Gine/Sierra Leone kıyısından uzakta (~-24°B).
+  // Eski değer [-18, 8.5] kıyıya çok yakındı; path Gine üzerinden geçiyordu.
+  "SEA_CENT_ATL_NE|SEA_EQUAT_ATL_W": [-24.0,  7.0],
+  "SEA_EQUAT_ATL_W|SEA_CENT_ATL_NE": [-24.0,  7.0],
+
+  // ── Gine Körfezi ─────────────────────────────────────────────────────────
+  "SEA_GULF_GUINEA|SEA_EQUAT_ATL_E": [ -2.0,  3.5],  // Batı Afrika kıyısı
+  "SEA_EQUAT_ATL_E|SEA_GULF_GUINEA": [ -2.0,  3.5],
+  "SEA_GULF_GUINEA|SEA_S_ATL_NE":    [  7.0, -3.5],  // Gabon açıkları
+  "SEA_S_ATL_NE|SEA_GULF_GUINEA":    [  7.0, -3.5],
+
+  // ── Mozambik Kanalı ──────────────────────────────────────────────────────
+  "SEA_MOZAMBIQUE|SEA_IND_W":        [ 49.0,-14.0],  // Madagaskar-Mozambik arası
+  "SEA_IND_W|SEA_MOZAMBIQUE":        [ 49.0,-14.0],
+  "SEA_MOZAMBIQUE|SEA_S_IND_WN":     [ 46.0,-26.0],  // Madagaskar güneyi
+  "SEA_S_IND_WN|SEA_MOZAMBIQUE":     [ 46.0,-26.0],
+  "SEA_MOZAMBIQUE|SEA_GULF_ADEN":    [ 47.0,-10.0],  // Doğu Afrika kuzeyi
+  "SEA_GULF_ADEN|SEA_MOZAMBIQUE":    [ 47.0,-10.0],
+
+  // ── Cebelitarık Boğazı ───────────────────────────────────────────────────
+  "SEA_IBERIAN_COAST|SEA_GIBRALTAR": [ -4.5, 36.2],
+  "SEA_GIBRALTAR|SEA_IBERIAN_COAST": [ -4.5, 36.2],
+
+  // ── Alboran Denizi geçişleri ─────────────────────────────────────────────
+  "SEA_GIBRALTAR|SEA_ALBORAN":       [ -2.5, 36.2],
+  "SEA_ALBORAN|SEA_GIBRALTAR":       [ -2.5, 36.2],
+  "SEA_MED_W_N|SEA_ALBORAN":         [  0.5, 37.2],
+  "SEA_ALBORAN|SEA_MED_W_N":         [  0.5, 37.2],
+  "SEA_MED_W_S|SEA_ALBORAN":         [  0.0, 35.5],
+  "SEA_ALBORAN|SEA_MED_W_S":         [  0.0, 35.5],
+  "SEA_IBERIAN_COAST|SEA_ALBORAN":   [ -3.5, 36.5],
+  "SEA_ALBORAN|SEA_IBERIAN_COAST":   [ -3.5, 36.5],
+};
+
+export function getSeaZoneTransitPoint(fromId: string, toId: string): [number, number] | null {
+  // Check hardcoded strait waypoints first
+  const key = `${fromId}|${toId}`;
+  if (STRAIT_WAYPOINTS[key]) return STRAIT_WAYPOINTS[key];
+
+  const from = SEA_ZONES_BY_ID.get(fromId);
+  const to   = SEA_ZONES_BY_ID.get(toId);
+  if (!from?.polygon || !to?.polygon) return null;
+
+  const fLons = from.polygon.map((p: number[]) => p[0]);
+  const fLats = from.polygon.map((p: number[]) => p[1]);
+  const tLons = to.polygon.map((p: number[]) => p[0]);
+  const tLats = to.polygon.map((p: number[]) => p[1]);
+
+  const fMinLon = Math.min(...fLons), fMaxLon = Math.max(...fLons);
+  const fMinLat = Math.min(...fLats), fMaxLat = Math.max(...fLats);
+  const tMinLon = Math.min(...tLons), tMaxLon = Math.max(...tLons);
+  const tMinLat = Math.min(...tLats), tMaxLat = Math.max(...tLats);
+
+  const EPS = 1.0; // degree tolerance for shared-edge detection
+
+  // Left-right adjacency: vertical shared edge
+  if (Math.abs(fMaxLon - tMinLon) < EPS || Math.abs(fMinLon - tMaxLon) < EPS) {
+    const sharedLon = Math.abs(fMaxLon - tMinLon) < EPS
+      ? (fMaxLon + tMinLon) / 2
+      : (fMinLon + tMaxLon) / 2;
+    const overlapMin = Math.max(fMinLat, tMinLat);
+    const overlapMax = Math.min(fMaxLat, tMaxLat);
+    if (overlapMax > overlapMin)
+      return [sharedLon, (overlapMin + overlapMax) / 2];
+  }
+
+  // Top-bottom adjacency: horizontal shared edge
+  if (Math.abs(fMaxLat - tMinLat) < EPS || Math.abs(fMinLat - tMaxLat) < EPS) {
+    const sharedLat = Math.abs(fMaxLat - tMinLat) < EPS
+      ? (fMaxLat + tMinLat) / 2
+      : (fMinLat + tMaxLat) / 2;
+    const overlapMin = Math.max(fMinLon, tMinLon);
+    const overlapMax = Math.min(fMaxLon, tMaxLon);
+    if (overlapMax > overlapMin)
+      return [(overlapMin + overlapMax) / 2, sharedLat];
+  }
+
+  // Fallback: midpoint between the two zone centres.
+  // Both centres are guaranteed to be in open water, so the midpoint is a
+  // safe approximation for the shared border — far better than returning null
+  // and letting the caller draw a straight line that may cross land.
+  if (from?.center && to?.center) {
+    return [
+      (from.center[0] + to.center[0]) / 2,
+      (from.center[1] + to.center[1]) / 2,
+    ] as [number, number];
+  }
+
+  return null;
+}
+
+/**
+ * Return the exact geometry used for one sea-zone movement leg.
+ *
+ * Keeping this in the engine is intentional: the simulator and the canvas
+ * must not independently decide whether a leg uses a strait waypoint.  The
+ * first and last points are always the two zone centres; a middle point is
+ * present only when that transition needs one.
+ */
+export function getSeaZonePathPoints(fromId: string, toId: string): [number, number][] {
+  const from = SEA_ZONES_BY_ID.get(fromId);
+  const to = SEA_ZONES_BY_ID.get(toId);
+  if (!from || !to) return [];
+  const points: [number, number][] = [
+    [from.center[0], from.center[1]],
+  ];
+  const transit = getSeaZoneTransitPoint(fromId, toId);
+  if (transit) points.push(transit);
+  points.push([to.center[0], to.center[1]]);
+  return points;
+}
+
+export const COUNTRY_COLOR_INDEX: Record<string, number> = (() => {
+  const adjacency = new Map<string, Set<string>>();
+  const ensure = (iso3: string) => {
+    let s = adjacency.get(iso3);
+    if (!s) { s = new Set(); adjacency.set(iso3, s); }
+    return s;
+  };
+  for (const p of PROVINCES) {
+    ensure(p.countryIso3);
+    for (const neighborId of p.neighbors) {
+      const neighbor = PROVINCES_BY_ID.get(neighborId);
+      if (!neighbor || neighbor.countryIso3 === p.countryIso3) continue;
+      ensure(p.countryIso3).add(neighbor.countryIso3);
+      ensure(neighbor.countryIso3).add(p.countryIso3);
+    }
+  }
+
+  const PALETTE_SIZE = 24;
+  const colorIndex: Record<string, number> = {};
+  // Process most-connected countries first — classic greedy coloring heuristic
+  // that tends to minimize total colors / collisions.
+  const order = [...adjacency.keys()].sort(
+    (a, b) => (adjacency.get(b)!.size - adjacency.get(a)!.size) || a.localeCompare(b),
+  );
+  for (const iso3 of order) {
+    const usedByNeighbors = new Set(
+      [...adjacency.get(iso3)!].map((n) => colorIndex[n]).filter((c) => c !== undefined),
+    );
+    let chosen = 0;
+    while (usedByNeighbors.has(chosen) && chosen < PALETTE_SIZE - 1) chosen++;
+    colorIndex[iso3] = chosen;
+  }
+  return colorIndex;
+})();

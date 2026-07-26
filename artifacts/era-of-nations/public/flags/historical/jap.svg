@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <rect width="900" height="600" fill="white"/>
+  <polygon fill="#BC002D" points="450,300 391.7,-317.2 508.3,-317.2"/>
+  <polygon fill="#BC002D" points="450,300 632.3,-292.6 740.1,-247.9"/>
+  <polygon fill="#BC002D" points="450,300 845.2,-156.3 892.7,-55.9"/>
+  <polygon fill="#BC002D" points="450,300 920.0,92.7 920.0,210.6"/>
+  <polygon fill="#BC002D" points="450,300 856.3,393.7 798.5,492.1"/>
+  <polygon fill="#BC002D" points="450,300 643.8,580.0 528.9,618.0"/>
+  <polygon fill="#BC002D" points="450,300 371.1,618.0 256.2,580.0"/>
+  <polygon fill="#BC002D" points="450,300 101.5,492.1 43.7,393.7"/>
+  <polygon fill="#BC002D" points="450,300 -20.0,210.6 -20.0,92.7"/>
+  <polygon fill="#BC002D" points="450,300 7.3,-55.9 54.8,-156.3"/>
+  <polygon fill="#BC002D" points="450,300 159.9,-247.9 267.7,-292.6"/>
+  <polygon fill="#BC002D" points="450,300 508.3,-317.2 632.3,-292.6"/>
+  <polygon fill="#BC002D" points="450,300 740.1,-247.9 845.2,-156.3"/>
+  <polygon fill="#BC002D" points="450,300 892.7,-55.9 920.0,92.7"/>
+  <polygon fill="#BC002D" points="450,300 920.0,210.6 856.3,393.7"/>
+  <polygon fill="#BC002D" points="450,300 798.5,492.1 643.8,580.0"/>
+  <circle cx="450" cy="300" r="108" fill="#BC002D"/>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Kingdom of Egypt (1922-1953): Green crescent and stars on white, red border -->
+  <rect width="900" height="600" fill="white"/>
+  <!-- Red border top and bottom -->
+  <rect width="900" height="80" fill="#C8102E"/>
+  <rect y="520" width="900" height="80" fill="#C8102E"/>
+  <!-- Green crescent -->
+  <circle cx="420" cy="300" r="160" fill="#007A3D"/>
+  <circle cx="475" cy="295" r="130" fill="white"/>
+  <!-- Three green stars -->
+  <polygon fill="#007A3D" transform="translate(540,210)" points="0,-28 6,-10 25,-10 11,0 17,20 0,9 -17,20 -11,0 -25,-10 -6,-10"/>
+  <polygon fill="#007A3D" transform="translate(570,300)" points="0,-28 6,-10 25,-10 11,0 17,20 0,9 -17,20 -11,0 -25,-10 -6,-10"/>
+  <polygon fill="#007A3D" transform="translate(540,390)" points="0,-28 6,-10 25,-10 11,0 17,20 0,9 -17,20 -11,0 -25,-10 -6,-10"/>
+</svg>

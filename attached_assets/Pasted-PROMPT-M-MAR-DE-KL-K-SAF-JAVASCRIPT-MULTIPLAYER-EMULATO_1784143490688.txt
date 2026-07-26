@@ -1,0 +1,21 @@
+PROMPT (MİMARİ DEĞİŞİKLİK: SAF JAVASCRIPT & MULTIPLAYER EMULATOR MOTORUNA GEÇİŞ):
+​Multiplayer modumuzdaki kasma, donma, senkronizasyon (desync) ve ordu hareketlerindeki gecikme (lag) sorunlarını kökten çözmek için oyun motorumuzun altyapısını tamamen değiştiriyoruz.
+​Lütfen mevcut React State tabanlı harita/ordu çizimini tamamen iptal et ve oyunu "Entity Interpolation" (Yumuşak Akış) ve "Pure JS Canvas" mimarisine geçir:
+​1. Çizim Motorunu React'ten Tamamen Ayır (Pure JS Game Loop)
+​Harita çizimini, ordu hareket animasyonlarını ve tıklama algılamalarını (mouse events) React bileşenlerinin dışına taşı.
+​Tüm oyun durumunu global tek bir JavaScript nesnesinde (window.gameState) tut.
+​React'i sadece ekranın köşesindeki statik HUD verilerini (altın, gün sayısı vb.) saniyede en fazla 5 kez güncelleyecek şekilde sınırla. Canvas her karede (requestAnimationFrame) sıfır React bağımlılığıyla yağ gibi aksın.
+​2. Sunucu Durum Yayını (Host State Broadcasting at 10Hz)
+​Host (kurucu), tüm harita durumunu saniyede sadece 10 kez (100ms aralıklarla) istemcilere (clients) fırlatsın.
+​Gönderilen paket sadece değişen dinamik verileri (ordu ID'si, güncel X/Y koordinatları) içersin. Devasa JSON paketleri yerine sıkıştırılmış, minimal veri gönderilsin.
+​3. İstemci Tarafında "Entity Interpolation" (Yumuşak Akış)
+​Oyuna katılan kişi (client), sunucudan gelen ordu konum verilerini doğrudan anında ekrana çizmesin.
+​Gelen son 2-3 konum paketini bir istemci tamponunda (buffer/queue) sakla.
+​Canvas çizim motoru, ordunun görsel konumunu bu son paketler arasında zaman çarpanına göre yumuşakça kaydırsın (interpolate etsin). Bu sayede internette dalgalanma (ping) olsa bile ordular takılmadan, süzülerek gitsin.
+​4. İstemci Tarafı Anında Tepki (Client-Side Prediction)
+​Arkadaşım kendi ordusunu hareket ettirmek için tıkladığı an, istemci sunucudan (host) onay paketi gelmesini beklemeden ordu hareket animasyonunu kendi ekranında milisaniyesinde başlatsın.
+​Arka planda MOVE_ARMY_REQUEST paketi sunucuya gitsin. Sunucu hamleyi onaylarsa işlem devam etsin; eğer olağanüstü bir durumdan dolayı hamle geçersizse, sunucu ret paketi (MOVE_REJECTED) atsın ve ordu eski yerine pürüzsüzce geri çekilsin.
+​5. Zamanın Tek Hakimi Sunucudur (Host Authority Clock)
+​İstemci tarafında çalışan tüm bağımsız zaman sayaçlarını sil.
+​Zaman sadece Host bilgisayarında aksın. Host oyunu durdurduğunda (Pause) veya hızlandırdığında, bu durum anında tek bir soket mesajıyla istemciye gitsin ve istemcideki zaman akışı ile ordu hareketleri milisaniyesinde donsun.
+​Mevcut kod tabanını koruyarak bu profesyonel online oyun altyapısını sisteme entegre et.
