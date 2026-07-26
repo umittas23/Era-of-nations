@@ -13,6 +13,8 @@ import {
   type FactoryType,
   type EconomyBuildingType,
   type ResearchBuildingType,
+  type GovernmentTypeId,
+  type ReligionInfo,
 } from "@workspace/game-engine";
 import { getSocket, emitWithAck, getLocalPlayerId } from "./socketClient";
 
@@ -277,6 +279,9 @@ export type GameChannelMessage =
       alliancesWith?: GameState["alliancesWith"];
       allianceOffers?: GameState["allianceOffers"];
       gameNotifications?: GameState["gameNotifications"];
+      /** Religion state — sent on slow cycle; needed for foreign-country panels. */
+      countryReligions?: GameState["countryReligions"];
+      religionCooldowns?: GameState["religionCooldowns"];
     }
   /** Sent by a joining/reconnecting client to get an immediate full sync, instead of waiting on the periodic safety-net checkpoint. */
   | { type: "requestFullState"; playerId: string }
@@ -323,6 +328,8 @@ export type GameChannelMessage =
   | { type: "acceptAllyCall"; allyIso3: string; enemyIso3: string; playerId: string }
   | { type: "rejectAllyCall"; allyIso3: string; playerId: string }
   | { type: "markNotificationsRead"; ids: string[]; playerId: string }
+  | { type: "changeGovernment"; iso3: string; governmentType: GovernmentTypeId; playerId: string }
+  | { type: "changeReligion"; iso3: string; religion: ReligionInfo; playerId: string }
   /**
    * Sent by the host when a moveArmy request is rejected (invalid ownership,
    * no path, etc.). The server routes it to the requesting player's socket

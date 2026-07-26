@@ -1089,6 +1089,8 @@ export default function MultiplayerGame() {
                 alliancesWith:     msg.alliancesWith      ?? prev.alliancesWith,
                 allianceOffers:    msg.allianceOffers     ?? prev.allianceOffers,
                 gameNotifications: msg.gameNotifications  ?? prev.gameNotifications,
+                countryReligions:  msg.countryReligions   ?? prev.countryReligions,
+                religionCooldowns: msg.religionCooldowns  ?? prev.religionCooldowns,
               };
             });
           });
@@ -1925,6 +1927,11 @@ export default function MultiplayerGame() {
         alliancesWith: sendSlow ? current.alliancesWith : undefined,
         allianceOffers: sendSlow ? current.allianceOffers : undefined,
         gameNotifications: sendSlow ? current.gameNotifications : undefined,
+        // Religion state on every slow cycle — changes only when a player
+        // switches their state religion, but all clients need the update so
+        // foreign-country panels show the correct religion.
+        countryReligions: sendSlow ? current.countryReligions : undefined,
+        religionCooldowns: sendSlow ? current.religionCooldowns : undefined,
       });
 
       // Snapshot must be a REAL copy — not a reference to the live armies
