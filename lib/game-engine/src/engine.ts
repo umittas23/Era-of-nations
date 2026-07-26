@@ -1,5 +1,6 @@
 import { PROVINCES, PROVINCES_BY_ID, realWorldPopulationFor, COUNTRY_POPULATIONS, type ProvinceStatic } from "./provinces";
-import { religionRelationBonus } from "./religions";
+import { religionRelationBonus, RELIGION_CHANGE_COST, RELIGION_CHANGE_COOLDOWN_TICKS, type ReligionInfo } from "./religions";
+export { RELIGION_CHANGE_COST, RELIGION_CHANGE_COOLDOWN_TICKS, SELECTABLE_RELIGIONS, getEffectiveReligion } from "./religions";
 import { getGovernmentBonuses, GOVERNMENT_CHANGE_COOLDOWN_TICKS, GOVERNMENT_CHANGE_BASE_COST, type GovernmentTypeId } from "./government";
 export type { GovernmentTypeId } from "./government";
 export { GOVERNMENT_DEFS, ALL_GOVERNMENT_TYPES, getGovernmentBonuses, GOVERNMENT_CHANGE_COOLDOWN_TICKS, GOVERNMENT_CHANGE_BASE_COST } from "./government";
@@ -187,6 +188,17 @@ export interface GameState {
    * Absent or <= current tick = can change now.
    */
   governmentCooldowns?: Record<string, number>;
+  /**
+   * Player-overridden state religion per country iso3.
+   * Absent = use static COUNTRY_RELIGIONS map.
+   * Set via changeReligion().
+   */
+  countryReligions?: Record<string, ReligionInfo>;
+  /**
+   * Tick-based cooldown for religion changes per country.
+   * Value = tick at which this country may next change religion.
+   */
+  religionCooldowns?: Record<string, number>;
   /** Game event notifications for the human player. Newest-first. Capped at 50. */
   gameNotifications?: Array<{
     id: string;
@@ -2968,6 +2980,34 @@ export function changeGovernmentType(
   if (!state.governmentCooldowns) state.governmentCooldowns = {};
   state.governmentTypes[iso3] = newType;
   state.governmentCooldowns[iso3] = state.tick + GOVERNMENT_CHANGE_COOLDOWN_TICKS;
+  return { ok: true };
+}
+
+/**
+ * Change a country's state religion.
+ * Costs RELIGION_CHANGE_COST gold. Subject to RELIGION_CHANGE_COOLDOWN_TICKS cooldown.
+ * Returns ok=false with a reason string if blocked.
+ */
+export function changeReligion(
+  state: GameState,
+  iso3: string,
+  newReligion: ReligionInfo,
+): { ok: boolean; reason?: string } {
+  const cooldownUntil = state.religionCooldowns?.[iso3] ?? 0;
+  if (state.tick < cooldownUntil) {
+    return { ok: false, reason: `cooldown:${cooldownUntil - state.tick}` };
+  }
+  const current = state.countryReligions?.[iso3];
+  if (current && current.religion === newReligion.religion && current.sect === newReligion.sect) {
+    return { ok: false, reason: "already_same" };
+  }
+  if (!spendTreasury(state, iso3, RELIGION_CHANGE_COST)) {
+    return { ok: false, reason: "insufficient_funds" };
+  }
+  if (!state.countryReligions) state.countryReligions = {};
+  if (!state.religionCooldowns) state.religionCooldowns = {};
+  state.countryReligions[iso3] = newReligion;
+  state.religionCooldowns[iso3] = state.tick + RELIGION_CHANGE_COOLDOWN_TICKS;
   return { ok: true };
 }
 

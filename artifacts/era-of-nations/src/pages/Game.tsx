@@ -149,6 +149,7 @@ export default function Game() {
   const acceptAllyCallAction           = useSinglePlayerStore((s) => s.acceptAllyCallAction);
   const rejectAllyCallAction           = useSinglePlayerStore((s) => s.rejectAllyCallAction);
   const changeGovernmentTypeAction     = useSinglePlayerStore((s) => s.changeGovernmentTypeAction);
+  const changeReligionAction           = useSinglePlayerStore((s) => s.changeReligionAction);
 
   /* Military actions passed to CountryGamePanel → MilitaryTab. Kept in one
      object (not read directly from the store inside MilitaryTab) so the same
@@ -793,6 +794,7 @@ export default function Game() {
       alreadyAtWar: atWarWith.includes(ownerIso3),
       alreadyAllied: !!(state.alliancesWith?.[playerCountryIso3]?.includes(ownerIso3)),
       playerIsAtWar: atWarWith.length > 0,
+      religionOverride: state.countryReligions?.[ownerIso3],
     });
   }, [selectedArmyIds, selectedArmyId, moveArmyOrder, toast, playerCountryIso3, state, atWarWith, getRelation, setSelectedArmyIds, selectArmy]);
 
@@ -1098,6 +1100,20 @@ export default function Game() {
                 toast({ title: "Yetersiz Altın", description: "Hükümet değiştirmek için yeterli altın yok.", variant: "destructive" });
               } else if (r.reason !== "already_same") {
                 toast({ title: "Hükümet Değişikliği Başarısız", description: r.reason, variant: "destructive" });
+              }
+            }
+            return r;
+          }}
+          onChangeReligion={(religion) => {
+            const r = changeReligionAction(religion);
+            if (!r.ok) {
+              if (r.reason?.startsWith("cooldown:")) {
+                const days = r.reason.split(":")[1];
+                toast({ title: "Din Değişikliği Başarısız", description: `${days} gün daha beklemeniz gerekiyor.`, variant: "destructive" });
+              } else if (r.reason === "insufficient_funds") {
+                toast({ title: "Yetersiz Altın", description: "Din değiştirmek için yeterli altın yok.", variant: "destructive" });
+              } else if (r.reason !== "already_same") {
+                toast({ title: "Din Değişikliği Başarısız", description: r.reason, variant: "destructive" });
               }
             }
             return r;

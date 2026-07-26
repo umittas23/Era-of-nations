@@ -21,7 +21,7 @@ import {
 import { resolveCountryName, countryDisplayName } from "@/lib/countryNamesTr";
 import { leaderForCountry, leaderPhotoSrc, formatBirthDate } from "@/lib/countryLeaders";
 import { CountryFlag } from "@/components/CountryFlag";
-import { countryEconomySnapshot, PROVINCES_BY_ID, GOVERNMENT_DEFS, type GovernmentTypeId } from "@workspace/game-engine";
+import { countryEconomySnapshot, PROVINCES_BY_ID, GOVERNMENT_DEFS, type GovernmentTypeId, getEffectiveReligion, SELECTABLE_RELIGIONS, RELIGION_CHANGE_COST, RELIGION_CHANGE_COOLDOWN_TICKS, type ReligionInfo } from "@workspace/game-engine";
 import type { GameState, TradeOffer } from "@workspace/game-engine";
 import { GovernmentTab } from "@/components/GovernmentTab";
 import { MilitaryTab, type MilitaryActions } from "@/components/MilitaryTab";
@@ -61,6 +61,8 @@ interface CountryGamePanelProps {
   onCancelMissileProduction?: (itemId: string) => void;
   /** Change the player country's government type. */
   onChangeGovernment?: (type: GovernmentTypeId) => { ok: boolean; reason?: string };
+  /** Change the player country's state religion. */
+  onChangeReligion?: (religion: ReligionInfo) => { ok: boolean; reason?: string };
 }
 
 type TabId = "ticaret" | "diplomasi" | "askeri" | "teknoloji" | "eyaletler" | "binalar" | "fuzeler";
@@ -70,11 +72,12 @@ function fmt(n: number): string {
   return Math.round(n).toLocaleString();
 }
 
-export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, militaryActions, buildingActions, onBuildRequest, incomingOffers = [], outgoingPending = [], onAcceptOffer, onRejectOffer, onCounterOffer, missileLaunchMode = null, onStartMissileLaunch, onCancelMissileLaunch, onEnqueueMissileProduction, onCancelMissileProduction, warsByCountry, onChangeGovernment }: CountryGamePanelProps) {
+export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, militaryActions, buildingActions, onBuildRequest, incomingOffers = [], outgoingPending = [], onAcceptOffer, onRejectOffer, onCounterOffer, missileLaunchMode = null, onStartMissileLaunch, onCancelMissileLaunch, onEnqueueMissileProduction, onCancelMissileProduction, warsByCountry, onChangeGovernment, onChangeReligion }: CountryGamePanelProps) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState<TabId>("ticaret");
   const [govModalOpen, setGovModalOpen] = useState(false);
+  const [relModalOpen, setRelModalOpen] = useState(false);
 
   const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
     { id: "ticaret",    label: "Ticaret",          icon: <ArrowLeftRight className="w-4 h-4" /> },
@@ -164,8 +167,8 @@ export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, mili
               </div>
             )}
 
-            {/* Capital + Government */}
-            <div className="flex gap-1.5 mb-2">
+            {/* Capital + Government + Religion */}
+            <div className="flex flex-wrap gap-1.5 mb-2">
               {COUNTRY_CAPITALS[playerCountryIso3] && (
                 <div className="flex items-center gap-1 text-[10px] text-muted-foreground bg-background/30 rounded px-1.5 py-0.5">
                   <MapPin className="w-2.5 h-2.5 shrink-0 text-amber-400/60" />
@@ -178,7 +181,7 @@ export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, mili
                 const govLabel = govDef ? govDef.name : (COUNTRY_GOVERNMENTS[playerCountryIso3] ?? "");
                 return govLabel ? (
                   <div
-                    className="flex items-center gap-1 text-[10px] text-muted-foreground rounded px-1.5 py-0.5 flex-1 min-w-0 cursor-pointer hover:opacity-80 transition-opacity"
+                    className="flex items-center gap-1 text-[10px] text-muted-foreground rounded px-1.5 py-0.5 min-w-0 cursor-pointer hover:opacity-80 transition-opacity"
                     style={{ background: (govDef?.color ?? "#6b7280") + "22", border: `1px solid ${(govDef?.color ?? "#6b7280")}33` }}
                     onClick={() => setGovModalOpen(true)}
                     title="Yönetim tipini değiştirmek için tıklayın"
@@ -187,6 +190,19 @@ export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, mili
                     <span className="truncate" style={{ color: govDef?.color ?? undefined }}>{govLabel}</span>
                   </div>
                 ) : null;
+              })()}
+              {(() => {
+                const rel = getEffectiveReligion(state.countryReligions, playerCountryIso3);
+                return (
+                  <div
+                    className="flex items-center gap-1 text-[10px] text-muted-foreground rounded px-1.5 py-0.5 min-w-0 cursor-pointer hover:opacity-80 transition-opacity bg-background/30 border border-border/30"
+                    onClick={() => setRelModalOpen(true)}
+                    title="Din değiştirmek için tıklayın"
+                  >
+                    <span className="text-[10px] leading-none">{rel.icon}</span>
+                    <span className="truncate">{rel.sect}</span>
+                  </div>
+                );
               })()}
             </div>
 
@@ -287,6 +303,20 @@ export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, mili
       >
         {open ? <ChevronLeft className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
       </button>
+
+      {/* ── Religion modal ── */}
+      {relModalOpen && (
+        <ReligionModal
+          playerCountryIso3={playerCountryIso3}
+          state={state}
+          onChangeReligion={(rel) => {
+            const result = (onChangeReligion ?? (() => ({ ok: false, reason: "not_supported" })))(rel);
+            if (result.ok) setRelModalOpen(false);
+            return result;
+          }}
+          onClose={() => setRelModalOpen(false)}
+        />
+      )}
 
       {/* ── Government modal ── */}
       {govModalOpen && (
@@ -697,6 +727,161 @@ function DiplomasiTab({
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+/* ── Religion Modal ── */
+
+function fmt2(n: number): string {
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + "M";
+  if (n >= 1_000) return Math.round(n / 1_000) + "K";
+  return String(Math.round(n));
+}
+
+function ReligionModal({
+  playerCountryIso3,
+  state,
+  onChangeReligion,
+  onClose,
+}: {
+  playerCountryIso3: string;
+  state: GameState;
+  onChangeReligion: (rel: ReligionInfo) => { ok: boolean; reason?: string };
+  onClose: () => void;
+}) {
+  const [confirming, setConfirming] = useState<ReligionInfo | null>(null);
+
+  const current = getEffectiveReligion(state.countryReligions, playerCountryIso3);
+  const cooldownUntil = state.religionCooldowns?.[playerCountryIso3] ?? 0;
+  const onCooldown = state.tick < cooldownUntil;
+  const ticksLeft = onCooldown ? cooldownUntil - state.tick : 0;
+  const treasury = Math.round(state.treasury?.[playerCountryIso3] ?? 0);
+  const canAfford = treasury >= RELIGION_CHANGE_COST;
+
+  function isSame(a: ReligionInfo, b: ReligionInfo) {
+    return a.religion === b.religion && a.sect === b.sect;
+  }
+
+  function handleSelect(rel: ReligionInfo) {
+    if (isSame(rel, current) || onCooldown || !canAfford) return;
+    setConfirming(rel);
+  }
+
+  function handleConfirm() {
+    if (!confirming) return;
+    const result = onChangeReligion(confirming);
+    if (result.ok) setConfirming(null);
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center"
+      onClick={onClose}
+    >
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+      <div
+        className="relative bg-card border border-border rounded-xl shadow-2xl w-80 max-h-[80vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
+          <div className="flex items-center gap-2">
+            <span className="text-base leading-none">{current.icon}</span>
+            <span className="text-sm font-serif font-bold text-foreground">Devlet Dini</span>
+          </div>
+          <button
+            onClick={onClose}
+            className="text-muted-foreground hover:text-foreground transition-colors text-lg leading-none"
+          >
+            ×
+          </button>
+        </div>
+
+        <div className="px-2 py-2 flex flex-col gap-2">
+          {/* Current religion */}
+          <div className="rounded-lg px-3 py-2 border border-amber-800/40 bg-amber-950/20">
+            <p className="text-[9px] uppercase tracking-widest text-muted-foreground mb-1">Mevcut Din</p>
+            <div className="flex items-center gap-2">
+              <span className="text-lg leading-none">{current.icon}</span>
+              <div>
+                <p className="text-sm font-serif font-bold text-amber-300">{current.religion}</p>
+                <p className="text-[10px] text-muted-foreground">{current.sect}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Status bars */}
+          <div className="flex gap-1.5">
+            <div className={`flex items-center gap-1 text-[10px] px-2 py-1 rounded border flex-1 ${canAfford ? "border-amber-800/40 bg-amber-950/20" : "border-red-900/40 bg-red-950/20"}`}>
+              <span className={canAfford ? "text-amber-300" : "text-red-300"}>{fmt2(treasury)}</span>
+              <span className="text-muted-foreground">/ {fmt2(RELIGION_CHANGE_COST)} 💰</span>
+            </div>
+            {onCooldown && (
+              <div className="flex items-center gap-1 text-[10px] px-2 py-1 rounded border border-purple-800/40 bg-purple-950/20 flex-1">
+                <span className="text-purple-300">⏳ {ticksLeft} gün</span>
+              </div>
+            )}
+          </div>
+
+          {/* Religion list */}
+          <p className="text-[9px] uppercase tracking-widest text-muted-foreground font-bold px-1">Din Seç</p>
+          <div className="flex flex-col gap-1">
+            {SELECTABLE_RELIGIONS.map((rel) => {
+              const isCurrentRel = isSame(rel, current);
+              const isConfirming = confirming !== null && isSame(rel, confirming);
+              const disabled = isCurrentRel || onCooldown || !canAfford;
+
+              return (
+                <div
+                  key={`${rel.religion}:${rel.sect}`}
+                  className={`rounded-md border px-2.5 py-2 transition-all ${
+                    isCurrentRel
+                      ? "border-amber-700/50 bg-amber-950/25"
+                      : isConfirming
+                      ? "border-emerald-700/60 bg-emerald-950/20"
+                      : "border-border/40 bg-card/30"
+                  } ${!disabled && !isCurrentRel ? "cursor-pointer hover:border-border/70" : ""}`}
+                  onClick={() => !isConfirming && handleSelect(rel)}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm leading-none">{rel.icon}</span>
+                      <div>
+                        <p className="text-[10px] font-serif font-bold text-foreground/90">{rel.religion}</p>
+                        <p className="text-[9px] text-muted-foreground">{rel.sect}</p>
+                      </div>
+                    </div>
+                    {isCurrentRel && <span className="text-[9px] text-amber-400">✓ Mevcut</span>}
+                    {!isCurrentRel && <span className="text-[9px] text-muted-foreground font-mono">{fmt2(RELIGION_CHANGE_COST)} 💰</span>}
+                  </div>
+                  {isConfirming && (
+                    <div className="flex gap-1 mt-2">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleConfirm(); }}
+                        className="flex-1 py-1 text-[10px] font-bold rounded bg-emerald-800/60 hover:bg-emerald-700/70 text-emerald-100 transition-colors border border-emerald-700/40"
+                      >
+                        Onayla ({fmt2(RELIGION_CHANGE_COST)} 💰)
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setConfirming(null); }}
+                        className="px-2 py-1 text-[10px] text-muted-foreground bg-background/40 rounded border border-border/40 hover:bg-background/60 transition-colors"
+                      >
+                        İptal
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Info */}
+          <div className="text-[10px] text-muted-foreground bg-background/20 rounded px-2 py-1.5 border border-border/30">
+            Din değiştirmek {fmt2(RELIGION_CHANGE_COST)} altın gerektirir ve {RELIGION_CHANGE_COOLDOWN_TICKS} günlük bekleme süresi başlar.
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

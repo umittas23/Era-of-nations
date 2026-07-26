@@ -63,7 +63,9 @@ import {
   breakAllianceBetween as engineBreakAlliance,
   createAllianceOffer as engineCreateAllianceOffer,
   changeGovernmentType as engineChangeGovernmentType,
+  changeReligion as engineChangeReligion,
   type GovernmentTypeId,
+  type ReligionInfo,
   OIL_PROVINCES,
   OIL_WELL_BASE_COST,
   isCoastalProvince,
@@ -1614,6 +1616,13 @@ export default function MultiplayerGame() {
         engineChangeGovernmentType(current, msg.iso3, msg.governmentType as GovernmentTypeId);
         commitState();
         buildAndSendDeltaRef.current?.();
+      } else if (msg.type === "changeReligion") {
+        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
+        if (!requester?.country_iso3) return;
+        if (requester.country_iso3 !== msg.iso3) return; // must own the country
+        engineChangeReligion(current, msg.iso3, msg.religion as ReligionInfo);
+        commitState();
+        buildAndSendDeltaRef.current?.();
       }
     });
     gameChannelRef.current = conn;
@@ -2445,6 +2454,7 @@ export default function MultiplayerGame() {
       // relation and alreadyAtWar are computed live from state in the JSX
       relation: 0,
       alreadyAtWar: false,
+      religionOverride: state.countryReligions?.[ownerIso3],
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedArmyIds, selectedArmyId, playerId, myCountryIso3, state]);
@@ -2939,6 +2949,11 @@ export default function MultiplayerGame() {
             gameChannelRef.current?.send({ type: "changeGovernment", iso3: myCountryIso3, governmentType: type, playerId });
             // Optimistic local update for immediate UI feedback (host will broadcast authoritative state shortly)
             const r = engineChangeGovernmentType(state, myCountryIso3, type);
+            return r;
+          }}
+          onChangeReligion={(religion) => {
+            gameChannelRef.current?.send({ type: "changeReligion", iso3: myCountryIso3, religion, playerId });
+            const r = engineChangeReligion(state, myCountryIso3, religion);
             return r;
           }}
         />

@@ -271,6 +271,38 @@ export function getReligionForCountry(iso3: string): ReligionInfo {
   return COUNTRY_RELIGIONS[iso3] ?? { religion: "Bilinmiyor", sect: "—", icon: "🌐" };
 }
 
+/** Returns the effective religion, checking a game-state override map first. */
+export function getEffectiveReligion(countryReligions: Record<string, ReligionInfo> | undefined, iso3: string): ReligionInfo {
+  return countryReligions?.[iso3] ?? getReligionForCountry(iso3);
+}
+
+// ── Religion change constants ─────────────────────────────────────────────────
+
+/** Gold cost to change state religion. */
+export const RELIGION_CHANGE_COST = 800;
+/** Tick cooldown after a religion change (≈ 1 year at speed 1). */
+export const RELIGION_CHANGE_COOLDOWN_TICKS = 365;
+
+/** Canonical religion options available in the religion-change picker. */
+export const SELECTABLE_RELIGIONS: ReligionInfo[] = [
+  { religion: "İslam",                 sect: "Sünni",             icon: "☪️" },
+  { religion: "İslam",                 sect: "Şii",               icon: "☪️" },
+  { religion: "İslam",                 sect: "İbadi",             icon: "☪️" },
+  { religion: "Hristiyanlık",          sect: "Katolik",           icon: "✝️" },
+  { religion: "Hristiyanlık",          sect: "Protestan",         icon: "✝️" },
+  { religion: "Hristiyanlık",          sect: "Ortodoks",          icon: "☦️" },
+  { religion: "Hristiyanlık",          sect: "Anglikan",          icon: "✝️" },
+  { religion: "Yahudilik",             sect: "Yahudi",            icon: "✡️" },
+  { religion: "Hinduizm",              sect: "Hindu",             icon: "🕉️" },
+  { religion: "Budizm",                sect: "Theravada",         icon: "☸️" },
+  { religion: "Budizm",                sect: "Mahayana",          icon: "☸️" },
+  { religion: "Budizm",                sect: "Vajrayana",         icon: "☸️" },
+  { religion: "Şinto / Budizm",        sect: "Şinto & Budist",    icon: "⛩️" },
+  { religion: "Sihizm",                sect: "Sih",               icon: "🪯" },
+  { religion: "Laik",                  sect: "Laik / Çoğulcu",   icon: "🌐" },
+  { religion: "Geleneksel / Animist",  sect: "Animist",           icon: "🌿" },
+];
+
 /**
  * Returns a relation bonus (−10..+20) between two countries based on shared
  * religion / sect.

@@ -80,6 +80,8 @@ import {
   type MissileTypeId,
   type GovernmentTypeId,
   changeGovernmentType,
+  changeReligion,
+  type ReligionInfo,
 } from "@workspace/game-engine";
 
 export interface SaveSlot {
@@ -261,6 +263,8 @@ interface SinglePlayerStore {
   rejectAllyCallAction: (allyIso3: string) => void;
   /** Change the player country's government type. Costs treasury. Subject to cooldown. */
   changeGovernmentTypeAction: (newType: import("@workspace/game-engine").GovernmentTypeId) => { ok: boolean; reason?: string };
+  /** Change the player country's state religion. Costs treasury. Subject to cooldown. */
+  changeReligionAction: (newReligion: import("@workspace/game-engine").ReligionInfo) => { ok: boolean; reason?: string };
 }
 
 // ── Optimization 5: synchronous tick-baseline refs ────────────────────────────
@@ -990,6 +994,14 @@ export const useSinglePlayerStore = create<SinglePlayerStore>((set, get) => ({
     const { state, playerCountryIso3 } = get();
     if (!state || !playerCountryIso3) return { ok: false, reason: "no_game" };
     const result = changeGovernmentType(state, playerCountryIso3, newType);
+    if (result.ok) set({ state: refreshState(state) });
+    return result;
+  },
+
+  changeReligionAction: (newReligion: ReligionInfo) => {
+    const { state, playerCountryIso3 } = get();
+    if (!state || !playerCountryIso3) return { ok: false, reason: "no_game" };
+    const result = changeReligion(state, playerCountryIso3, newReligion);
     if (result.ok) set({ state: refreshState(state) });
     return result;
   },

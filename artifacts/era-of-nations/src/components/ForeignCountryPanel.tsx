@@ -21,7 +21,7 @@ import {
 import { countryDisplayName } from "@/lib/countryNamesTr";
 import { CountryFlag } from "@/components/CountryFlag";
 import { useLanguage } from "@/lib/i18n";
-import { getReligionForCountry } from "@workspace/game-engine";
+import { getReligionForCountry, type ReligionInfo } from "@workspace/game-engine";
 
 export type DiplomacyAction =
   | "attack"
@@ -62,6 +62,8 @@ export interface ForeignCountryPanelState {
   warsAt?: WarParty[];
   /** Whether a border pass agreement currently exists between the player and this country. */
   hasBorderPass?: boolean;
+  /** Override from game state (allows player-changed religions to show correctly). */
+  religionOverride?: ReligionInfo;
 }
 
 interface ForeignCountryPanelProps {
@@ -285,6 +287,7 @@ export function ForeignCountryPanel({ state, onClose, onAction, hasBorderPass }:
               totalArmy={state.totalArmy}
               capital={state.capital}
               government={state.government}
+              religionOverride={state.religionOverride}
             />
           )}
         </div>
@@ -514,6 +517,7 @@ function BilgiTab({
   totalArmy,
   capital,
   government,
+  religionOverride,
 }: {
   iso3: string;
   provinceCount: number;
@@ -521,10 +525,11 @@ function BilgiTab({
   totalArmy: number;
   capital?: string;
   government?: string;
+  religionOverride?: ReligionInfo;
 }) {
   const { t } = useLanguage();
   const fmtFull = (n: number) => n.toLocaleString(t.locale);
-  const rel = getReligionForCountry(iso3);
+  const rel = religionOverride ?? getReligionForCountry(iso3);
 
   const rows: { icon: React.ReactNode; label: string; value: string }[] = [
     { icon: <Users     className="w-3.5 h-3.5" />, label: t.foreignInfo.population, value: fmtFull(totalPop) },
