@@ -1,4 +1,5 @@
 import { PROVINCES, PROVINCES_BY_ID, realWorldPopulationFor, COUNTRY_POPULATIONS, type ProvinceStatic } from "./provinces";
+import { religionRelationBonus } from "./religions";
 import { getGovernmentBonuses, GOVERNMENT_CHANGE_COOLDOWN_TICKS, GOVERNMENT_CHANGE_BASE_COST, type GovernmentTypeId } from "./government";
 export type { GovernmentTypeId } from "./government";
 export { GOVERNMENT_DEFS, ALL_GOVERNMENT_TYPES, getGovernmentBonuses, GOVERNMENT_CHANGE_COOLDOWN_TICKS, GOVERNMENT_CHANGE_BASE_COST } from "./government";
@@ -826,7 +827,10 @@ export function createInitialState(
       seenPairs.add(pairKey);
 
       // Deterministically seeded-ish random so different runs feel different
-      const score = Math.floor(Math.random() * 120) - 50; // -50..+70
+      const base = Math.floor(Math.random() * 120) - 50; // -50..+70
+      // Religion bonus: same sect +15, same religion +8
+      const relBonus = religionRelationBonus(iso3, niso3);
+      const score = Math.max(-100, Math.min(100, base + relBonus));
       if (!countryRelations[iso3]) countryRelations[iso3] = {};
       if (!countryRelations[niso3]) countryRelations[niso3] = {};
       countryRelations[iso3][niso3] = score;

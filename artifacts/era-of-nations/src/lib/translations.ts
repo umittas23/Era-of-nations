@@ -79,7 +79,7 @@ export interface Translations {
     peaceWith: string; peaceDesc: (name: string) => string;
     activeWarsLabel: (name: string) => string; noWars: string;
   };
-  foreignInfo: { population: string; army: string; provinces: string; capital: string; government: string };
+  foreignInfo: { population: string; army: string; provinces: string; capital: string; government: string; religion: string; sect: string };
   countryInfo: { noLeaderInfo: string; toggleOpen: string; toggleClose: string; birthDate: string; country: string };
   provinceInfo: { you: string; population: string; army: string; defense: string; production: string };
   contextMenu: { provinces: string; population: string; capital: string; government: string; economy: string; relation: string };
@@ -172,7 +172,7 @@ export const tr: Translations = {
     activeWarsLabel: (name) => `${name.toLocaleUpperCase("tr-TR")}'İN AKTİF SAVAŞLARI`,
     noWars: "Aktif savaş bulunmuyor",
   },
-  foreignInfo: { population: "Nüfus", army: "Ordu", provinces: "Eyalet Sayısı", capital: "Başkent", government: "Yönetim" },
+  foreignInfo: { population: "Nüfus", army: "Ordu", provinces: "Eyalet Sayısı", capital: "Başkent", government: "Yönetim", religion: "Din", sect: "Mezhep" },
   countryInfo: { noLeaderInfo: "Devlet başkanlığı bilgisi mevcut değil.", toggleOpen: "Bilgi panelini aç", toggleClose: "Bilgi panelini kapat", birthDate: "Doğum Tarihi", country: "Ülke" },
   provinceInfo: { you: "SEN", population: "Nüfus", army: "Asker", defense: "Savunma", production: "Üretim" },
   contextMenu: { provinces: "Eyaletler", population: "Nüfus", capital: "Başkent", government: "Yönetim", economy: "Ekonomi", relation: "İlişkiler" },
@@ -272,7 +272,7 @@ export const en: Translations = {
     activeWarsLabel: (name) => `${name.toUpperCase()}'S ACTIVE WARS`,
     noWars: "No active wars",
   },
-  foreignInfo: { population: "Population", army: "Army", provinces: "Provinces", capital: "Capital", government: "Government" },
+  foreignInfo: { population: "Population", army: "Army", provinces: "Provinces", capital: "Capital", government: "Government", religion: "Religion", sect: "Denomination" },
   countryInfo: { noLeaderInfo: "No head of state information available.", toggleOpen: "Open info panel", toggleClose: "Close info panel", birthDate: "Date of Birth", country: "Country" },
   provinceInfo: { you: "YOU", population: "Population", army: "Army", defense: "Defense", production: "Production" },
   contextMenu: { provinces: "Provinces", population: "Population", capital: "Capital", government: "Government", economy: "Economy", relation: "Relations" },

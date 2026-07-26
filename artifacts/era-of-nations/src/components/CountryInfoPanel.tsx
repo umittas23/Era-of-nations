@@ -4,6 +4,7 @@ import { countryDisplayName } from "@/lib/countryNamesTr";
 import { iso2ForCountry } from "@/lib/countryIso2";
 import { leaderForCountry, leaderPhotoSrc, formatBirthDate } from "@/lib/countryLeaders";
 import { useLanguage } from "@/lib/i18n";
+import { getReligionForCountry } from "@workspace/game-engine";
 
 interface CountryInfoPanelProps {
   countryIso3: string | null;
@@ -30,6 +31,7 @@ export function CountryInfoPanel({ countryIso3 }: CountryInfoPanelProps) {
   const leader = leaderForCountry(countryIso3);
   const photoSrc = leaderPhotoSrc(leader?.photo);
   const birthDate = formatBirthDate(leader?.birthDate, t.locale);
+  const religion = getReligionForCountry(countryIso3);
 
   return (
     <div
@@ -55,6 +57,20 @@ export function CountryInfoPanel({ countryIso3 }: CountryInfoPanelProps) {
             <p className="font-serif text-foreground text-base leading-tight" data-testid="text-panel-country-name">
               {name}
             </p>
+          </div>
+
+          {/* ── Din ──────────────────────────────────────────── */}
+          <div
+            className="flex items-center gap-2 rounded-md px-2.5 py-1.5"
+            style={{ background: "rgba(180,150,80,0.08)", border: "1px solid rgba(180,150,80,0.18)" }}
+          >
+            <span className="text-base leading-none">{religion.icon}</span>
+            <div className="min-w-0">
+              <p className="text-[10px] text-foreground/60 leading-none mb-0.5">{t.foreignInfo.religion}</p>
+              <p className="text-xs text-foreground/90 font-medium leading-none truncate">
+                {religion.religion} · <span className="font-normal text-foreground/70">{religion.sect}</span>
+              </p>
+            </div>
           </div>
 
           {leader ? (

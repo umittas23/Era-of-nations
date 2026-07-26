@@ -21,6 +21,7 @@ import {
 import { countryDisplayName } from "@/lib/countryNamesTr";
 import { CountryFlag } from "@/components/CountryFlag";
 import { useLanguage } from "@/lib/i18n";
+import { getReligionForCountry } from "@workspace/game-engine";
 
 export type DiplomacyAction =
   | "attack"
@@ -278,6 +279,7 @@ export function ForeignCountryPanel({ state, onClose, onAction, hasBorderPass }:
           )}
           {tab === "bilgi" && (
             <BilgiTab
+              iso3={state.iso3}
               provinceCount={state.provinceCount}
               totalPop={state.totalPop}
               totalArmy={state.totalArmy}
@@ -506,12 +508,14 @@ function DiplomasiTab({
 
 /* ── Bilgi tab ──────────────────────────────────────────────────────────── */
 function BilgiTab({
+  iso3,
   provinceCount,
   totalPop,
   totalArmy,
   capital,
   government,
 }: {
+  iso3: string;
   provinceCount: number;
   totalPop: number;
   totalArmy: number;
@@ -520,6 +524,7 @@ function BilgiTab({
 }) {
   const { t } = useLanguage();
   const fmtFull = (n: number) => n.toLocaleString(t.locale);
+  const rel = getReligionForCountry(iso3);
 
   const rows: { icon: React.ReactNode; label: string; value: string }[] = [
     { icon: <Users     className="w-3.5 h-3.5" />, label: t.foreignInfo.population, value: fmtFull(totalPop) },
@@ -535,7 +540,7 @@ function BilgiTab({
         <div
           key={r.label}
           className="flex items-start gap-2.5 py-2.5"
-          style={{ borderBottom: i < rows.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none" }}
+          style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}
         >
           <span className="shrink-0 mt-0.5" style={{ color: "rgba(180,150,80,0.6)" }}>{r.icon}</span>
           <span className="text-[11px] text-zinc-500 w-20 shrink-0">{r.label}</span>
@@ -544,6 +549,25 @@ function BilgiTab({
           </span>
         </div>
       ))}
+
+      {/* ── Din / Mezhep ────────────────────────────────────── */}
+      <div
+        className="mt-2 rounded-lg px-3 py-2.5"
+        style={{ background: "rgba(180,150,80,0.06)", border: "1px solid rgba(180,150,80,0.15)" }}
+      >
+        <p className="text-[9px] uppercase tracking-widest text-zinc-600 mb-2">
+          {t.foreignInfo.religion} & {t.foreignInfo.sect}
+        </p>
+        <div className="flex items-center gap-2.5">
+          <span className="text-xl leading-none">{rel.icon}</span>
+          <div className="min-w-0">
+            <p className="text-[12px] font-semibold leading-tight" style={{ color: "#e8d5a0", fontFamily: "'Georgia', serif" }}>
+              {rel.religion}
+            </p>
+            <p className="text-[10px] text-zinc-400 mt-0.5 leading-tight">{rel.sect}</p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
