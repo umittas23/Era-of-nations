@@ -692,17 +692,15 @@ function TicaretTab({
         {/* Price per unit */}
         <div className="mb-2">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-zinc-500">Fiyat / Birim</span>
-            <span className="text-[11px] font-mono text-amber-400">{effectiveRate} altın</span>
+            <span className="text-[10px] text-zinc-500">Fiyat / Birim (altın)</span>
+            <span className="text-[9px] text-zinc-600">Piyasa: {OIL_GOLD_RATE}</span>
           </div>
           <input
-            type="range" min={1} max={20} value={oilPricePerUnit}
-            onChange={(e) => setOilPricePerUnit(Number(e.target.value))}
-            className="w-full h-1.5 accent-amber-500"
+            type="number" min={0} step={1}
+            value={oilPricePerUnit}
+            onChange={(e) => setOilPricePerUnit(Math.max(0, Math.round(Number(e.target.value) || 0)))}
+            className="w-full rounded px-2 py-1 text-[11px] font-mono text-amber-400 bg-black/40 border border-amber-500/20 focus:outline-none focus:border-amber-500/50"
           />
-          <div className="flex justify-between text-[9px] text-zinc-700 mt-0.5">
-            <span>1</span><span>Piyasa: {OIL_GOLD_RATE}</span><span>20</span>
-          </div>
         </div>
 
         {/* Sell row */}
@@ -712,10 +710,13 @@ function TicaretTab({
             {sellOil > 0 && <span className="text-[10px] font-mono text-amber-400">+{fmt(goldReceived)} altın</span>}
           </div>
           <div className="flex items-center gap-2">
-            <input type="range" min={0} max={playerOil} value={sellOil}
-              onChange={(e) => setSellOil(Number(e.target.value))}
-              className="flex-1 h-1.5 accent-blue-500" />
-            <span className="text-[10px] font-mono text-zinc-300 w-8 text-right">{sellOil}</span>
+            <input
+              type="number" min={0} max={playerOil} step={1}
+              value={sellOil}
+              onChange={(e) => setSellOil(Math.max(0, Math.min(playerOil, Math.round(Number(e.target.value) || 0))))}
+              className="flex-1 rounded px-2 py-1 text-[11px] font-mono text-zinc-200 bg-black/40 border border-white/10 focus:outline-none focus:border-blue-500/40"
+            />
+            <span className="text-[9px] text-zinc-600 shrink-0">/ {playerOil}</span>
           </div>
           {sellOil > 0 && !canSellOil && (
             <p className="text-[9px] text-red-400 mt-0.5">Karşı tarafın altını yetersiz</p>
@@ -729,10 +730,13 @@ function TicaretTab({
             {buyOil > 0 && <span className="text-[10px] font-mono text-red-400">-{fmt(goldPaid)} altın</span>}
           </div>
           <div className="flex items-center gap-2">
-            <input type="range" min={0} max={targetOil} value={buyOil}
-              onChange={(e) => setBuyOil(Number(e.target.value))}
-              className="flex-1 h-1.5 accent-blue-500" />
-            <span className="text-[10px] font-mono text-zinc-300 w-8 text-right">{buyOil}</span>
+            <input
+              type="number" min={0} max={targetOil} step={1}
+              value={buyOil}
+              onChange={(e) => setBuyOil(Math.max(0, Math.min(targetOil, Math.round(Number(e.target.value) || 0))))}
+              className="flex-1 rounded px-2 py-1 text-[11px] font-mono text-zinc-200 bg-black/40 border border-white/10 focus:outline-none focus:border-blue-500/40"
+            />
+            <span className="text-[9px] text-zinc-600 shrink-0">/ {targetOil}</span>
           </div>
           {buyOil > 0 && !canBuyOil && (
             <p className="text-[9px] text-red-400 mt-0.5">Yeterli altınınız yok</p>
@@ -836,28 +840,31 @@ function TicaretTab({
             <div className="mb-1.5">
               <div className="flex items-center justify-between mb-0.5">
                 <span className="text-[9px] text-zinc-500">Miktar</span>
-                <span className="text-[10px] font-mono text-zinc-300">{milQty}</span>
+                <span className="text-[9px] text-zinc-600">Maks: {milSection === "buy" ? targetStock : playerStock}</span>
               </div>
-              <input
-                type="range" min={1}
-                max={Math.max(1, milSection === "buy" ? targetStock : playerStock)}
-                value={milQty}
-                onChange={(e) => setMilQty(Number(e.target.value))}
-                className="w-full h-1.5 accent-amber-500"
-              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="number" min={0} step={1}
+                  max={milSection === "buy" ? targetStock : playerStock}
+                  value={milQty}
+                  onChange={(e) => setMilQty(Math.max(0, Math.round(Number(e.target.value) || 0)))}
+                  className="flex-1 rounded px-2 py-1 text-[11px] font-mono text-zinc-200 bg-black/40 border border-white/10 focus:outline-none focus:border-amber-500/40"
+                />
+                <span className="text-[9px] text-zinc-600 shrink-0">/ {milSection === "buy" ? targetStock : playerStock}</span>
+              </div>
             </div>
 
             {/* Price per unit */}
             <div className="mb-1.5">
               <div className="flex items-center justify-between mb-0.5">
                 <span className="text-[9px] text-zinc-500">Birim Fiyat (altın)</span>
-                <span className="text-[10px] font-mono text-amber-400">{milPrice}</span>
+                <span className="text-[9px] text-zinc-600">Önerilen: {selectedMeta.defaultPrice}</span>
               </div>
               <input
-                type="range" min={1} max={selectedMeta.defaultPrice * 3}
+                type="number" min={0} step={1}
                 value={milPrice}
-                onChange={(e) => setMilPrice(Number(e.target.value))}
-                className="w-full h-1.5 accent-amber-500"
+                onChange={(e) => setMilPrice(Math.max(0, Math.round(Number(e.target.value) || 0)))}
+                className="w-full rounded px-2 py-1 text-[11px] font-mono text-amber-400 bg-black/40 border border-amber-500/20 focus:outline-none focus:border-amber-500/50"
               />
             </div>
 
