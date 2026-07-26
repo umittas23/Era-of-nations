@@ -2934,15 +2934,6 @@ export default function MultiplayerGame() {
           militaryActions={militaryActions}
           buildingActions={buildingActions}
           onBuildRequest={handleBuildRequest}
-          incomingOffers={(state.tradeOffers ?? []).filter((o) => o.toIso3 === myCountryIso3)}
-          outgoingPending={(state.tradeOffers ?? []).filter((o) => o.fromIso3 === myCountryIso3 && o.status === "pending")}
-          onAcceptOffer={(offerId) => {
-            gameChannelRef.current?.send({ type: "acceptTradeOffer", offerId, playerId });
-          }}
-          onRejectOffer={(offerId) => {
-            gameChannelRef.current?.send({ type: "rejectTradeOffer", offerId, playerId });
-          }}
-          onCounterOffer={(offer) => { setCounterOfferTarget(offer); setTradeTarget(offer.fromIso3); }}
           missileLaunchMode={missileLaunchMode}
           onStartMissileLaunch={(type, fromProvinceId) => setMissileLaunchMode({ type, fromProvinceId })}
           onCancelMissileLaunch={() => setMissileLaunchMode(null)}
@@ -2993,6 +2984,15 @@ export default function MultiplayerGame() {
               gameChannelRef.current?.send({ type: "buyMilitaryListing", listingId, quantity, playerId });
               return { ok: true };
             }}
+            incomingOffers={(state.tradeOffers ?? []).filter((o) => o.toIso3 === myCountryIso3)}
+            outgoingPending={(state.tradeOffers ?? []).filter((o) => o.fromIso3 === myCountryIso3 && o.status === "pending")}
+            onAcceptOffer={(offerId) => {
+              gameChannelRef.current?.send({ type: "acceptTradeOffer", offerId, playerId });
+            }}
+            onRejectOffer={(offerId) => {
+              gameChannelRef.current?.send({ type: "rejectTradeOffer", offerId, playerId });
+            }}
+            onCounterOffer={(offer) => { setCounterOfferTarget(offer); setTradeTarget(offer.fromIso3); }}
           />
         )}
 

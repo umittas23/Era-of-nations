@@ -5,15 +5,18 @@
 import { useState } from "react";
 import {
   Sword, ShoppingCart, Tag, X, Plus, Filter, AlertTriangle,
-  Shield, Rocket, Ship, Wind, Truck,
+  Shield, Rocket, Ship, Wind, Truck, ArrowLeftRight,
 } from "lucide-react";
 import {
   MISSILE_DEFS,
   type MilitaryMarketItemType,
   type MilitaryMarketListing,
   type GameState,
+  type TradeOffer,
   countryMarketStock,
 } from "@workspace/game-engine";
+import { CountryFlag } from "@/components/CountryFlag";
+import { countryDisplayName } from "@/lib/countryNamesTr";
 
 // ── Item metadata ─────────────────────────────────────────────────────────────
 
@@ -55,6 +58,13 @@ interface MilitaryMarketModalProps {
   onPostListing: (itemType: MilitaryMarketItemType, quantity: number, pricePerUnit: number) => { ok: boolean; reason?: string };
   onCancelListing: (listingId: string) => { ok: boolean; reason?: string };
   onBuyListing: (listingId: string, quantity: number) => { ok: boolean; reason?: string };
+  /** Incoming oil trade offers addressed to the player. */
+  incomingOffers?: TradeOffer[];
+  /** Outgoing pending trade offers from the player. */
+  outgoingPending?: TradeOffer[];
+  onAcceptOffer?: (id: string) => void;
+  onRejectOffer?: (id: string) => void;
+  onCounterOffer?: (offer: TradeOffer) => void;
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
@@ -66,8 +76,14 @@ export function MilitaryMarketModal({
   onPostListing,
   onCancelListing,
   onBuyListing,
+  incomingOffers = [],
+  outgoingPending = [],
+  onAcceptOffer,
+  onRejectOffer,
+  onCounterOffer,
 }: MilitaryMarketModalProps) {
-  const [view, setView] = useState<"market" | "sell">("market");
+  const [view, setView] = useState<"market" | "sell" | "ticaret">("market");
+  const pendingCount = incomingOffers.filter((o) => o.status === "pending").length;
   const [filterCat, setFilterCat] = useState<"all" | "units" | "missiles">("all");
   const [flashMsg, setFlashMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -153,7 +169,7 @@ export function MilitaryMarketModal({
               ${view === "market" ? "bg-amber-950/30 text-amber-300 border-b-2 border-amber-500" : "text-zinc-400 hover:text-zinc-200"}`}
           >
             <Filter className="w-3 h-3" />
-            Pazar ({listings.length} ilan)
+            Pazar ({listings.length})
           </button>
           <button
             onClick={() => setView("sell")}
@@ -162,6 +178,19 @@ export function MilitaryMarketModal({
           >
             <Tag className="w-3 h-3" />
             İlan Ver
+          </button>
+          <button
+            onClick={() => setView("ticaret")}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold transition-colors relative
+              ${view === "ticaret" ? "bg-amber-950/30 text-amber-300 border-b-2 border-amber-500" : "text-zinc-400 hover:text-zinc-200"}`}
+          >
+            <ArrowLeftRight className="w-3 h-3" />
+            Ticaret
+            {pendingCount > 0 && (
+              <span className="absolute top-1 right-1 min-w-[14px] h-[14px] rounded-full bg-amber-500 text-[8px] font-bold text-black flex items-center justify-center px-0.5">
+                {pendingCount}
+              </span>
+            )}
           </button>
         </div>
 
@@ -355,6 +384,107 @@ export function MilitaryMarketModal({
             <p className="text-[8px] text-zinc-600 text-center leading-relaxed">
               İlan verildiğinde ürünler envanterinden düşülür. İptal ettiğinde iade edilir. İlanlar 300 tur sonra otomatik sona erer.
             </p>
+          </div>
+        )}
+
+        {/* Ticaret (Oil trade offers) view */}
+        {view === "ticaret" && (
+          <div className="flex flex-col gap-2 p-4 overflow-y-auto min-h-0 flex-1">
+            {incomingOffers.length === 0 && outgoingPending.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-2 py-10 text-zinc-500">
+                <ArrowLeftRight className="w-8 h-8 opacity-30" />
+                <p className="text-xs">Aktif ticaret teklifi yok</p>
+                <p className="text-[10px] text-zinc-600 text-center">
+                  Başka bir ülkeye sağ tıklayıp ticaret teklifinde bulunabilirsiniz.
+                </p>
+              </div>
+            ) : (
+              <>
+                {pendingCount > 0 && (
+                  <p className="text-[9px] uppercase tracking-widest text-amber-400 font-bold flex items-center gap-1 mb-1">
+                    <ArrowLeftRight className="w-3 h-3" />
+                    {pendingCount} bekleyen teklif
+                  </p>
+                )}
+                {incomingOffers.map((offer) => {
+                  const fromOverride = state.countryOverrides?.[offer.fromIso3];
+                  const fromName = fromOverride?.name ?? countryDisplayName(offer.fromIso3, offer.fromIso3);
+                  const isPending = offer.status === "pending";
+                  return (
+                    <div
+                      key={offer.id}
+                      className={`rounded-lg border p-2.5 flex flex-col gap-1.5 ${
+                        offer.status === "accepted" ? "border-emerald-800/40 bg-emerald-950/20"
+                        : offer.status === "rejected" ? "border-red-800/30 bg-red-950/10"
+                        : "border-amber-800/30 bg-amber-950/10"
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <CountryFlag iso3={offer.fromIso3} flagId={fromOverride?.flagId} width={16} height={11} />
+                        <span className="text-[10px] font-serif text-zinc-200 truncate flex-1">{fromName}</span>
+                        {!isPending && (
+                          <span className={`text-[9px] font-bold ${offer.status === "accepted" ? "text-emerald-400" : "text-red-400"}`}>
+                            {offer.status === "accepted" ? "✓ Kabul" : "✗ Ret"}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-zinc-400 flex flex-col gap-0.5 pl-0.5">
+                        {offer.sellOil > 0 && (
+                          <span>🛢 <span className="text-blue-300">{offer.sellOil}</span> petrol satar → <span className="text-amber-300">{fmt(offer.goldReceived)}</span> altın ödersin</span>
+                        )}
+                        {offer.buyOil > 0 && (
+                          <span>🛢 Senden <span className="text-blue-300">{offer.buyOil}</span> petrol alır → <span className="text-amber-300">{fmt(offer.goldPaid)}</span> altın alırsın</span>
+                        )}
+                      </div>
+                      {isPending && (
+                        <div className="flex gap-1 mt-0.5">
+                          <button
+                            onClick={() => onAcceptOffer?.(offer.id)}
+                            className="flex-1 py-1 rounded text-[10px] font-bold bg-emerald-700/70 hover:bg-emerald-600/80 text-emerald-100 transition-colors"
+                          >
+                            Kabul
+                          </button>
+                          <button
+                            onClick={() => onRejectOffer?.(offer.id)}
+                            className="flex-1 py-1 rounded text-[10px] font-bold bg-red-900/50 hover:bg-red-800/60 text-red-300 transition-colors"
+                          >
+                            Ret
+                          </button>
+                          <button
+                            onClick={() => onCounterOffer?.(offer)}
+                            className="flex-1 py-1 rounded text-[10px] font-bold bg-zinc-700/50 hover:bg-zinc-600/60 text-zinc-200 transition-colors"
+                          >
+                            Karşı
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                {outgoingPending.length > 0 && (
+                  <p className="text-[9px] uppercase tracking-widest text-zinc-500 font-bold mt-1">
+                    Gönderilen Teklifler
+                  </p>
+                )}
+                {outgoingPending.map((offer) => {
+                  const toOverride = state.countryOverrides?.[offer.toIso3];
+                  const toName = toOverride?.name ?? countryDisplayName(offer.toIso3, offer.toIso3);
+                  return (
+                    <div key={offer.id} className="rounded-lg border border-zinc-700/40 bg-zinc-900/30 p-2.5 flex flex-col gap-1">
+                      <div className="flex items-center gap-1.5">
+                        <CountryFlag iso3={offer.toIso3} flagId={toOverride?.flagId} width={16} height={11} />
+                        <span className="text-[10px] font-serif text-zinc-400 truncate flex-1">{toName}</span>
+                        <span className="text-[9px] text-amber-400/70">⏳ Bekliyor</span>
+                      </div>
+                      <div className="text-[10px] text-zinc-500 flex flex-col gap-0.5 pl-0.5">
+                        {offer.sellOil > 0 && <span>🛢 Sen <span className="text-blue-300">{offer.sellOil}</span> petrol sat → <span className="text-amber-300">{fmt(offer.goldReceived)}</span> altın al</span>}
+                        {offer.buyOil > 0 && <span>🛢 Sen <span className="text-blue-300">{offer.buyOil}</span> petrol al → <span className="text-amber-300">{fmt(offer.goldPaid)}</span> altın öde</span>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </>
+            )}
           </div>
         )}
       </div>

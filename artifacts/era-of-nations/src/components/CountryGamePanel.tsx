@@ -14,7 +14,6 @@ import {
   Landmark,
   Swords,
   Hammer,
-  ArrowLeftRight,
   Rocket,
   Crown,
 } from "lucide-react";
@@ -42,13 +41,6 @@ interface CountryGamePanelProps {
   warsByCountry?: Record<string, string[]>;
   /** Bubbles up to Game.tsx / MultiplayerGame.tsx to enter map-based province-selection mode. */
   onBuildRequest: (type: string, category: BuildRequestCategory) => void;
-  /** Incoming trade offers addressed to the player. */
-  incomingOffers?: TradeOffer[];
-  /** Outgoing pending trade offers from the player. */
-  outgoingPending?: TradeOffer[];
-  onAcceptOffer?: (offerId: string) => void;
-  onRejectOffer?: (offerId: string) => void;
-  onCounterOffer?: (offer: TradeOffer) => void;
   /** Active missile launch mode — includes source arsenal province. */
   missileLaunchMode?: { type: MissileTypeId; fromProvinceId: string } | null;
   /** Called when player picks a missile type + source arsenal to arm. */
@@ -65,22 +57,21 @@ interface CountryGamePanelProps {
   onChangeReligion?: (religion: ReligionInfo) => { ok: boolean; reason?: string };
 }
 
-type TabId = "ticaret" | "diplomasi" | "askeri" | "teknoloji" | "eyaletler" | "binalar" | "fuzeler";
+type TabId = "diplomasi" | "askeri" | "teknoloji" | "eyaletler" | "binalar" | "fuzeler";
 
 function fmt(n: number): string {
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + "M";
   return Math.round(n).toLocaleString();
 }
 
-export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, militaryActions, buildingActions, onBuildRequest, incomingOffers = [], outgoingPending = [], onAcceptOffer, onRejectOffer, onCounterOffer, missileLaunchMode = null, onStartMissileLaunch, onCancelMissileLaunch, onEnqueueMissileProduction, onCancelMissileProduction, warsByCountry, onChangeGovernment, onChangeReligion }: CountryGamePanelProps) {
+export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, militaryActions, buildingActions, onBuildRequest, missileLaunchMode = null, onStartMissileLaunch, onCancelMissileLaunch, onEnqueueMissileProduction, onCancelMissileProduction, warsByCountry, onChangeGovernment, onChangeReligion }: CountryGamePanelProps) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(true);
-  const [tab, setTab] = useState<TabId>("ticaret");
+  const [tab, setTab] = useState<TabId>("diplomasi");
   const [govModalOpen, setGovModalOpen] = useState(false);
   const [relModalOpen, setRelModalOpen] = useState(false);
 
   const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
-    { id: "ticaret",    label: "Ticaret",          icon: <ArrowLeftRight className="w-4 h-4" /> },
     { id: "diplomasi",  label: t.tabs.diplomacy,  icon: <Globe2       className="w-4 h-4" /> },
     { id: "askeri",     label: t.tabs.military,   icon: <Sword        className="w-4 h-4" /> },
     { id: "fuzeler",    label: "Füzeler",          icon: <Rocket       className="w-4 h-4" /> },
@@ -236,16 +227,6 @@ export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, mili
 
             {/* Tab content */}
             <div className="flex-1 overflow-y-auto min-w-0">
-            {tab === "ticaret" && (
-              <TicaretTab
-                incomingOffers={incomingOffers}
-                outgoingPending={outgoingPending}
-                state={state}
-                onAccept={onAcceptOffer ?? (() => {})}
-                onReject={onRejectOffer ?? (() => {})}
-                onCounter={onCounterOffer ?? (() => {})}
-              />
-            )}
             {tab === "askeri" && (
               <MilitaryTab playerCountryIso3={playerCountryIso3} state={state} fmtFull={fmtFull} actions={militaryActions} />
             )}
@@ -360,134 +341,6 @@ export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, mili
   );
 }
 
-/* ── Ticaret tab ── */
-
-function TicaretTab({
-  incomingOffers, outgoingPending, state, onAccept, onReject, onCounter,
-}: {
-  incomingOffers: TradeOffer[];
-  outgoingPending: TradeOffer[];
-  state: GameState;
-  onAccept: (id: string) => void;
-  onReject: (id: string) => void;
-  onCounter: (offer: TradeOffer) => void;
-}) {
-  const totalItems = incomingOffers.length + outgoingPending.length;
-  const pendingCount = incomingOffers.filter((o) => o.status === "pending").length;
-
-  if (totalItems === 0) {
-    return (
-      <div className="px-3 py-6 flex flex-col items-center justify-center gap-2 text-center">
-        <ArrowLeftRight className="w-8 h-8 text-muted-foreground/30" />
-        <p className="text-xs text-muted-foreground">Aktif ticaret teklifi yok</p>
-        <p className="text-[10px] text-muted-foreground/60">
-          Başka bir ülkenin üzerine tıklayıp ticaret teklifinde bulunabilirsiniz.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="px-3 py-3 flex flex-col gap-2">
-      {pendingCount > 0 && (
-        <p className="text-[9px] uppercase tracking-widest text-amber-400 font-bold flex items-center gap-1 mb-1">
-          <ArrowLeftRight className="w-3 h-3" />
-          {pendingCount} bekleyen teklif
-        </p>
-      )}
-      {incomingOffers.map((offer) => (
-        <IncomingOfferCard key={offer.id} offer={offer} state={state} onAccept={onAccept} onReject={onReject} onCounter={onCounter} />
-      ))}
-      {outgoingPending.length > 0 && (
-        <p className="text-[9px] uppercase tracking-widest text-muted-foreground font-bold mt-1">
-          Gönderilen Teklifler
-        </p>
-      )}
-      {outgoingPending.map((offer) => (
-        <OutgoingOfferCard key={offer.id} offer={offer} state={state} />
-      ))}
-    </div>
-  );
-}
-
-function IncomingOfferCard({
-  offer, state, onAccept, onReject, onCounter,
-}: {
-  offer: TradeOffer;
-  state: GameState;
-  onAccept: (id: string) => void;
-  onReject: (id: string) => void;
-  onCounter: (offer: TradeOffer) => void;
-}) {
-  const fromOverride = state.countryOverrides?.[offer.fromIso3];
-  const fromName = fromOverride?.name ?? countryDisplayName(offer.fromIso3, offer.fromIso3);
-  const isPending = offer.status === "pending";
-  return (
-    <div className={`rounded-lg border p-2 flex flex-col gap-1.5 ${
-      offer.status === "accepted" ? "border-emerald-800/40 bg-emerald-950/20"
-      : offer.status === "rejected" ? "border-red-800/30 bg-red-950/10"
-      : "border-amber-800/30 bg-amber-950/10"
-    }`}>
-      <div className="flex items-center gap-1.5">
-        <CountryFlag iso3={offer.fromIso3} flagId={fromOverride?.flagId} width={16} height={11} />
-        <span className="text-[10px] font-serif text-foreground/80 truncate flex-1">{fromName}</span>
-        {!isPending && (
-          <span className={`text-[9px] font-bold ${offer.status === "accepted" ? "text-emerald-400" : "text-red-400"}`}>
-            {offer.status === "accepted" ? "✓ Kabul" : "✗ Ret"}
-          </span>
-        )}
-      </div>
-      <div className="text-[10px] text-muted-foreground flex flex-col gap-0.5 pl-0.5">
-        {offer.sellOil > 0 && (
-          <span>🛢 <span className="text-blue-300">{offer.sellOil}</span> petrol satar → <span className="text-amber-300">{fmt(offer.goldReceived)}</span> altın ödersin</span>
-        )}
-        {offer.buyOil > 0 && (
-          <span>🛢 Senden <span className="text-blue-300">{offer.buyOil}</span> petrol alır → <span className="text-amber-300">{fmt(offer.goldPaid)}</span> altın alırsın</span>
-        )}
-      </div>
-      {isPending && (
-        <div className="flex gap-1 mt-0.5">
-          <button
-            onClick={() => onAccept(offer.id)}
-            className="flex-1 py-1 rounded text-[10px] font-bold bg-emerald-700/70 hover:bg-emerald-600/80 text-emerald-100 transition-colors"
-          >
-            Kabul
-          </button>
-          <button
-            onClick={() => onReject(offer.id)}
-            className="flex-1 py-1 rounded text-[10px] font-bold bg-red-900/50 hover:bg-red-800/60 text-red-300 transition-colors"
-          >
-            Ret
-          </button>
-          <button
-            onClick={() => onCounter(offer)}
-            className="flex-1 py-1 rounded text-[10px] font-bold bg-zinc-700/50 hover:bg-zinc-600/60 text-zinc-200 transition-colors"
-          >
-            Karşı
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function OutgoingOfferCard({ offer, state }: { offer: TradeOffer; state: GameState }) {
-  const toOverride = state.countryOverrides?.[offer.toIso3];
-  const toName = toOverride?.name ?? countryDisplayName(offer.toIso3, offer.toIso3);
-  return (
-    <div className="rounded-lg border border-zinc-700/40 bg-zinc-900/30 p-2 flex flex-col gap-1">
-      <div className="flex items-center gap-1.5">
-        <CountryFlag iso3={offer.toIso3} flagId={toOverride?.flagId} width={16} height={11} />
-        <span className="text-[10px] font-serif text-foreground/70 truncate flex-1">{toName}</span>
-        <span className="text-[9px] text-amber-400/70">⏳ Bekliyor</span>
-      </div>
-      <div className="text-[10px] text-muted-foreground flex flex-col gap-0.5 pl-0.5">
-        {offer.sellOil > 0 && <span>🛢 Sen <span className="text-blue-300">{offer.sellOil}</span> petrol sat → <span className="text-amber-300">{fmt(offer.goldReceived)}</span> altın al</span>}
-        {offer.buyOil > 0 && <span>🛢 Sen <span className="text-blue-300">{offer.buyOil}</span> petrol al → <span className="text-amber-300">{fmt(offer.goldPaid)}</span> altın öde</span>}
-      </div>
-    </div>
-  );
-}
 
 /* ── Sub-components ── */
 

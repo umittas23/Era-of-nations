@@ -1077,11 +1077,6 @@ export default function Game() {
           militaryActions={militaryActions}
           buildingActions={buildingActions}
           onBuildRequest={handleBuildRequest}
-          incomingOffers={(state.tradeOffers ?? []).filter((o) => o.toIso3 === playerCountryIso3)}
-          outgoingPending={(state.tradeOffers ?? []).filter((o) => o.fromIso3 === playerCountryIso3 && o.status === "pending")}
-          onAcceptOffer={(id) => acceptTradeOfferAction(id)}
-          onRejectOffer={(id) => rejectTradeOfferAction(id)}
-          onCounterOffer={(offer) => { setCounterOfferTarget(offer); setTradeTarget(offer.fromIso3); }}
           missileLaunchMode={missileLaunchMode}
           onStartMissileLaunch={(type, fromProvinceId) => setMissileLaunchMode({ type, fromProvinceId })}
           onCancelMissileLaunch={() => setMissileLaunchMode(null)}
@@ -1139,6 +1134,11 @@ export default function Game() {
             onPostListing={(itemType, qty, price) => postMilitaryListingAction(itemType, qty, price)}
             onCancelListing={(id) => cancelMilitaryListingAction(id)}
             onBuyListing={(id, qty) => buyMilitaryListingAction(id, qty)}
+            incomingOffers={(state.tradeOffers ?? []).filter((o) => o.toIso3 === playerCountryIso3)}
+            outgoingPending={(state.tradeOffers ?? []).filter((o) => o.fromIso3 === playerCountryIso3 && o.status === "pending")}
+            onAcceptOffer={(id) => acceptTradeOfferAction(id)}
+            onRejectOffer={(id) => rejectTradeOfferAction(id)}
+            onCounterOffer={(offer) => { setCounterOfferTarget(offer); setTradeTarget(offer.fromIso3); }}
           />
         )}
 
