@@ -2452,6 +2452,7 @@ export default function MultiplayerGame() {
       nameOverride: override?.name,
       flagId: override?.flagId,
       leaderName: COUNTRY_LEADERS[ownerIso3]?.name,
+      leaderPhoto: COUNTRY_LEADERS[ownerIso3]?.photo,
       capital: COUNTRY_CAPITALS[ownerIso3],
       government: COUNTRY_GOVERNMENTS[ownerIso3],
       provinceCount: pCount,

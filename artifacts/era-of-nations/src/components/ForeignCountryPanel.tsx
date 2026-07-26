@@ -47,6 +47,8 @@ export interface ForeignCountryPanelState {
   nameOverride?: string;
   flagId?: string | null;
   leaderName?: string;
+  /** Filename under /leaders/ (e.g. "TUR.jpg"), when a portrait is available. */
+  leaderPhoto?: string;
   capital?: string;
   government?: string;
   provinceCount: number;
@@ -72,6 +74,11 @@ interface ForeignCountryPanelProps {
   onAction: (action: DiplomacyAction) => void;
   /** Whether the player currently has an active border pass with this country. */
   hasBorderPass?: boolean;
+}
+
+/** Resolve leader photo URL from a filename (stored under /leaders/). */
+function leaderPhotoUrl(photo: string): string {
+  return `/leaders/${photo}`;
 }
 
 type TabId = "genel" | "diplomasi" | "bilgi";
@@ -179,48 +186,113 @@ export function ForeignCountryPanel({ state, onClose, onAction, hasBorderPass }:
       >
         {/* ── Header ──────────────────────────────────────── */}
         <div
-          className="flex-shrink-0 px-3 pt-3 pb-2.5"
+          className="flex-shrink-0"
           style={{
             background: "linear-gradient(180deg, rgba(180,150,80,0.12) 0%, rgba(180,150,80,0.03) 100%)",
             borderBottom: "1px solid rgba(180,150,80,0.18)",
           }}
         >
-          <div className="flex items-start gap-2 mb-2">
-            <CountryFlag
-              iso3={state.iso3}
-              flagId={state.flagId}
-              width={38}
-              height={26}
-              className="mt-0.5 shrink-0"
-            />
-            <div className="flex-1 min-w-0">
-              <p
-                className="text-sm font-bold leading-tight truncate"
-                style={{ color: "#e8d5a0", fontFamily: "'Georgia', serif" }}
+          {/* Leader portrait banner (when photo available) */}
+          {state.leaderPhoto && (
+            <div className="relative w-full" style={{ height: "130px" }}>
+              <img
+                src={leaderPhotoUrl(state.leaderPhoto)}
+                alt={state.leaderName ?? name}
+                className="w-full h-full object-cover object-top"
+                style={{ display: "block" }}
+                onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+              />
+              {/* gradient overlay so text reads over the photo */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: "linear-gradient(to top, rgba(10,10,18,0.92) 0%, rgba(10,10,18,0.3) 55%, transparent 100%)",
+                }}
+              />
+              {/* close button top-right */}
+              <button
+                onClick={onClose}
+                className="absolute top-2 right-2 text-zinc-400 hover:text-white transition-colors"
+                style={{ background: "rgba(0,0,0,0.5)", borderRadius: "50%", padding: "3px" }}
               >
-                {name.toLocaleUpperCase(t.locale)}
-              </p>
-              {state.leaderName && (
-                <p className="text-[10px] text-zinc-400 leading-tight truncate mt-0.5">
-                  {state.leaderName}
-                </p>
-              )}
-              {state.capital && (
-                <p className="text-[10px] text-zinc-500 leading-tight mt-0.5">
-                  📍 {state.capital}
-                </p>
-              )}
+                <X className="w-3.5 h-3.5" />
+              </button>
+              {/* country name + leader at bottom of portrait */}
+              <div className="absolute bottom-0 left-0 right-0 px-3 pb-2">
+                <div className="flex items-end gap-2">
+                  <CountryFlag
+                    iso3={state.iso3}
+                    flagId={state.flagId}
+                    width={32}
+                    height={22}
+                    className="shrink-0 mb-0.5"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p
+                      className="text-sm font-bold leading-tight truncate"
+                      style={{ color: "#e8d5a0", fontFamily: "'Georgia', serif", textShadow: "0 1px 4px #000" }}
+                    >
+                      {name.toLocaleUpperCase(t.locale)}
+                    </p>
+                    {state.leaderName && (
+                      <p className="text-[10px] text-zinc-300 leading-tight truncate" style={{ textShadow: "0 1px 3px #000" }}>
+                        {state.leaderName}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
-            <button
-              onClick={onClose}
-              className="shrink-0 text-zinc-600 hover:text-zinc-300 transition-colors mt-0.5"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+          )}
+
+          {/* Compact header when no photo */}
+          {!state.leaderPhoto && (
+            <div className="px-3 pt-3 pb-2">
+              <div className="flex items-start gap-2 mb-2">
+                <CountryFlag
+                  iso3={state.iso3}
+                  flagId={state.flagId}
+                  width={38}
+                  height={26}
+                  className="mt-0.5 shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <p
+                    className="text-sm font-bold leading-tight truncate"
+                    style={{ color: "#e8d5a0", fontFamily: "'Georgia', serif" }}
+                  >
+                    {name.toLocaleUpperCase(t.locale)}
+                  </p>
+                  {state.leaderName && (
+                    <p className="text-[10px] text-zinc-400 leading-tight truncate mt-0.5">
+                      {state.leaderName}
+                    </p>
+                  )}
+                  {state.capital && (
+                    <p className="text-[10px] text-zinc-500 leading-tight mt-0.5">
+                      📍 {state.capital}
+                    </p>
+                  )}
+                </div>
+                <button
+                  onClick={onClose}
+                  className="shrink-0 text-zinc-600 hover:text-zinc-300 transition-colors mt-0.5"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Capital row (below portrait if photo exists) */}
+          {state.leaderPhoto && state.capital && (
+            <div className="px-3 pt-1.5 pb-0">
+              <p className="text-[10px] text-zinc-500 leading-tight">📍 {state.capital}</p>
+            </div>
+          )}
 
           {/* Relation bar */}
-          <div className="flex items-center gap-2">
+          <div className={`flex items-center gap-2 px-3 ${state.leaderPhoto ? "pt-1.5 pb-2.5" : "pb-2.5"}`}>
             <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
               <div
                 className="h-full rounded-full transition-all duration-700"

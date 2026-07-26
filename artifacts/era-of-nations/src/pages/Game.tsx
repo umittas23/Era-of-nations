@@ -784,6 +784,7 @@ export default function Game() {
       nameOverride: ownerOverride?.name,
       flagId: ownerOverride?.flagId ?? null,
       leaderName: leader ? `${leader.name} (${leader.title})` : undefined,
+      leaderPhoto: leader?.photo,
       capital: COUNTRY_CAPITALS[ownerIso3],
       government: COUNTRY_GOVERNMENTS[ownerIso3],
       provinceCount,
