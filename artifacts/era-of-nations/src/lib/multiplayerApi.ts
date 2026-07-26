@@ -314,6 +314,7 @@ export type GameChannelMessage =
   | { type: "postMilitaryListing"; itemType: string; quantity: number; pricePerUnit: number; playerId: string }
   | { type: "cancelMilitaryListing"; listingId: string; playerId: string }
   | { type: "buyMilitaryListing"; listingId: string; quantity: number; playerId: string }
+  | { type: "bilateralMilitaryTrade"; targetIso3: string; itemType: string; quantity: number; pricePerUnit: number; direction: "buy" | "sell"; playerId: string }
   | { type: "proposeTradeOffer"; targetIso3: string; sellOil: number; goldReceived: number; buyOil: number; goldPaid: number; playerId: string }
   | { type: "acceptTradeOffer"; offerId: string; playerId: string }
   | { type: "rejectTradeOffer"; offerId: string; playerId: string }

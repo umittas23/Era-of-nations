@@ -127,11 +127,12 @@ export default function Game() {
   const assignCommanderToArmy    = useSinglePlayerStore((s) => s.assignCommanderToArmy);
   const setFormationAction       = useSinglePlayerStore((s) => s.setFormationAction);
   const buildOilWellAction       = useSinglePlayerStore((s) => s.buildOilWellAction);
-  const tradeOilAction              = useSinglePlayerStore((s) => s.tradeOilAction);
-  const proposeTradeOfferAction     = useSinglePlayerStore((s) => s.proposeTradeOfferAction);
-  const acceptTradeOfferAction      = useSinglePlayerStore((s) => s.acceptTradeOfferAction);
-  const rejectTradeOfferAction      = useSinglePlayerStore((s) => s.rejectTradeOfferAction);
-  const counterTradeOfferAction     = useSinglePlayerStore((s) => s.counterTradeOfferAction);
+  const tradeOilAction                  = useSinglePlayerStore((s) => s.tradeOilAction);
+  const proposeTradeOfferAction         = useSinglePlayerStore((s) => s.proposeTradeOfferAction);
+  const acceptTradeOfferAction          = useSinglePlayerStore((s) => s.acceptTradeOfferAction);
+  const rejectTradeOfferAction          = useSinglePlayerStore((s) => s.rejectTradeOfferAction);
+  const counterTradeOfferAction         = useSinglePlayerStore((s) => s.counterTradeOfferAction);
+  const bilateralMilitaryTradeAction    = useSinglePlayerStore((s) => s.bilateralMilitaryTradeAction);
   const launchMissileAction            = useSinglePlayerStore((s) => s.launchMissileAction);
   const buildArsenalAction             = useSinglePlayerStore((s) => s.buildArsenalAction);
   const buildPortAction                = useSinglePlayerStore((s) => s.buildPortAction);
@@ -1166,6 +1167,19 @@ export default function Game() {
             }
             onClose={() => setForeignPanel(null)}
             onAction={handleDiplomacyAction}
+            gameState={state}
+            playerIso3={playerCountryIso3}
+            onOilPropose={(sellOil, buyOil, goldReceived, goldPaid) =>
+              proposeTradeOfferAction(foreignPanel.iso3, sellOil, goldReceived, buyOil, goldPaid)
+                ? { ok: true }
+                : { ok: false, reason: "Teklif oluşturulamadı" }
+            }
+            onMilitaryBuy={(itemType, quantity, pricePerUnit) =>
+              bilateralMilitaryTradeAction(playerCountryIso3, foreignPanel.iso3, itemType, quantity, pricePerUnit)
+            }
+            onMilitarySell={(itemType, quantity, pricePerUnit) =>
+              bilateralMilitaryTradeAction(foreignPanel.iso3, playerCountryIso3, itemType, quantity, pricePerUnit)
+            }
           />
         )}
 

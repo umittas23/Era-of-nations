@@ -53,6 +53,7 @@ import {
   postMilitaryListing as enginePostMilitaryListing,
   cancelMilitaryListing as engineCancelMilitaryListing,
   buyMilitaryListing as engineBuyMilitaryListing,
+  bilateralMilitaryTrade as engineBilateralMilitaryTrade,
   proposeAllianceToAI as engineProposeAlliance,
   tickAIAllianceOfferResponses as engineTickAIAllianceOfferResponses,
   respondToAllianceOffer as engineRespondToAllianceOffer,
@@ -1534,6 +1535,17 @@ export default function MultiplayerGame() {
         const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
         if (!requester?.country_iso3) return;
         engineBuyMilitaryListing(current, requester.country_iso3, msg.listingId, msg.quantity);
+        commitState();
+        gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
+      } else if (msg.type === "bilateralMilitaryTrade") {
+        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
+        if (!requester?.country_iso3) return;
+        const playerIso3 = requester.country_iso3;
+        if (msg.direction === "buy") {
+          engineBilateralMilitaryTrade(current, playerIso3, msg.targetIso3, msg.itemType as MilitaryMarketItemType, msg.quantity, msg.pricePerUnit);
+        } else {
+          engineBilateralMilitaryTrade(current, msg.targetIso3, playerIso3, msg.itemType as MilitaryMarketItemType, msg.quantity, msg.pricePerUnit);
+        }
         commitState();
         gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
       } else if (msg.type === "makePeace") {
@@ -3040,6 +3052,44 @@ export default function MultiplayerGame() {
             }
             onClose={() => setForeignPanel(null)}
             onAction={handleDiplomacyAction}
+            gameState={state}
+            playerIso3={myCountryIso3}
+            onOilPropose={(sellOil, buyOil, goldReceived, goldPaid) => {
+              gameChannelRef.current?.send({
+                type: "proposeTradeOffer",
+                targetIso3: foreignPanel.iso3,
+                sellOil,
+                goldReceived,
+                buyOil,
+                goldPaid,
+                playerId,
+              });
+              return { ok: true };
+            }}
+            onMilitaryBuy={(itemType, quantity, pricePerUnit) => {
+              gameChannelRef.current?.send({
+                type: "bilateralMilitaryTrade",
+                targetIso3: foreignPanel.iso3,
+                itemType,
+                quantity,
+                pricePerUnit,
+                direction: "buy",
+                playerId,
+              });
+              return { ok: true };
+            }}
+            onMilitarySell={(itemType, quantity, pricePerUnit) => {
+              gameChannelRef.current?.send({
+                type: "bilateralMilitaryTrade",
+                targetIso3: foreignPanel.iso3,
+                itemType,
+                quantity,
+                pricePerUnit,
+                direction: "sell",
+                playerId,
+              });
+              return { ok: true };
+            }}
           />
         )}
 

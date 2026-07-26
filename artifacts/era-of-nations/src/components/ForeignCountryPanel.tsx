@@ -17,11 +17,29 @@ import {
   Shield,
   ShoppingBag,
   Crown,
+  Droplet,
+  Coins,
+  Package,
+  ChevronRight,
+  Truck,
+  Wind,
+  Ship,
+  Rocket,
+  Sword,
+  Check,
+  AlertCircle,
 } from "lucide-react";
 import { countryDisplayName } from "@/lib/countryNamesTr";
 import { CountryFlag } from "@/components/CountryFlag";
 import { useLanguage } from "@/lib/i18n";
-import { getReligionForCountry, type ReligionInfo } from "@workspace/game-engine";
+import {
+  getReligionForCountry,
+  type ReligionInfo,
+  type GameState,
+  type MilitaryMarketItemType,
+  countryMarketStock,
+  OIL_GOLD_RATE,
+} from "@workspace/game-engine";
 import { leaderPhotoSrc } from "@/lib/countryLeaders";
 
 export type DiplomacyAction =
@@ -75,9 +93,21 @@ interface ForeignCountryPanelProps {
   onAction: (action: DiplomacyAction) => void;
   /** Whether the player currently has an active border pass with this country. */
   hasBorderPass?: boolean;
+  /** Full game state for the trade tab. */
+  gameState?: GameState;
+  /** Player's own ISO3 — required for trade tab. */
+  playerIso3?: string;
+  /** Propose oil trade offer (SP = pending offer, MP = bilateral). */
+  onOilPropose?: (sellOil: number, buyOil: number, goldReceived: number, goldPaid: number) => { ok: boolean; reason?: string };
+  /** Buy military items directly from target country. */
+  onMilitaryBuy?: (itemType: MilitaryMarketItemType, quantity: number, pricePerUnit: number) => { ok: boolean; reason?: string };
+  /** Sell military items directly to target country. */
+  onMilitarySell?: (itemType: MilitaryMarketItemType, quantity: number, pricePerUnit: number) => { ok: boolean; reason?: string };
+  /** If set, the panel opens on this tab immediately. */
+  initialTab?: TabId;
 }
 
-type TabId = "genel" | "diplomasi" | "bilgi";
+export type TabId = "genel" | "diplomasi" | "ticaret" | "bilgi";
 
 function fmt(n: number): string {
   if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + "B";
@@ -86,9 +116,20 @@ function fmt(n: number): string {
   return n.toString();
 }
 
-export function ForeignCountryPanel({ state, onClose, onAction, hasBorderPass }: ForeignCountryPanelProps) {
+export function ForeignCountryPanel({
+  state,
+  onClose,
+  onAction,
+  hasBorderPass,
+  gameState,
+  playerIso3,
+  onOilPropose,
+  onMilitaryBuy,
+  onMilitarySell,
+  initialTab,
+}: ForeignCountryPanelProps) {
   const { t } = useLanguage();
-  const [tab, setTab] = useState<TabId>("genel");
+  const [tab, setTab] = useState<TabId>(initialTab ?? "genel");
   const [visible, setVisible] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -115,10 +156,13 @@ export function ForeignCountryPanel({ state, onClose, onAction, hasBorderPass }:
   const { label: relLabel, color: relColor } = relationLabel(rel);
   const relBarPct = ((rel + 100) / 200) * 100;
 
+  const canTrade = !state.alreadyAtWar && !!gameState && !!playerIso3;
+
   const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
-    { id: "genel",     label: t.foreignPanel.general,   icon: <Globe2  className="w-4 h-4" /> },
-    { id: "diplomasi", label: t.foreignPanel.diplomacy, icon: <Swords  className="w-4 h-4" /> },
-    { id: "bilgi",     label: t.foreignPanel.info,      icon: <Info    className="w-4 h-4" /> },
+    { id: "genel",     label: t.foreignPanel.general,   icon: <Globe2     className="w-4 h-4" /> },
+    { id: "diplomasi", label: t.foreignPanel.diplomacy, icon: <Swords     className="w-4 h-4" /> },
+    { id: "ticaret",   label: "Ticaret",                icon: <ShoppingBag className="w-4 h-4" /> },
+    { id: "bilgi",     label: t.foreignPanel.info,      icon: <Info       className="w-4 h-4" /> },
   ];
 
   const DIPLOMACY_ACTIONS: {
@@ -141,7 +185,6 @@ export function ForeignCountryPanel({ state, onClose, onAction, hasBorderPass }:
     { action: "peace_offer",    icon: <Handshake        className="w-4 h-4" />, label: "🤝 Barış Masası",           accent: "#4ade80", warOnly: true },
     ...(state.alreadyAllied ? [
       { action: "break_alliance" as DiplomacyAction, icon: <Shield className="w-4 h-4" />, label: t.diplomacy.breakAlliance, accent: "#4ade80", peaceOnly: true, isActive: true },
-      // call_ally: show when we are allied with this country AND player is at war with someone else
       ...(state.playerIsAtWar && !state.alreadyAtWar ? [
         { action: "call_ally" as DiplomacyAction, icon: <Users className="w-4 h-4" />, label: t.diplomacy.callAlly, accent: "#60a5fa" },
       ] : []),
@@ -161,7 +204,6 @@ export function ForeignCountryPanel({ state, onClose, onAction, hasBorderPass }:
       peaceOnly: true,
     },
     { action: "ultimatum",      icon: <ScrollText       className="w-4 h-4" />, label: t.diplomacy.ultimatum,       accent: "#f59e0b", peaceOnly: true },
-    { action: "trade",          icon: <ShoppingBag      className="w-4 h-4" />, label: "🛢 Petrol Ticareti",           accent: "#22d3ee", peaceOnly: true },
   ];
 
   return (
@@ -321,11 +363,13 @@ export function ForeignCountryPanel({ state, onClose, onAction, hasBorderPass }:
             <GenelTab
               alreadyAtWar={state.alreadyAtWar}
               onAction={(action) => {
+                if (action === "trade") { setTab("ticaret"); return; }
                 onAction(action);
                 if (action === "attack") onClose();
               }}
               actions={DIPLOMACY_ACTIONS}
               hasBorderPass={hasBorderPass}
+              onOpenTrade={canTrade ? () => setTab("ticaret") : undefined}
             />
           )}
           {tab === "diplomasi" && (
@@ -336,6 +380,19 @@ export function ForeignCountryPanel({ state, onClose, onAction, hasBorderPass }:
               relColor={relColor}
               name={name}
               warsAt={state.warsAt ?? []}
+            />
+          )}
+          {tab === "ticaret" && (
+            <TicaretTab
+              targetIso3={state.iso3}
+              targetName={name}
+              targetFlagId={state.flagId}
+              playerIso3={playerIso3 ?? ""}
+              gameState={gameState}
+              alreadyAtWar={state.alreadyAtWar}
+              onOilPropose={onOilPropose}
+              onMilitaryBuy={onMilitaryBuy}
+              onMilitarySell={onMilitarySell}
             />
           )}
           {tab === "bilgi" && (
@@ -361,16 +418,17 @@ function GenelTab({
   onAction,
   actions,
   hasBorderPass,
+  onOpenTrade,
 }: {
   alreadyAtWar: boolean;
   onAction: (action: DiplomacyAction) => void;
   actions: { action: DiplomacyAction; icon: React.ReactNode; labelWar?: string; labelPeace?: string; label?: string; accent: string; isWar?: boolean; isActive?: boolean; disabled?: boolean; warOnly?: boolean; peaceOnly?: boolean }[];
   hasBorderPass?: boolean;
+  onOpenTrade?: () => void;
 }) {
   return (
     <div className="py-1.5">
       {actions.map((btn) => {
-        // Hide war-only actions when not at war, hide peace-only actions when at war
         if (btn.warOnly && !alreadyAtWar) return null;
         if (btn.peaceOnly && alreadyAtWar) return null;
         const label = btn.isWar
@@ -428,6 +486,427 @@ function GenelTab({
           🚶 Ordularınız bu ülkenin topraklarından serbestçe geçebilir.
         </div>
       )}
+      {/* Trade shortcut button */}
+      {onOpenTrade && !alreadyAtWar && (
+        <button
+          onClick={onOpenTrade}
+          className="flex items-center gap-3 w-full px-4 py-2.5 text-left text-[13px] transition-colors cursor-pointer hover:bg-white/5 mt-1"
+        >
+          <span
+            className="shrink-0 w-7 h-7 flex items-center justify-center rounded"
+            style={{ background: "rgba(34,211,238,0.10)", color: "#22d3ee", border: "1px solid rgba(34,211,238,0.20)" }}
+          >
+            <ShoppingBag className="w-4 h-4" />
+          </span>
+          <span style={{ color: "#22d3ee", fontFamily: "'Georgia', serif", fontWeight: 500 }}>
+            🛢 Ticaret
+          </span>
+          <ChevronRight className="w-3.5 h-3.5 ml-auto text-zinc-600" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/* ── Ticaret tab ─────────────────────────────────────────────────────────── */
+
+interface MilitaryItemMeta {
+  label: string;
+  emoji: string;
+  icon: React.ReactNode;
+  color: string;
+  defaultPrice: number;
+}
+
+const MILITARY_ITEMS: { type: MilitaryMarketItemType; meta: MilitaryItemMeta }[] = [
+  { type: "weapon",            meta: { label: "Silah",             emoji: "⚔️",  icon: <Sword  className="w-3 h-3" />, color: "#f59e0b", defaultPrice: 2  } },
+  { type: "tanks",             meta: { label: "Tank",              emoji: "🛡️", icon: <Shield className="w-3 h-3" />, color: "#fb923c", defaultPrice: 4  } },
+  { type: "armored_vehicle",   meta: { label: "Zırhlı Araç",       emoji: "🚜",  icon: <Truck  className="w-3 h-3" />, color: "#4ade80", defaultPrice: 3  } },
+  { type: "attack_helicopter", meta: { label: "Savaş Helikopteri", emoji: "🚁",  icon: <Wind   className="w-3 h-3" />, color: "#2dd4bf", defaultPrice: 10 } },
+  { type: "aircraft",          meta: { label: "Savaş Uçağı",       emoji: "✈️",  icon: <Wind   className="w-3 h-3" />, color: "#38bdf8", defaultPrice: 14 } },
+  { type: "warships",          meta: { label: "Savaş Gemisi",      emoji: "🚢",  icon: <Ship   className="w-3 h-3" />, color: "#818cf8", defaultPrice: 14 } },
+  { type: "missile_short_range", meta: { label: "Kısa Menzilli Füze",   emoji: "🚀", icon: <Rocket className="w-3 h-3" />, color: "#facc15", defaultPrice: 30 } },
+  { type: "missile_cruise",      meta: { label: "Seyir Füzesi",         emoji: "🚀", icon: <Rocket className="w-3 h-3" />, color: "#fb923c", defaultPrice: 50 } },
+];
+
+function TicaretTab({
+  targetIso3,
+  targetName,
+  targetFlagId,
+  playerIso3,
+  gameState,
+  alreadyAtWar,
+  onOilPropose,
+  onMilitaryBuy,
+  onMilitarySell,
+}: {
+  targetIso3: string;
+  targetName: string;
+  targetFlagId?: string | null;
+  playerIso3: string;
+  gameState?: GameState;
+  alreadyAtWar: boolean;
+  onOilPropose?: (sellOil: number, buyOil: number, goldReceived: number, goldPaid: number) => { ok: boolean; reason?: string };
+  onMilitaryBuy?: (itemType: MilitaryMarketItemType, quantity: number, pricePerUnit: number) => { ok: boolean; reason?: string };
+  onMilitarySell?: (itemType: MilitaryMarketItemType, quantity: number, pricePerUnit: number) => { ok: boolean; reason?: string };
+}) {
+  // ── Oil state ───────────────────────────────────────────
+  const [oilPricePerUnit, setOilPricePerUnit] = useState(OIL_GOLD_RATE);
+  const [sellOil, setSellOil] = useState(0);
+  const [buyOil,  setBuyOil]  = useState(0);
+  // ── Military state ──────────────────────────────────────
+  const [milItem,     setMilItem]    = useState<MilitaryMarketItemType>("weapon");
+  const [milQty,      setMilQty]     = useState(1);
+  const [milPrice,    setMilPrice]   = useState(2);
+  const [milSection,  setMilSection] = useState<"buy" | "sell">("buy");
+  // ── Feedback ────────────────────────────────────────────
+  const [oilMsg,  setOilMsg]  = useState<{ ok: boolean; text: string } | null>(null);
+  const [milMsg,  setMilMsg]  = useState<{ ok: boolean; text: string } | null>(null);
+
+  if (alreadyAtWar) {
+    return (
+      <div className="px-4 py-8 flex flex-col items-center gap-3 text-center">
+        <Swords className="w-8 h-8 text-red-400/50" />
+        <p className="text-[11px] text-zinc-500">Savaş sırasında ticaret yapılamaz.</p>
+      </div>
+    );
+  }
+
+  if (!gameState || !playerIso3) {
+    return (
+      <div className="px-4 py-8 flex flex-col items-center gap-3 text-center">
+        <Package className="w-8 h-8 text-zinc-600" />
+        <p className="text-[11px] text-zinc-500">Ticaret bilgisi yükleniyor...</p>
+      </div>
+    );
+  }
+
+  // ── Resource values ──────────────────────────────────────
+  const playerOil  = Math.floor(gameState.oil?.[playerIso3]  ?? 0);
+  const targetOil  = Math.floor(gameState.oil?.[targetIso3]  ?? 0);
+  const playerGold = Math.floor(gameState.treasury?.[playerIso3] ?? 0);
+  const targetGold = Math.floor(gameState.treasury?.[targetIso3] ?? 650);
+
+  const effectiveRate  = Math.max(1, Math.round(oilPricePerUnit));
+  const goldReceived   = Math.round(sellOil * effectiveRate);
+  const goldPaid       = Math.round(buyOil  * effectiveRate);
+
+  const canSellOil = sellOil <= playerOil && goldReceived <= targetGold;
+  const canBuyOil  = buyOil  <= targetOil && goldPaid     <= playerGold;
+  const canOilTrade = (sellOil > 0 || buyOil > 0) && canSellOil && canBuyOil && !!onOilPropose;
+
+  // ── Military item data ───────────────────────────────────
+  const selectedMeta = MILITARY_ITEMS.find((m) => m.type === milItem)?.meta;
+  const targetStock  = countryMarketStock(gameState, targetIso3, milItem);
+  const playerStock  = countryMarketStock(gameState, playerIso3, milItem);
+  const maxBuyQty    = Math.min(targetStock, Math.floor(playerGold / Math.max(1, milPrice)));
+  const maxSellQty   = Math.min(playerStock, Math.floor(targetGold / Math.max(1, milPrice)));
+  const totalCost    = Math.round(milQty * milPrice);
+
+  const canMilBuy  = milSection === "buy"  && milQty > 0 && milQty <= targetStock && totalCost <= playerGold && !!onMilitaryBuy;
+  const canMilSell = milSection === "sell" && milQty > 0 && milQty <= playerStock  && totalCost <= targetGold && !!onMilitarySell;
+  const canMilTrade = canMilBuy || canMilSell;
+
+  function handleOilTrade() {
+    if (!onOilPropose) return;
+    const res = onOilPropose(sellOil, buyOil, goldReceived, goldPaid);
+    if (res.ok) {
+      setOilMsg({ ok: true, text: "✓ Teklif gönderildi!" });
+      setSellOil(0); setBuyOil(0);
+    } else {
+      const reasons: Record<string, string> = {
+        insufficient_oil: "Yeterli petrolünüz yok",
+        target_insufficient_oil: "Karşı tarafın petrolü yok",
+        insufficient_funds: "Yeterli altınınız yok",
+        target_insufficient_funds: "Karşı tarafın altını yok",
+      };
+      setOilMsg({ ok: false, text: "✗ " + (reasons[res.reason ?? ""] ?? res.reason ?? "Hata") });
+    }
+    setTimeout(() => setOilMsg(null), 2500);
+  }
+
+  function handleMilTrade() {
+    let res: { ok: boolean; reason?: string };
+    if (milSection === "buy" && onMilitaryBuy) {
+      res = onMilitaryBuy(milItem, milQty, milPrice);
+    } else if (milSection === "sell" && onMilitarySell) {
+      res = onMilitarySell(milItem, milQty, milPrice);
+    } else return;
+
+    if (res.ok) {
+      const dir = milSection === "buy" ? "satın alındı" : "satıldı";
+      setMilMsg({ ok: true, text: `✓ ${milQty} ${selectedMeta?.label ?? milItem} ${dir}!` });
+      setMilQty(1);
+    } else {
+      const reasons: Record<string, string> = {
+        insufficient_gold: "Yeterli altınınız yok",
+        insufficient_stock: "Yeterli stok yok",
+        deduction_failed: "Stok yetersiz",
+        target_insufficient_funds: "Hedefin altını yok",
+      };
+      setMilMsg({ ok: false, text: "✗ " + (reasons[res.reason ?? ""] ?? res.reason ?? "Hata") });
+    }
+    setTimeout(() => setMilMsg(null), 2500);
+  }
+
+  // ── Render ───────────────────────────────────────────────
+  return (
+    <div className="px-3 py-3 flex flex-col gap-4">
+
+      {/* ─── Section: Petrol Ticareti ────────────────────── */}
+      <div>
+        <div className="flex items-center gap-1.5 mb-2">
+          <Droplet className="w-3.5 h-3.5 text-blue-400" />
+          <span className="text-[10px] uppercase tracking-widest text-zinc-500 font-bold">Petrol Ticareti</span>
+        </div>
+
+        {/* Resource balances */}
+        <div className="grid grid-cols-2 gap-1 mb-2.5 text-[10px]">
+          <div className="rounded px-2 py-1.5 flex flex-col gap-0.5" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
+            <span className="text-zinc-600 text-[9px]">Sizin</span>
+            <div className="flex items-center gap-1">
+              <Droplet className="w-2.5 h-2.5 text-blue-400" />
+              <span className="font-mono text-zinc-300">{fmt(playerOil)}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Coins className="w-2.5 h-2.5 text-amber-400" />
+              <span className="font-mono text-zinc-300">{fmt(playerGold)}</span>
+            </div>
+          </div>
+          <div className="rounded px-2 py-1.5 flex flex-col gap-0.5" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
+            <div className="flex items-center gap-1 mb-0.5">
+              <CountryFlag iso3={targetIso3} flagId={targetFlagId} width={16} height={11} />
+              <span className="text-zinc-600 text-[9px] truncate">{targetName}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Droplet className="w-2.5 h-2.5 text-blue-400" />
+              <span className="font-mono text-zinc-300">{fmt(targetOil)}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Coins className="w-2.5 h-2.5 text-amber-400" />
+              <span className="font-mono text-zinc-300">{fmt(targetGold)}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Price per unit */}
+        <div className="mb-2">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[10px] text-zinc-500">Fiyat / Birim</span>
+            <span className="text-[11px] font-mono text-amber-400">{effectiveRate} altın</span>
+          </div>
+          <input
+            type="range" min={1} max={20} value={oilPricePerUnit}
+            onChange={(e) => setOilPricePerUnit(Number(e.target.value))}
+            className="w-full h-1.5 accent-amber-500"
+          />
+          <div className="flex justify-between text-[9px] text-zinc-700 mt-0.5">
+            <span>1</span><span>Piyasa: {OIL_GOLD_RATE}</span><span>20</span>
+          </div>
+        </div>
+
+        {/* Sell row */}
+        <div className="mb-1.5">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[10px] text-zinc-400">Siz Satarsınız (petrol)</span>
+            {sellOil > 0 && <span className="text-[10px] font-mono text-amber-400">+{fmt(goldReceived)} altın</span>}
+          </div>
+          <div className="flex items-center gap-2">
+            <input type="range" min={0} max={playerOil} value={sellOil}
+              onChange={(e) => setSellOil(Number(e.target.value))}
+              className="flex-1 h-1.5 accent-blue-500" />
+            <span className="text-[10px] font-mono text-zinc-300 w-8 text-right">{sellOil}</span>
+          </div>
+          {sellOil > 0 && !canSellOil && (
+            <p className="text-[9px] text-red-400 mt-0.5">Karşı tarafın altını yetersiz</p>
+          )}
+        </div>
+
+        {/* Buy row */}
+        <div className="mb-2.5">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[10px] text-zinc-400">Siz Alırsınız (petrol)</span>
+            {buyOil > 0 && <span className="text-[10px] font-mono text-red-400">-{fmt(goldPaid)} altın</span>}
+          </div>
+          <div className="flex items-center gap-2">
+            <input type="range" min={0} max={targetOil} value={buyOil}
+              onChange={(e) => setBuyOil(Number(e.target.value))}
+              className="flex-1 h-1.5 accent-blue-500" />
+            <span className="text-[10px] font-mono text-zinc-300 w-8 text-right">{buyOil}</span>
+          </div>
+          {buyOil > 0 && !canBuyOil && (
+            <p className="text-[9px] text-red-400 mt-0.5">Yeterli altınınız yok</p>
+          )}
+        </div>
+
+        {oilMsg && (
+          <div className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded mb-2 text-[11px] ${oilMsg.ok ? "text-green-400" : "text-red-400"}`}
+            style={{ background: oilMsg.ok ? "rgba(74,222,128,0.08)" : "rgba(239,68,68,0.08)" }}>
+            {oilMsg.ok ? <Check className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
+            {oilMsg.text}
+          </div>
+        )}
+
+        <button
+          disabled={!canOilTrade}
+          onClick={handleOilTrade}
+          className="w-full py-1.5 rounded text-[11px] font-bold transition-colors"
+          style={{
+            background: canOilTrade ? "rgba(34,211,238,0.15)" : "rgba(255,255,255,0.04)",
+            border: `1px solid ${canOilTrade ? "rgba(34,211,238,0.40)" : "rgba(255,255,255,0.08)"}`,
+            color: canOilTrade ? "#22d3ee" : "#555",
+            cursor: canOilTrade ? "pointer" : "not-allowed",
+          }}
+        >
+          {sellOil > 0 && buyOil > 0 ? "↔ Takas Teklifi Gönder" :
+           sellOil > 0 ? "Petrol Sat" :
+           buyOil > 0 ? "Petrol Al" : "Miktar Belirle"}
+        </button>
+      </div>
+
+      {/* ─── Divider ─────────────────────────────────────── */}
+      <div style={{ borderTop: "1px solid rgba(180,150,80,0.12)" }} />
+
+      {/* ─── Section: Askeri Ticaret ─────────────────────── */}
+      <div>
+        <div className="flex items-center gap-1.5 mb-2">
+          <Sword className="w-3.5 h-3.5 text-amber-400" />
+          <span className="text-[10px] uppercase tracking-widest text-zinc-500 font-bold">Askeri Ticaret</span>
+        </div>
+
+        {/* Buy / Sell toggle */}
+        <div className="flex gap-1 mb-2.5 p-0.5 rounded" style={{ background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.06)" }}>
+          {(["buy", "sell"] as const).map((dir) => (
+            <button
+              key={dir}
+              onClick={() => { setMilSection(dir); setMilQty(1); }}
+              className="flex-1 py-1 rounded text-[10px] font-bold transition-colors"
+              style={{
+                background: milSection === dir ? "rgba(180,150,80,0.18)" : "transparent",
+                color: milSection === dir ? "#e8d5a0" : "#555",
+              }}
+            >
+              {dir === "buy" ? "⬇ AL" : "⬆ SAT"}
+            </button>
+          ))}
+        </div>
+
+        {/* Item selector */}
+        <div className="grid grid-cols-4 gap-1 mb-2.5">
+          {MILITARY_ITEMS.map(({ type, meta }) => {
+            const stock = milSection === "buy" ? countryMarketStock(gameState, targetIso3, type) : countryMarketStock(gameState, playerIso3, type);
+            const active = milItem === type;
+            return (
+              <button
+                key={type}
+                onClick={() => { setMilItem(type); setMilQty(1); setMilPrice(meta.defaultPrice); }}
+                title={`${meta.label} — Stok: ${stock}`}
+                className="flex flex-col items-center gap-0.5 py-1.5 rounded transition-colors"
+                style={{
+                  background: active ? "rgba(180,150,80,0.15)" : "rgba(255,255,255,0.03)",
+                  border: `1px solid ${active ? "rgba(180,150,80,0.35)" : "rgba(255,255,255,0.06)"}`,
+                  opacity: stock === 0 && milSection === "buy" ? 0.35 : 1,
+                }}
+              >
+                <span className="text-base leading-none">{meta.emoji}</span>
+                <span className="text-[8px] text-zinc-500 leading-none">{stock}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Selected item details */}
+        {selectedMeta && (
+          <div className="rounded-lg px-2.5 py-2 mb-2" style={{ background: "rgba(180,150,80,0.06)", border: "1px solid rgba(180,150,80,0.15)" }}>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-bold" style={{ color: selectedMeta.color, fontFamily: "'Georgia', serif" }}>
+                {selectedMeta.emoji} {selectedMeta.label}
+              </span>
+              <div className="flex gap-2 text-[9px]">
+                <span className="text-zinc-500">
+                  {milSection === "buy" ? "🏳 Stok:" : "🎒 Stok:"}{" "}
+                  <span className="text-zinc-300">
+                    {milSection === "buy" ? targetStock : playerStock}
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            {/* Quantity */}
+            <div className="mb-1.5">
+              <div className="flex items-center justify-between mb-0.5">
+                <span className="text-[9px] text-zinc-500">Miktar</span>
+                <span className="text-[10px] font-mono text-zinc-300">{milQty}</span>
+              </div>
+              <input
+                type="range" min={1}
+                max={Math.max(1, milSection === "buy" ? targetStock : playerStock)}
+                value={milQty}
+                onChange={(e) => setMilQty(Number(e.target.value))}
+                className="w-full h-1.5 accent-amber-500"
+              />
+            </div>
+
+            {/* Price per unit */}
+            <div className="mb-1.5">
+              <div className="flex items-center justify-between mb-0.5">
+                <span className="text-[9px] text-zinc-500">Birim Fiyat (altın)</span>
+                <span className="text-[10px] font-mono text-amber-400">{milPrice}</span>
+              </div>
+              <input
+                type="range" min={1} max={selectedMeta.defaultPrice * 3}
+                value={milPrice}
+                onChange={(e) => setMilPrice(Number(e.target.value))}
+                className="w-full h-1.5 accent-amber-500"
+              />
+            </div>
+
+            {/* Total cost summary */}
+            <div className="flex items-center justify-between text-[10px]">
+              <span className="text-zinc-500">Toplam</span>
+              <span className="font-mono font-bold" style={{ color: milSection === "buy" ? "#f87171" : "#4ade80" }}>
+                {milSection === "buy" ? "-" : "+"}{fmt(totalCost)} altın
+              </span>
+            </div>
+          </div>
+        )}
+
+        {milMsg && (
+          <div className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded mb-2 text-[11px] ${milMsg.ok ? "text-green-400" : "text-red-400"}`}
+            style={{ background: milMsg.ok ? "rgba(74,222,128,0.08)" : "rgba(239,68,68,0.08)" }}>
+            {milMsg.ok ? <Check className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
+            {milMsg.text}
+          </div>
+        )}
+
+        <button
+          disabled={!canMilTrade}
+          onClick={handleMilTrade}
+          className="w-full py-1.5 rounded text-[11px] font-bold transition-colors"
+          style={{
+            background: canMilTrade ? "rgba(180,150,80,0.18)" : "rgba(255,255,255,0.04)",
+            border: `1px solid ${canMilTrade ? "rgba(180,150,80,0.40)" : "rgba(255,255,255,0.08)"}`,
+            color: canMilTrade ? "#e8d5a0" : "#555",
+            cursor: canMilTrade ? "pointer" : "not-allowed",
+          }}
+        >
+          {milSection === "buy"
+            ? (canMilBuy ? `${milQty} ${selectedMeta?.label ?? ""} Satın Al` : "Stok veya Altın Yetersiz")
+            : (canMilSell ? `${milQty} ${selectedMeta?.label ?? ""} Sat` : "Stok veya Karşı Taraf Yetersiz")}
+        </button>
+
+        {/* Max capacity hint */}
+        {milSection === "buy" && maxBuyQty > 0 && (
+          <p className="text-[9px] text-zinc-600 mt-1 text-center">
+            Altınla en fazla {maxBuyQty} adet alabilirsiniz
+          </p>
+        )}
+        {milSection === "sell" && maxSellQty > 0 && (
+          <p className="text-[9px] text-zinc-600 mt-1 text-center">
+            Altınla en fazla {maxSellQty} adet satabilirsiniz
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -600,7 +1079,7 @@ function BilgiTab({
 
   return (
     <div className="px-3 py-3 flex flex-col gap-0">
-      {rows.map((r, i) => (
+      {rows.map((r) => (
         <div
           key={r.label}
           className="flex items-start gap-2.5 py-2.5"

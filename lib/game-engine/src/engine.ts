@@ -1148,6 +1148,33 @@ export function rejectTradeOffer(state: GameState, offerId: string): void {
 }
 
 /**
+ * Direct bilateral military equipment trade between two countries.
+ * buyerIso3 pays gold; sellerIso3 delivers items immediately.
+ * Used by the in-panel trade UI for both SP and MP.
+ */
+export function bilateralMilitaryTrade(
+  state: GameState,
+  buyerIso3: string,
+  sellerIso3: string,
+  itemType: MilitaryMarketItemType,
+  quantity: number,
+  pricePerUnit: number,
+): { ok: boolean; reason?: string } {
+  if (quantity <= 0 || pricePerUnit < 0) return { ok: false, reason: "invalid_params" };
+  const totalCost = Math.round(quantity * pricePerUnit);
+  const buyerGold = state.treasury?.[buyerIso3] ?? 0;
+  if (buyerGold < totalCost) return { ok: false, reason: "insufficient_gold" };
+  const sellerStock = countryMarketStock(state, sellerIso3, itemType);
+  if (sellerStock < quantity) return { ok: false, reason: "insufficient_stock" };
+  if (!deductMarketItems(state, sellerIso3, itemType, quantity)) return { ok: false, reason: "deduction_failed" };
+  if (!state.treasury) state.treasury = {};
+  state.treasury[buyerIso3] = buyerGold - totalCost;
+  state.treasury[sellerIso3] = (state.treasury[sellerIso3] ?? 0) + totalCost;
+  grantMarketItems(state, buyerIso3, itemType, quantity);
+  return { ok: true };
+}
+
+/**
  * Reject the original offer and propose a counter-offer in the opposite direction.
  * Returns the id of the new counter-offer.
  */
@@ -1234,6 +1261,39 @@ export function tickTradeOffers(state: GameState): void {
           proposeTradeOffer(state, aiIso3, playerIso3, sellAmt, goldReq, 0, 0);
         }
       }
+    }
+  }
+
+  // AI occasionally posts military market listings (every 120 ticks) so players
+  // can buy weapons/tanks/aircraft from AI countries via the trade panel.
+  if (now > 0 && now % 120 === 0) {
+    if (!state.militaryMarket) state.militaryMarket = [];
+    const MILITARY_SELL_ITEMS: MilitaryMarketItemType[] = ["weapon", "tanks", "armored_vehicle", "aircraft", "attack_helicopter"];
+    const DEFAULT_PRICES: Record<MilitaryMarketItemType, number> = {
+      weapon: 2, tanks: 4, armored_vehicle: 3, attack_helicopter: 10, aircraft: 14,
+      warships: 14, missile_short_range: 30, missile_cruise: 50, missile_icbm: 120, missile_nuclear: 200,
+    };
+    const aiCountries = Object.entries(state.countries)
+      .filter(([, ctrl]) => ctrl?.type !== "player")
+      .map(([iso3]) => iso3);
+
+    // Cycle through a subset of AI countries each period so the market stays varied
+    const startIdx = ((now / 120) | 0) % Math.max(1, aiCountries.length);
+    const batch = aiCountries.slice(startIdx, startIdx + 4).concat(aiCountries.slice(0, Math.max(0, startIdx + 4 - aiCountries.length)));
+
+    for (const aiIso3 of batch) {
+      // Pick a random military item this AI has surplus of
+      const slotSeed = ((now / 120) | 0) ^ aiIso3.charCodeAt(0) ^ (aiIso3.charCodeAt(1) ?? 0);
+      const itemType = MILITARY_SELL_ITEMS[slotSeed % MILITARY_SELL_ITEMS.length]!;
+      const stock = countryMarketStock(state, aiIso3, itemType);
+      if (stock < 5) continue;
+      // Already has a listing for this item?
+      const alreadyListed = state.militaryMarket.some((l) => l.sellerIso3 === aiIso3 && l.itemType === itemType);
+      if (alreadyListed) continue;
+      const sellQty = Math.min(Math.floor(stock * 0.25), 40);
+      if (sellQty <= 0) continue;
+      const price = Math.round(DEFAULT_PRICES[itemType] * (0.8 + ((slotSeed % 5) * 0.1)));
+      postMilitaryListing(state, aiIso3, itemType, sellQty, price);
     }
   }
 }

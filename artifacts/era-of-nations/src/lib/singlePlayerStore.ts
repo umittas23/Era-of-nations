@@ -49,6 +49,7 @@ import {
   postMilitaryListing,
   cancelMilitaryListing,
   buyMilitaryListing,
+  bilateralMilitaryTrade,
   proposeAllianceToAI,
   breakAllianceBetween,
   callAllyToWar,
@@ -245,6 +246,8 @@ interface SinglePlayerStore {
   cancelMilitaryListingAction: (listingId: string) => { ok: boolean; reason?: string };
   /** Buy from a market listing. */
   buyMilitaryListingAction: (listingId: string, quantity: number) => { ok: boolean; reason?: string };
+  /** Direct bilateral military trade: player buys from targetIso3 or sells to targetIso3. */
+  bilateralMilitaryTradeAction: (buyerIso3: string, sellerIso3: string, itemType: MilitaryMarketItemType, quantity: number, pricePerUnit: number) => { ok: boolean; reason?: string };
   /** Propose an alliance to an AI country. */
   proposeAlliance: (targetIso3: string) => { accepted: boolean; pending?: boolean; reason?: string };
   /** Break an existing alliance with a country. */
@@ -905,6 +908,14 @@ export const useSinglePlayerStore = create<SinglePlayerStore>((set, get) => ({
     const { state, playerCountryIso3 } = get();
     if (!state || !playerCountryIso3) return { ok: false, reason: "Oyun başlamadı" };
     const result = buyMilitaryListing(state, playerCountryIso3, listingId, quantity);
+    if (result.ok) set({ state: refreshState(state) });
+    return result;
+  },
+
+  bilateralMilitaryTradeAction: (buyerIso3, sellerIso3, itemType, quantity, pricePerUnit) => {
+    const { state } = get();
+    if (!state) return { ok: false, reason: "Oyun başlamadı" };
+    const result = bilateralMilitaryTrade(state, buyerIso3, sellerIso3, itemType, quantity, pricePerUnit);
     if (result.ok) set({ state: refreshState(state) });
     return result;
   },
