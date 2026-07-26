@@ -63,7 +63,7 @@ interface CountryGamePanelProps {
   onChangeGovernment?: (type: GovernmentTypeId) => { ok: boolean; reason?: string };
 }
 
-type TabId = "ticaret" | "diplomasi" | "askeri" | "teknoloji" | "eyaletler" | "binalar" | "fuzeler" | "hukumet";
+type TabId = "ticaret" | "diplomasi" | "askeri" | "teknoloji" | "eyaletler" | "binalar" | "fuzeler";
 
 function fmt(n: number): string {
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + "M";
@@ -74,6 +74,7 @@ export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, mili
   const { t } = useLanguage();
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState<TabId>("ticaret");
+  const [govModalOpen, setGovModalOpen] = useState(false);
 
   const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
     { id: "ticaret",    label: "Ticaret",          icon: <ArrowLeftRight className="w-4 h-4" /> },
@@ -83,7 +84,6 @@ export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, mili
     { id: "binalar",    label: "Binalar",          icon: <Hammer       className="w-4 h-4" /> },
     { id: "teknoloji",  label: t.tabs.technology, icon: <FlaskConical className="w-4 h-4" /> },
     { id: "eyaletler",  label: t.tabs.provinces,  icon: <Map          className="w-4 h-4" /> },
-    { id: "hukumet",    label: "Hükümet",          icon: <Crown        className="w-4 h-4" /> },
   ];
 
   const override = state.countryOverrides?.[playerCountryIso3];
@@ -180,7 +180,7 @@ export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, mili
                   <div
                     className="flex items-center gap-1 text-[10px] text-muted-foreground rounded px-1.5 py-0.5 flex-1 min-w-0 cursor-pointer hover:opacity-80 transition-opacity"
                     style={{ background: (govDef?.color ?? "#6b7280") + "22", border: `1px solid ${(govDef?.color ?? "#6b7280")}33` }}
-                    onClick={() => setTab("hukumet")}
+                    onClick={() => setGovModalOpen(true)}
                     title="Yönetim tipini değiştirmek için tıklayın"
                   >
                     <Crown className="w-2.5 h-2.5 shrink-0" style={{ color: govDef?.color ?? "#6b7280" }} />
@@ -264,13 +264,6 @@ export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, mili
                 <p className="text-xs text-muted-foreground">{t.panel2.comingSoon}</p>
               </div>
             )}
-            {tab === "hukumet" && (
-              <GovernmentTab
-                playerCountryIso3={playerCountryIso3}
-                state={state}
-                onChangeGovernment={onChangeGovernment ?? (() => ({ ok: false, reason: "not_supported" }))}
-              />
-            )}
             </div>{/* tab content */}
           </div>{/* flex rail+content row */}
 
@@ -294,6 +287,44 @@ export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, mili
       >
         {open ? <ChevronLeft className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
       </button>
+
+      {/* ── Government modal ── */}
+      {govModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          onClick={() => setGovModalOpen(false)}
+        >
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+          <div
+            className="relative bg-card border border-border rounded-xl shadow-2xl w-80 max-h-[80vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
+              <div className="flex items-center gap-2">
+                <Crown className="w-4 h-4 text-primary" />
+                <span className="text-sm font-serif font-bold text-foreground">Yönetim Biçimi</span>
+              </div>
+              <button
+                onClick={() => setGovModalOpen(false)}
+                className="text-muted-foreground hover:text-foreground transition-colors text-lg leading-none"
+              >
+                ×
+              </button>
+            </div>
+            <div className="p-2">
+              <GovernmentTab
+                playerCountryIso3={playerCountryIso3}
+                state={state}
+                onChangeGovernment={(type) => {
+                  const result = (onChangeGovernment ?? (() => ({ ok: false, reason: "not_supported" })))(type);
+                  if (result.ok) setGovModalOpen(false);
+                  return result;
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );
