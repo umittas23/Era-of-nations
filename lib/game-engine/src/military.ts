@@ -1181,10 +1181,46 @@ export function moveArmy(state: GameState, armyId: string, targetProvinceId: str
   // land provinces that have a Liman (port) building — the same rule that
   // applies to pure naval fleets.  Players must unload ("Boşalt") the troops
   // first; then the troops can march freely while the ships stay at the port.
+  // IMPORTANT: transport armies must travel by SEA to reach another port — they
+  // must NOT use a land path that would route them across non-port provinces.
   if (isTransportArmy(army)) {
     const portLevel = (state.provincePorts as Record<string, number> | undefined)?.[targetProvinceId] ?? 0;
     if (portLevel < 1) {
       return { ok: false, reason: "Taşıma gemisi olan ordu sadece Liman binası olan illere gidebilir — önce Boşalt yapın" };
+    }
+    // Route the transport army by sea exactly like a pure naval fleet does for
+    // port-to-port or sea-to-port movement.
+    if (isSeaZone(army.provinceId)) {
+      // Sea zone → land port
+      const arrZoneId = PROVINCE_SEA_ZONES[targetProvinceId];
+      let bestPath: string[] | null = null;
+      if (arrZoneId && SEA_ZONES_BY_ID.has(arrZoneId)) {
+        const seaPath = army.provinceId === arrZoneId
+          ? [army.provinceId]
+          : findSeaPath(army.provinceId, arrZoneId);
+        if (seaPath) bestPath = [...seaPath, targetProvinceId];
+      }
+      if (!bestPath) {
+        return { ok: false, reason: "Bu limana bağlı güvenli bir deniz rotası bulunamadı" };
+      }
+      army.order = { type: "move", path: bestPath.slice(1), stepProgress: 0 };
+      return { ok: true };
+    } else {
+      // Land port → land port: dep zone → sea zones → arr zone → land port
+      const depZoneId = PROVINCE_SEA_ZONES[army.provinceId];
+      const arrZoneId = PROVINCE_SEA_ZONES[targetProvinceId];
+      let bestPath: string[] | null = null;
+      if (depZoneId && arrZoneId && SEA_ZONES_BY_ID.has(depZoneId) && SEA_ZONES_BY_ID.has(arrZoneId)) {
+        const seaPath = depZoneId === arrZoneId
+          ? [depZoneId]
+          : findSeaPath(depZoneId, arrZoneId);
+        if (seaPath) bestPath = [...seaPath, targetProvinceId];
+      }
+      if (!bestPath) {
+        return { ok: false, reason: "Çıkış ve varış limanları arasında güvenli deniz rotası bulunamadı" };
+      }
+      army.order = { type: "move", path: bestPath, stepProgress: 0 };
+      return { ok: true };
     }
   }
 
@@ -1697,7 +1733,7 @@ export function advanceArmyMovement(state: GameState, speedFraction: number): bo
     //
     // Naval orduları: BFS yoluyla hesaplanan komşu deniz bölgelerini sırayla takip
     // eder. Karalardan geçmek yapısal olarak imkânsızdır.
-    if (isNavalArmy(army) && isSeaZone(army.provinceId) && army.order.path.length > 0) {
+    if ((isNavalArmy(army) || isTransportArmy(army)) && isSeaZone(army.provinceId) && army.order.path.length > 0) {
       const nextZoneId = army.order.path[0]!;
       if (isSeaZone(nextZoneId)) {
         const startZone = SEA_ZONES_BY_ID.get(army.provinceId);
