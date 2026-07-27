@@ -1,4 +1,4 @@
-import { PROVINCES, PROVINCES_BY_ID, realWorldPopulationFor, COUNTRY_POPULATIONS, getCoastalSeaZones, type ProvinceStatic } from "./provinces";
+import { PROVINCES, PROVINCES_BY_ID, realWorldPopulationFor, COUNTRY_POPULATIONS, getCoastalSeaZones, isCoastalProvince, PROVINCE_IDS_BY_COUNTRY, type ProvinceStatic } from "./provinces";
 import { religionRelationBonus, RELIGION_CHANGE_COST, RELIGION_CHANGE_COOLDOWN_TICKS, type ReligionInfo } from "./religions";
 export { RELIGION_CHANGE_COST, RELIGION_CHANGE_COOLDOWN_TICKS, SELECTABLE_RELIGIONS, getEffectiveReligion } from "./religions";
 import { getGovernmentBonuses, GOVERNMENT_CHANGE_COOLDOWN_TICKS, GOVERNMENT_CHANGE_BASE_COST, type GovernmentTypeId } from "./government";
@@ -9,7 +9,7 @@ import OIL_PROVINCES_DATA from "../data/oil-provinces.json";
 import type { ArmyState, CommanderState, FactoryType, FactoryQueueItem } from "./military";
 import { tickMilitary, advanceArmyMovement, garrisonArmyAt, armyHeadcount, resolveArmyAttack, armyUpkeepPerTick, moveArmy, armiesOf, recruitUnits, findLandPath, FACTORY_DEFS, factoryCostForLevel, enqueueFactory } from "./military";
 import type { EconomyBuildingType, ResearchBuildingType, BuildingQueueItem } from "./buildings";
-import { tickBuildings, tickResearchPoints, ECONOMY_BUILDING_DEFS, RESEARCH_BUILDING_DEFS, enqueueEconomyBuilding, enqueueResearchBuilding, economyBuildingCostForLevel, researchBuildingCostForLevel } from "./buildings";
+import { tickBuildings, tickResearchPoints, ECONOMY_BUILDING_DEFS, RESEARCH_BUILDING_DEFS, enqueueEconomyBuilding, enqueueResearchBuilding, economyBuildingCostForLevel, researchBuildingCostForLevel, buildPortAtProvince, portCostForLevel } from "./buildings";
 import { tickArsenals, tickWastelands, MISSILE_DEFS, countryMissileStock, type MissileTypeId } from "./missiles";
 
 export interface ProvinceState {
@@ -2253,6 +2253,8 @@ export function tickState(state: GameState, options?: TickStateOptions): GameSta
     tickAIBuildingConstruction(state);
     // AI domestic military factory construction (weapon/aircraft/shipyard etc.)
     tickAIMilitaryFactoryConstruction(state);
+    // AI port (liman) construction in coastal provinces
+    tickAIPortConstruction(state);
     // AI foreign factory proposals to friendly countries
     tickAIForeignFactory(state);
   }
@@ -2440,13 +2442,21 @@ function runAiRecruitment(state: GameState, iso3: string, ownProvinceIds: string
     if (r.ok && r.cost) { spendTreasury(state, iso3, r.cost); budget -= r.cost; }
   }
 
-  // 6) Tersane → deniz birliği (kıyısı olan ilk deniz bölgesine)
+  // 6) Tersane → deniz birliği (limanlı kıyı iline konuşlandır)
   if ((factories.shipyard ?? 0) >= 1 && budget >= 4) {
-    const coastalZones = getCoastalSeaZones(iso3);
-    if (coastalZones.length > 0) {
-      const seaZoneId = coastalZones[0]!.id;
-      // Frigate en ucuz deniz birliği (maliyet 4)
-      const r = recruitUnits(state, iso3, seaZoneId, "frigate", 1);
+    // Ülkenin sahip olduğu limanlı kıyı illerini bul
+    const ports = state.provincePorts as Record<string, number> | undefined;
+    let portProv: string | null = null;
+    if (ports) {
+      for (const pid of ownProvinceIds) {
+        if ((ports[pid] ?? 0) >= 1 && state.provinces[pid]?.ownerCountryIso3 === iso3) {
+          portProv = pid;
+          break;
+        }
+      }
+    }
+    if (portProv) {
+      const r = recruitUnits(state, iso3, portProv, "frigate", 1);
       if (r.ok && r.cost) { spendTreasury(state, iso3, r.cost); budget -= r.cost; }
     }
   }
@@ -3641,6 +3651,66 @@ export function tickAIMilitaryFactoryConstruction(state: GameState): void {
       enqueueFactory(state, iso3, factoryType);
       break; // One factory at a time
     }
+  }
+}
+
+// ── AI Port (Liman) Construction ───────────────────────────────────────────
+/**
+ * AI kıyı ülkeleri, kıyı illerine liman inşa eder.
+ * Tersane inşa etmiş ülkelere öncelik verilir (deniz gücü stratejisi).
+ * Her ülke 250 tick'te bir değerlendirilir.
+ */
+export function tickAIPortConstruction(state: GameState): void {
+  if (!state.treasury) return;
+  const now = state.tick;
+  if (now < 200) return; // Stabilisation period
+
+  for (const iso3 in state.countries) {
+    if (state.countries[iso3]?.type === 'player') continue;
+
+    // Stagger: her ülke farklı bir slotta çalışır
+    const hash = (iso3.charCodeAt(0) * 13 + (iso3.charCodeAt(1) ?? 1) * 19 + (iso3.charCodeAt(2) ?? 1) * 5) % 250;
+    if ((now + hash) % 250 !== 0) continue;
+
+    const treasury = state.treasury[iso3] ?? 0;
+    if (treasury < 35) continue; // Minimum bütçe (liman base cost 30 + buffer)
+
+    // Zaten liman kuyruğunda olan ülkeleri atla
+    const hasPortQueued = (state.buildingQueue ?? []).some(
+      (q) => q.countryIso3 === iso3 && q.category === 'port',
+    );
+    if (hasPortQueued) continue;
+
+    // Bu ülkenin kıyı bölgeleri var mı?
+    const coastalZones = getCoastalSeaZones(iso3);
+    if (coastalZones.length === 0) continue;
+
+    // Ülkeye ait iller içinden kıyı illerini bul
+    const countryProvIds = PROVINCE_IDS_BY_COUNTRY.get(iso3) ?? [];
+    const ports = state.provincePorts as Record<string, number> | undefined;
+
+    // Önce limansız kıyı ili bul; yoksa en düşük seviyeli limanlı kıyı ili
+    let bestProv: string | null = null;
+    let bestLevel = Infinity;
+    const MAX_PORT_LEVEL = 3;
+
+    for (const pid of countryProvIds) {
+      const prov = state.provinces[pid];
+      if (!prov || prov.ownerCountryIso3 !== iso3) continue;
+      if (!isCoastalProvince(pid)) continue;
+
+      const portLevel = (ports?.[pid] ?? 0);
+      if (portLevel >= MAX_PORT_LEVEL) continue;
+
+      if (portLevel < bestLevel) {
+        bestLevel = portLevel;
+        bestProv = pid;
+      }
+    }
+
+    if (!bestProv) continue;
+
+    buildPortAtProvince(state, iso3, bestProv);
   }
 }
 
