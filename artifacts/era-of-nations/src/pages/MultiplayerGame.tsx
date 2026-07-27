@@ -2008,7 +2008,9 @@ export default function MultiplayerGame() {
         // Alliance data on every slow cycle — changes infrequently but must propagate.
         alliancesWith: sendSlow ? current.alliancesWith : undefined,
         allianceOffers: sendSlow ? current.allianceOffers : undefined,
-        gameNotifications: sendSlow ? current.gameNotifications : undefined,
+        // Notifications on every delta so border-pass / alliance results reach
+        // the recipient immediately rather than waiting up to 500 ms.
+        gameNotifications: current.gameNotifications,
         // Religion state on every slow cycle — changes only when a player
         // switches their state religion, but all clients need the update so
         // foreign-country panels show the correct religion.
