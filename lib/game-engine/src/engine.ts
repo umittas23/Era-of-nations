@@ -1830,22 +1830,8 @@ export function tickTradeOffers(state: GameState): void {
         );
         if (id) {
           milSellCreated++;
-          // Tüm askeri teklifler için bildirim oluştur (büyük silahlara öncelik ver)
-          if (!state.gameNotifications) state.gameNotifications = [];
-          state.gameNotifications.unshift({
-            id: `notif_mil_sell_${id}`,
-            type: 'military_trade_offer' as const,
-            fromIso3: c.aiIso3,
-            toIso3: playerIso3,
-            recipientIso3: playerIso3,
-            tick: state.tick,
-            read: false,
-            militaryItemType: c.itemType,
-            militaryQuantity: qty,
-            militaryPricePerUnit: price,
-            militaryTradeOfferId: id,
-          });
-          state.gameNotifications = state.gameNotifications.slice(0, 50);
+          // Ticaret teklifleri artık bildirim paneline gönderilmiyor;
+          // oyuncu bunlara Ticaret modalındaki gelen kutusu üzerinden ulaşır.
         }
       }
     }
@@ -2401,11 +2387,10 @@ function runAiRecruitment(state: GameState, iso3: string, ownProvinceIds: string
   const minReserve = diff === "very_hard" ? 30 : diff === "hard" ? 50 : 80;
   if (treasury < minReserve) return;
 
-  // Ensure AI has at least a light_weapons factory (bootstrap safety net)
-  if (!state.militaryFactories[iso3]) state.militaryFactories[iso3] = {};
-  if (!state.militaryFactories[iso3]!.weapon_factory) {
-    state.militaryFactories[iso3]!.weapon_factory = 1;
-  }
+  // AI yalnızca gerçekten inşa edilmiş fabrikaya sahip olduğunda asker üretebilir.
+  // Fabrika kurmadan üretim yok — oyuncuyla aynı kural.
+  const weaponLevel = (state.militaryFactories[iso3] ?? {}).weapon_factory ?? 0;
+  if (weaponLevel < 1) return;
 
   // Find the province with the most army (likely capital / rally point)
   let recruitProv: string | null = null;
