@@ -77,6 +77,10 @@ interface GameHeaderProps {
   onAcceptAllyCall?: (notifId: string, allyIso3: string, enemyIso3: string) => void;
   /** Called when player rejects an ally's call to war */
   onRejectAllyCall?: (notifId: string, allyIso3: string) => void;
+  /** Called when player accepts a border pass request from another player */
+  onAcceptBorderPass?: (notifId: string, fromIso3: string) => void;
+  /** Called when player rejects a border pass request from another player */
+  onRejectBorderPass?: (notifId: string, fromIso3: string) => void;
   /** Called to mark notifications as read */
   onMarkNotificationsRead?: (ids: string[]) => void;
   /** Economy breakdown shown in the treasury popover */
@@ -97,7 +101,7 @@ export function GameHeader({
   canSave, onSave, onLoadSlot, onDeleteSlot, loadSaveList,
   playerColor, onPlayerColorChange, chat, playersConfig, canControlSpeed = true,
   countryOverride, onRenameCountry, onChangeFlag, ecoDetails, onOpenMarket, pendingTradeOffers = 0, onOpenMilitary, onOpenNaval,
-  notifications, allCountryOverrides, onAcceptAlliance, onRejectAlliance, onAcceptAllyCall, onRejectAllyCall, onMarkNotificationsRead,
+  notifications, allCountryOverrides, onAcceptAlliance, onRejectAlliance, onAcceptAllyCall, onRejectAllyCall, onAcceptBorderPass, onRejectBorderPass, onMarkNotificationsRead,
 }: GameHeaderProps) {
   const { t } = useLanguage();
   const [ecoOpen, setEcoOpen] = useState(false);
@@ -268,6 +272,8 @@ export function GameHeader({
             onRejectAlliance={onRejectAlliance}
             onAcceptAllyCall={onAcceptAllyCall}
             onRejectAllyCall={onRejectAllyCall}
+            onAcceptBorderPass={onAcceptBorderPass}
+            onRejectBorderPass={onRejectBorderPass}
             onMarkRead={onMarkNotificationsRead}
           />
         )}

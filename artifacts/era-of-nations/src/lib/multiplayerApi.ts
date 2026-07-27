@@ -292,6 +292,8 @@ export type GameChannelMessage =
   | { type: "setCountryFlag"; iso3: string; flagId: string | null; playerId: string }
   | { type: "declareWar"; iso3: string; targetIso3: string; playerId: string }
   | { type: "grantBorderPass"; iso3: string; targetIso3: string; playerId: string }
+  | { type: "acceptBorderPass"; iso3: string; requesterIso3: string; playerId: string }
+  | { type: "rejectBorderPass"; iso3: string; requesterIso3: string; playerId: string }
   | { type: "diplomacyAction"; iso3: string; targetIso3: string; delta: number; playerId: string }
   | { type: "moveArmy"; armyId: string; targetProvinceId: string; playerId: string; navPos?: [number, number] }
   | { type: "holdArmy"; armyId: string; playerId: string }

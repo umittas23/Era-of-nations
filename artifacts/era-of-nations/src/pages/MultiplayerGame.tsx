@@ -1245,9 +1245,70 @@ export default function MultiplayerGame() {
       } else if (msg.type === "grantBorderPass") {
         const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
         if (!requester || requester.country_iso3 !== msg.iso3) return;
-        grantBorderPass(current, msg.iso3, msg.targetIso3);
+        const targetIsHuman = playersRef.current.some((p) => p.country_iso3 === msg.targetIso3);
+        current.gameNotifications = current.gameNotifications ?? [];
+        if (targetIsHuman) {
+          // Human-to-human: send a border_pass_request notification to the target player
+          current.gameNotifications.unshift({
+            id: `notif_${current.tick}_border_pass_request_${msg.iso3}_${msg.targetIso3}`,
+            type: "border_pass_request",
+            fromIso3: msg.iso3,
+            toIso3: msg.targetIso3,
+            recipientIso3: msg.targetIso3,
+            tick: current.tick,
+            read: false,
+          });
+        } else {
+          // Human-to-AI: auto-grant immediately, notify requester
+          grantBorderPass(current, msg.targetIso3, msg.iso3);
+          current.gameNotifications.unshift({
+            id: `notif_${current.tick}_border_pass_granted_${msg.targetIso3}_${msg.iso3}`,
+            type: "border_pass_granted",
+            fromIso3: msg.targetIso3,
+            toIso3: msg.iso3,
+            recipientIso3: msg.iso3,
+            tick: current.tick,
+            read: false,
+          });
+        }
+        if (current.gameNotifications.length > 50) current.gameNotifications.length = 50;
         commitState();
-        gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
+        buildAndSendDeltaRef.current?.();
+      } else if (msg.type === "acceptBorderPass") {
+        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
+        if (!requester || requester.country_iso3 !== msg.iso3) return;
+        // msg.iso3 = granting country, msg.requesterIso3 = the country that made the request
+        grantBorderPass(current, msg.iso3, msg.requesterIso3);
+        current.gameNotifications = current.gameNotifications ?? [];
+        current.gameNotifications.unshift({
+          id: `notif_${current.tick}_border_pass_granted_${msg.iso3}_${msg.requesterIso3}`,
+          type: "border_pass_granted",
+          fromIso3: msg.iso3,
+          toIso3: msg.requesterIso3,
+          recipientIso3: msg.requesterIso3,
+          tick: current.tick,
+          read: false,
+        });
+        if (current.gameNotifications.length > 50) current.gameNotifications.length = 50;
+        commitState();
+        buildAndSendDeltaRef.current?.();
+      } else if (msg.type === "rejectBorderPass") {
+        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
+        if (!requester || requester.country_iso3 !== msg.iso3) return;
+        // msg.iso3 = rejecting country, msg.requesterIso3 = the country that made the request
+        current.gameNotifications = current.gameNotifications ?? [];
+        current.gameNotifications.unshift({
+          id: `notif_${current.tick}_border_pass_denied_${msg.iso3}_${msg.requesterIso3}`,
+          type: "border_pass_denied",
+          fromIso3: msg.iso3,
+          toIso3: msg.requesterIso3,
+          recipientIso3: msg.requesterIso3,
+          tick: current.tick,
+          read: false,
+        });
+        if (current.gameNotifications.length > 50) current.gameNotifications.length = 50;
+        commitState();
+        buildAndSendDeltaRef.current?.();
       } else if (msg.type === "diplomacyAction") {
         const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
         if (!requester || requester.country_iso3 !== msg.iso3) return;
@@ -2750,6 +2811,16 @@ export default function MultiplayerGame() {
       toast({ title: `🛡️ Müttefik Çağrıldı`, description: `${targetName} savaşa davet edildi.` });
       return;
     }
+    if (action === "border_pass") {
+      gameChannelRef.current?.send({
+        type: "grantBorderPass",
+        iso3: myCountryIso3,
+        targetIso3,
+        playerId,
+      });
+      toast({ title: `🚶 Geçiş İzni Talebi Gönderildi`, description: `${targetName} ülkesinden geçiş izni istendi.` });
+      return;
+    }
     const delta = ACTION_DELTA[action];
     gameChannelRef.current?.send({ type: "diplomacyAction", iso3: myCountryIso3, targetIso3, delta, playerId });
     const toastEntry = t.diplomacyToast[action as keyof typeof t.diplomacyToast];
@@ -2859,6 +2930,18 @@ export default function MultiplayerGame() {
         }}
         onRejectAllyCall={(notifId, allyIso3) => {
           gameChannelRef.current?.send({ type: "rejectAllyCall", allyIso3, playerId });
+          gameChannelRef.current?.send({ type: "markNotificationsRead", ids: [notifId], playerId });
+        }}
+        onAcceptBorderPass={(notifId, fromIso3) => {
+          // fromIso3 = the country that made the request; myCountryIso3 = granting country
+          gameChannelRef.current?.send({ type: "acceptBorderPass", iso3: myCountryIso3, requesterIso3: fromIso3, playerId });
+          gameChannelRef.current?.send({ type: "markNotificationsRead", ids: [notifId], playerId });
+          const fromName = (state.countryOverrides as Record<string, {name?:string}>|undefined)?.[fromIso3]?.name ?? fromIso3;
+          toast({ title: `✅ Geçiş İzni Verildi`, description: `${fromName} ordularınızın topraklarınızdan geçişine izin verdiniz.` });
+        }}
+        onRejectBorderPass={(notifId, fromIso3) => {
+          // fromIso3 = the country that made the request; myCountryIso3 = rejecting country
+          gameChannelRef.current?.send({ type: "rejectBorderPass", iso3: myCountryIso3, requesterIso3: fromIso3, playerId });
           gameChannelRef.current?.send({ type: "markNotificationsRead", ids: [notifId], playerId });
         }}
         onMarkNotificationsRead={(ids) => {

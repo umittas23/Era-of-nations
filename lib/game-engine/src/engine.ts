@@ -202,7 +202,7 @@ export interface GameState {
   /** Game event notifications for the human player. Newest-first. Capped at 50. */
   gameNotifications?: Array<{
     id: string;
-    type: 'war_declared' | 'alliance_offer' | 'alliance_accepted' | 'alliance_rejected' | 'alliance_broken' | 'ally_called' | 'ally_joined';
+    type: 'war_declared' | 'alliance_offer' | 'alliance_accepted' | 'alliance_rejected' | 'alliance_broken' | 'ally_called' | 'ally_joined' | 'border_pass_granted' | 'border_pass_request' | 'border_pass_denied';
     fromIso3: string;
     toIso3?: string;
     /** In multiplayer, only this country's client should display the notification. */
@@ -1441,7 +1441,7 @@ export function tickTradeOffers(state: GameState): void {
           const interest        = surplus * 1.5 + treasuryNeed + warIncomePush + relation * 0.5;
           return { aiIso3, relation, treasury, surplus, isOilRich, interest };
         })
-        .filter(Boolean)
+        .filter((x): x is NonNullable<typeof x> => x !== null && x !== undefined)
         .filter(({ aiIso3 }) => !isAtWar(aiIso3, playerIso3))
         .sort((a, b) => b!.interest - a!.interest) as Array<{
           aiIso3: string; relation: number; treasury: number;
@@ -2213,6 +2213,15 @@ export function requestBorderPassFromAI(state: GameState, playerIso3: string, ta
 
   if (Math.random() < grantProb) {
     grantBorderPass(state, playerIso3, targetIso3);
+    pushGameNotification(state, {
+      id: `notif_${state.tick}_border_pass_granted_${targetIso3}`,
+      type: 'border_pass_granted',
+      fromIso3: targetIso3,
+      toIso3: playerIso3,
+      recipientIso3: playerIso3,
+      tick: state.tick,
+      read: false,
+    });
     return true;
   }
   return false;

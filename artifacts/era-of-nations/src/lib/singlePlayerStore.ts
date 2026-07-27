@@ -969,7 +969,21 @@ export const useSinglePlayerStore = create<SinglePlayerStore>((set, get) => ({
     const { state, playerCountryIso3 } = get();
     if (!state || !playerCountryIso3) return false;
     const granted = requestBorderPassFromAI(state, playerCountryIso3, targetIso3);
-    if (granted) set({ state: refreshState(state) });
+    if (!granted) {
+      // Push a denied notification so it appears in the inbox
+      state.gameNotifications = state.gameNotifications ?? [];
+      state.gameNotifications.unshift({
+        id: `notif_${state.tick}_border_pass_denied_${targetIso3}`,
+        type: 'border_pass_denied',
+        fromIso3: targetIso3,
+        toIso3: playerCountryIso3,
+        recipientIso3: playerCountryIso3,
+        tick: state.tick,
+        read: false,
+      });
+      if (state.gameNotifications.length > 50) state.gameNotifications.length = 50;
+    }
+    set({ state: refreshState(state) });
     return granted;
   },
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Mail, Swords, Handshake, ShieldAlert, ShieldOff, Users, Check, X, SlidersHorizontal } from "lucide-react";
+import { Mail, Swords, Handshake, ShieldAlert, ShieldOff, Users, Footprints, Check, X, SlidersHorizontal } from "lucide-react";
 import { CountryFlag } from "@/components/CountryFlag";
 import { countryDisplayName } from "@/lib/countryNamesTr";
 
@@ -13,7 +13,10 @@ export interface GameNotification {
     | "alliance_rejected"
     | "alliance_broken"
     | "ally_called"
-    | "ally_joined";
+    | "ally_joined"
+    | "border_pass_granted"
+    | "border_pass_request"
+    | "border_pass_denied";
   fromIso3: string;
   toIso3?: string;
   recipientIso3?: string;
@@ -22,13 +25,14 @@ export interface GameNotification {
 }
 
 // ── Filter categories ──────────────────────────────────────────────────────
-type FilterKey = "war" | "alliance_offer" | "alliance_response" | "ally_called";
+type FilterKey = "war" | "alliance_offer" | "alliance_response" | "ally_called" | "border_pass";
 
 const FILTER_DEFS: { key: FilterKey; label: string; types: GameNotification["type"][] }[] = [
   { key: "war",               label: "Savaş bildirimleri",       types: ["war_declared"] },
   { key: "alliance_offer",    label: "İttifak teklifleri",        types: ["alliance_offer"] },
   { key: "alliance_response", label: "İttifak yanıtları",         types: ["alliance_accepted", "alliance_rejected", "alliance_broken", "ally_joined"] },
   { key: "ally_called",       label: "Müttefik çağrıları",        types: ["ally_called"] },
+  { key: "border_pass",        label: "Geçiş izinleri",            types: ["border_pass_granted", "border_pass_request", "border_pass_denied"] },
 ];
 
 const FILTER_STORAGE_KEY = "eon_notif_muted_v1";
@@ -65,6 +69,9 @@ function getNotifConfig(type: GameNotification["type"]): { color: string; bg: st
     case "alliance_broken":   return { color: "#fb923c", bg: "rgba(251,146,60,0.08)" };
     case "ally_called":
     case "ally_joined":       return { color: "#60a5fa", bg: "rgba(96,165,250,0.08)" };
+    case "border_pass_granted": return { color: "#4ade80", bg: "rgba(74,222,128,0.10)" };
+    case "border_pass_request": return { color: "#fbbf24", bg: "rgba(251,191,36,0.10)" };
+    case "border_pass_denied":  return { color: "#f87171", bg: "rgba(239,68,68,0.08)" };
   }
 }
 
@@ -77,6 +84,9 @@ function getNotifIcon(type: GameNotification["type"]) {
     case "alliance_broken":   return <ShieldOff className="w-3.5 h-3.5" />;
     case "ally_called":
     case "ally_joined":       return <Users className="w-3.5 h-3.5" />;
+    case "border_pass_granted": return <Footprints className="w-3.5 h-3.5" />;
+    case "border_pass_request": return <Footprints className="w-3.5 h-3.5" />;
+    case "border_pass_denied":  return <Footprints className="w-3.5 h-3.5" />;
   }
 }
 
@@ -99,6 +109,9 @@ function getNotifTitle(
         ? `${fromName}, ${toName}'e karşı desteğinizi istiyor`
         : `${fromName} savaşa katılmanızı istiyor`;
     case "ally_joined":       return `${fromName}, ${toName}'e karşı savaşa katıldı!`;
+    case "border_pass_granted": return `${fromName} geçiş izni talebinizi kabul etti`;
+    case "border_pass_request": return `${fromName} geçiş izni talep ediyor`;
+    case "border_pass_denied":  return `${fromName} geçiş izni talebinizi reddetti`;
   }
 }
 
@@ -110,6 +123,8 @@ interface NotificationPanelProps {
   onRejectAlliance?: (notifId: string, fromIso3: string) => void;
   onAcceptAllyCall?: (notifId: string, allyIso3: string, enemyIso3: string) => void;
   onRejectAllyCall?: (notifId: string, allyIso3: string) => void;
+  onAcceptBorderPass?: (notifId: string, fromIso3: string) => void;
+  onRejectBorderPass?: (notifId: string, fromIso3: string) => void;
   onMarkRead?: (ids: string[]) => void;
 }
 
@@ -121,6 +136,8 @@ export function NotificationPanel({
   onRejectAlliance,
   onAcceptAllyCall,
   onRejectAllyCall,
+  onAcceptBorderPass,
+  onRejectBorderPass,
   onMarkRead,
 }: NotificationPanelProps) {
   const [open, setOpen] = useState(false);
@@ -351,6 +368,7 @@ export function NotificationPanel({
                 const title = getNotifTitle(notif, countryOverrides);
                 const isOffer = notif.type === "alliance_offer";
                 const isAllyCalled = notif.type === "ally_called";
+                const isBorderPassRequest = notif.type === "border_pass_request";
                 return (
                   <div
                     key={notif.id}
@@ -435,6 +453,40 @@ export function NotificationPanel({
                         <button
                           onClick={() => {
                             onRejectAlliance?.(notif.id, notif.fromIso3);
+                            onMarkRead?.([notif.id]);
+                          }}
+                          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded text-[11px] font-bold transition-colors hover:brightness-110"
+                          style={{
+                            background: "rgba(239,68,68,0.12)",
+                            border: "1px solid rgba(239,68,68,0.25)",
+                            color: "#f87171",
+                          }}
+                        >
+                          <X className="w-3 h-3" /> Reddet
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Border pass request buttons */}
+                    {isBorderPassRequest && !notif.read && (
+                      <div className="flex gap-2 ml-9">
+                        <button
+                          onClick={() => {
+                            onAcceptBorderPass?.(notif.id, notif.fromIso3);
+                            onMarkRead?.([notif.id]);
+                          }}
+                          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded text-[11px] font-bold transition-colors hover:brightness-110"
+                          style={{
+                            background: "rgba(74,222,128,0.15)",
+                            border: "1px solid rgba(74,222,128,0.30)",
+                            color: "#4ade80",
+                          }}
+                        >
+                          <Check className="w-3 h-3" /> İzin Ver
+                        </button>
+                        <button
+                          onClick={() => {
+                            onRejectBorderPass?.(notif.id, notif.fromIso3);
                             onMarkRead?.([notif.id]);
                           }}
                           className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded text-[11px] font-bold transition-colors hover:brightness-110"
