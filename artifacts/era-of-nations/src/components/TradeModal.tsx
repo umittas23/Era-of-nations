@@ -39,20 +39,19 @@ export function TradeModal({
   const playerGold     = Math.floor(state.treasury?.[playerIso3]  ?? 0);
   const targetGold     = Math.floor(state.treasury?.[targetIso3]  ?? 650);
 
-  // Custom price per oil unit — player decides the rate
-  const [pricePerUnit, setPricePerUnit] = useState(OIL_GOLD_RATE);
-  const [sellOil, setSellOil] = useState(0); // player sells → gets gold
-  const [buyOil,  setBuyOil]  = useState(0); // player buys  → pays gold
+  const [sellOil,  setSellOil]  = useState(0); // player sells → gets gold
+  const [sellGold, setSellGold] = useState(0); // total gold to receive (not per-unit)
+  const [buyOil,   setBuyOil]   = useState(0); // player buys  → pays gold
+  const [buyGold,  setBuyGold]  = useState(0); // total gold to pay (not per-unit)
 
-  const effectiveRate = Math.max(1, Math.round(pricePerUnit));
-  const goldReceived  = Math.round(sellOil * effectiveRate);
-  const goldPaid      = Math.round(buyOil  * effectiveRate);
-  const netOil        = buyOil  - sellOil;
-  const netGold       = goldReceived - goldPaid;
+  const goldReceived = sellGold;
+  const goldPaid     = buyGold;
+  const netOil       = buyOil  - sellOil;
+  const netGold      = goldReceived - goldPaid;
 
-  const canSell  = sellOil <= playerOil && goldReceived <= targetGold;
-  const canBuy   = buyOil  <= targetOil && goldPaid     <= playerGold;
-  const canTrade = (sellOil > 0 || buyOil > 0) && canSell && canBuy;
+  const canSell  = sellOil > 0 && sellGold > 0 && sellOil <= playerOil && sellGold <= targetGold;
+  const canBuy   = buyOil  > 0 && buyGold  > 0 && buyOil  <= targetOil  && buyGold  <= playerGold;
+  const canTrade = (canSell || canBuy);
 
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -119,58 +118,36 @@ export function TradeModal({
             <BalanceCard label={targetName} oilBalance={targetOil} goldBalance={targetGold} />
           </div>
 
-          {/* Custom price section */}
-          <div
-            className="rounded-lg px-4 py-3 flex flex-col gap-2"
-            style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.10)" }}
-          >
-            <div className="flex items-center justify-between">
-              <p className="text-[10px] text-zinc-400 uppercase tracking-widest">Petrol Fiyatı (1 birim = ? altın)</p>
-              <p className="text-[9px] text-zinc-600">Piyasa: {OIL_GOLD_RATE} altın</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <input
-                type="range"
-                min={1}
-                max={OIL_GOLD_RATE * 5}
-                step={1}
-                value={effectiveRate}
-                onChange={(e) => { setPricePerUnit(Number(e.target.value)); setSellOil(0); setBuyOil(0); }}
-                className="flex-1 h-1.5 accent-amber-500"
-              />
-              <Input
-                type="number"
-                min={1}
-                value={effectiveRate}
-                onChange={(e) => { setPricePerUnit(Math.max(1, Number(e.target.value))); setSellOil(0); setBuyOil(0); }}
-                className="w-20 h-7 text-[11px] font-mono text-center bg-zinc-900 border-zinc-700 text-amber-300"
-              />
-              <span className="text-[10px] text-zinc-500 shrink-0">altın</span>
-            </div>
-          </div>
-
           {/* Sell section */}
           <TradeRow
             label="Petrol Sat (sen → onlar)"
-            icon={<Droplet className="w-3.5 h-3.5 text-blue-400" />}
-            value={sellOil}
-            max={Math.min(playerOil, effectiveRate > 0 ? Math.floor(targetGold / effectiveRate) : 0)}
-            goldImpact={goldReceived}
-            goldImpactLabel="alırsın"
-            positive
-            onChange={(v) => { setSellOil(v); if (v > 0 && buyOil > 0) setBuyOil(0); }}
+            oilIcon={<Droplet className="w-3.5 h-3.5 text-blue-400" />}
+            goldIcon={<Coins className="w-3.5 h-3.5 text-amber-400" />}
+            oilValue={sellOil}
+            oilMax={playerOil}
+            goldValue={sellGold}
+            goldMax={targetGold}
+            goldColor="text-amber-400"
+            goldLabel="alırsın"
+            perUnitHint={sellOil > 0 && sellGold > 0 ? `${fmt(Math.round(sellGold / sellOil))}/birim` : undefined}
+            onOilChange={(v) => { setSellOil(v); setSellGold(0); if (v > 0 && buyOil > 0) { setBuyOil(0); setBuyGold(0); } }}
+            onGoldChange={(v) => setSellGold(v)}
           />
 
           {/* Buy section */}
           <TradeRow
             label="Petrol Al (onlar → sen)"
-            icon={<Droplet className="w-3.5 h-3.5 text-amber-400" />}
-            value={buyOil}
-            max={Math.min(targetOil, effectiveRate > 0 ? Math.floor(playerGold / effectiveRate) : 0)}
-            goldImpact={goldPaid}
-            goldImpactLabel="ödersin"
-            positive={false}
-            onChange={(v) => { setBuyOil(v); if (v > 0 && sellOil > 0) setSellOil(0); }}
+            oilIcon={<Droplet className="w-3.5 h-3.5 text-amber-400" />}
+            goldIcon={<Coins className="w-3.5 h-3.5 text-red-400" />}
+            oilValue={buyOil}
+            oilMax={targetOil}
+            goldValue={buyGold}
+            goldMax={playerGold}
+            goldColor="text-red-400"
+            goldLabel="ödersin"
+            perUnitHint={buyOil > 0 && buyGold > 0 ? `${fmt(Math.round(buyGold / buyOil))}/birim` : undefined}
+            onOilChange={(v) => { setBuyOil(v); setBuyGold(0); if (v > 0 && sellOil > 0) { setSellOil(0); setSellGold(0); } }}
+            onGoldChange={(v) => setBuyGold(v)}
           />
 
           {/* Net summary */}

@@ -396,9 +396,9 @@ const WEAPON_PRODUCTION_RATES: Partial<Record<import("./military").FactoryType, 
   weapon_factory:          { weapon: 0.8 },
   tank_factory:            { tank: 0.1 },
   armored_vehicle_factory: { armored_vehicle: 0.15 },
-  aircraft_factory:        { fighter_jet: 0.04 },
+  aircraft_factory:        { fighter_jet: 0.04, bomber: 0.015, drone: 0.10 },
   helicopter_factory:      { attack_helicopter: 0.08 },
-  shipyard:                { destroyer: 0.02 },
+  shipyard:                { destroyer: 0.02, frigate: 0.03, submarine: 0.015, aircraft_carrier: 0.003, landing_ship: 0.02 },
   missile_factory:         { air_defense: 0.15 },
 };
 

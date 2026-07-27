@@ -551,13 +551,14 @@ function TicaretTab({
   onMilitarySell?: (itemType: MilitaryMarketItemType, quantity: number, pricePerUnit: number) => { ok: boolean; reason?: string };
 }) {
   // ── Oil state ───────────────────────────────────────────
-  const [oilPricePerUnit, setOilPricePerUnit] = useState(OIL_GOLD_RATE);
-  const [sellOil, setSellOil] = useState(0);
-  const [buyOil,  setBuyOil]  = useState(0);
+  const [sellOil,  setSellOil]  = useState(0);
+  const [sellGold, setSellGold] = useState(0); // toplam altın (birim başına değil)
+  const [buyOil,   setBuyOil]   = useState(0);
+  const [buyGold,  setBuyGold]  = useState(0); // toplam altın (birim başına değil)
   // ── Military state ──────────────────────────────────────
   const [milItem,     setMilItem]    = useState<MilitaryMarketItemType>("weapon");
   const [milQty,      setMilQty]     = useState(1);
-  const [milPrice,    setMilPrice]   = useState(2);
+  const [milPrice,    setMilPrice]   = useState(2); // birim başına (dahili); UI toplam gösterir
   const [milSection,  setMilSection] = useState<"buy" | "sell">("buy");
   // ── Feedback ────────────────────────────────────────────
   const [oilMsg,  setOilMsg]  = useState<{ ok: boolean; text: string } | null>(null);
@@ -587,13 +588,9 @@ function TicaretTab({
   const playerGold = Math.floor(gameState.treasury?.[playerIso3] ?? 0);
   const targetGold = Math.floor(gameState.treasury?.[targetIso3] ?? 650);
 
-  const effectiveRate  = Math.max(1, Math.round(oilPricePerUnit));
-  const goldReceived   = Math.round(sellOil * effectiveRate);
-  const goldPaid       = Math.round(buyOil  * effectiveRate);
-
-  const canSellOil = sellOil <= playerOil && goldReceived <= targetGold;
-  const canBuyOil  = buyOil  <= targetOil && goldPaid     <= playerGold;
-  const canOilTrade = (sellOil > 0 || buyOil > 0) && canSellOil && canBuyOil && !!onOilPropose;
+  const canSellOil  = sellOil > 0 && sellGold > 0 && sellOil <= playerOil && sellGold <= targetGold;
+  const canBuyOil   = buyOil  > 0 && buyGold  > 0 && buyOil  <= targetOil  && buyGold  <= playerGold;
+  const canOilTrade = (canSellOil || canBuyOil) && !!onOilPropose;
 
   // ── Military item data ───────────────────────────────────
   const selectedMeta = MILITARY_ITEMS.find((m) => m.type === milItem)?.meta;
@@ -609,7 +606,7 @@ function TicaretTab({
 
   function handleOilTrade() {
     if (!onOilPropose) return;
-    const res = onOilPropose(sellOil, buyOil, goldReceived, goldPaid);
+    const res = onOilPropose(sellOil, buyOil, sellGold, buyGold);
     if (res.ok) {
       setOilMsg({ ok: true, text: "✓ Teklif gönderildi!" });
       setSellOil(0); setBuyOil(0);
@@ -689,57 +686,81 @@ function TicaretTab({
           </div>
         </div>
 
-        {/* Price per unit */}
-        <div className="mb-2">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-zinc-500">Fiyat / Birim (altın)</span>
-            <span className="text-[9px] text-zinc-600">Piyasa: {OIL_GOLD_RATE}</span>
-          </div>
-          <input
-            type="number" min={0} step={1}
-            value={oilPricePerUnit}
-            onChange={(e) => setOilPricePerUnit(Math.max(0, Math.round(Number(e.target.value) || 0)))}
-            className="w-full rounded px-2 py-1 text-[11px] font-mono text-amber-400 bg-black/40 border border-amber-500/20 focus:outline-none focus:border-amber-500/50"
-          />
-        </div>
-
         {/* Sell row */}
         <div className="mb-1.5">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-zinc-400">Siz Satarsınız (petrol)</span>
-            {sellOil > 0 && <span className="text-[10px] font-mono text-amber-400">+{fmt(goldReceived)} altın</span>}
+          <span className="text-[10px] text-zinc-400 block mb-1">Siz Satarsınız (petrol → altın)</span>
+          <div className="grid grid-cols-2 gap-1.5">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[9px] text-zinc-600">Petrol miktarı</span>
+              <div className="flex items-center gap-1">
+                <Droplet className="w-2.5 h-2.5 text-blue-400 shrink-0" />
+                <input
+                  type="number" min={0} max={playerOil} step={1}
+                  value={sellOil}
+                  onChange={(e) => { setSellOil(Math.max(0, Math.min(playerOil, Math.round(Number(e.target.value) || 0)))); setSellGold(0); }}
+                  className="w-full rounded px-2 py-1 text-[11px] font-mono text-zinc-200 bg-black/40 border border-white/10 focus:outline-none focus:border-blue-500/40"
+                />
+              </div>
+              <span className="text-[9px] text-zinc-600">Maks: {playerOil}</span>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[9px] text-zinc-600">Alacağınız altın</span>
+              <div className="flex items-center gap-1">
+                <Coins className="w-2.5 h-2.5 text-amber-400 shrink-0" />
+                <input
+                  type="number" min={0} step={1}
+                  value={sellGold}
+                  onChange={(e) => setSellGold(Math.max(0, Math.round(Number(e.target.value) || 0)))}
+                  disabled={sellOil === 0}
+                  className="w-full rounded px-2 py-1 text-[11px] font-mono text-amber-400 bg-black/40 border border-amber-500/20 focus:outline-none focus:border-amber-500/50 disabled:opacity-40"
+                />
+              </div>
+              {sellOil > 0 && sellGold > 0 && (
+                <span className="text-[9px] text-zinc-600">{fmt(Math.round(sellGold / sellOil))}/birim</span>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="number" min={0} max={playerOil} step={1}
-              value={sellOil}
-              onChange={(e) => setSellOil(Math.max(0, Math.min(playerOil, Math.round(Number(e.target.value) || 0))))}
-              className="flex-1 rounded px-2 py-1 text-[11px] font-mono text-zinc-200 bg-black/40 border border-white/10 focus:outline-none focus:border-blue-500/40"
-            />
-            <span className="text-[9px] text-zinc-600 shrink-0">/ {playerOil}</span>
-          </div>
-          {sellOil > 0 && !canSellOil && (
-            <p className="text-[9px] text-red-400 mt-0.5">Karşı tarafın altını yetersiz</p>
+          {sellOil > 0 && sellGold > targetGold && (
+            <p className="text-[9px] text-red-400 mt-0.5">Karşı tarafın altını yetersiz ({fmt(targetGold)} mevcut)</p>
           )}
         </div>
 
         {/* Buy row */}
         <div className="mb-2.5">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-zinc-400">Siz Alırsınız (petrol)</span>
-            {buyOil > 0 && <span className="text-[10px] font-mono text-red-400">-{fmt(goldPaid)} altın</span>}
+          <span className="text-[10px] text-zinc-400 block mb-1">Siz Alırsınız (altın → petrol)</span>
+          <div className="grid grid-cols-2 gap-1.5">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[9px] text-zinc-600">Petrol miktarı</span>
+              <div className="flex items-center gap-1">
+                <Droplet className="w-2.5 h-2.5 text-blue-400 shrink-0" />
+                <input
+                  type="number" min={0} max={targetOil} step={1}
+                  value={buyOil}
+                  onChange={(e) => { setBuyOil(Math.max(0, Math.min(targetOil, Math.round(Number(e.target.value) || 0)))); setBuyGold(0); }}
+                  className="w-full rounded px-2 py-1 text-[11px] font-mono text-zinc-200 bg-black/40 border border-white/10 focus:outline-none focus:border-blue-500/40"
+                />
+              </div>
+              <span className="text-[9px] text-zinc-600">Maks: {targetOil}</span>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[9px] text-zinc-600">Ödeyeceğiniz altın</span>
+              <div className="flex items-center gap-1">
+                <Coins className="w-2.5 h-2.5 text-red-400 shrink-0" />
+                <input
+                  type="number" min={0} step={1}
+                  value={buyGold}
+                  onChange={(e) => setBuyGold(Math.max(0, Math.round(Number(e.target.value) || 0)))}
+                  disabled={buyOil === 0}
+                  className="w-full rounded px-2 py-1 text-[11px] font-mono text-red-400 bg-black/40 border border-red-500/20 focus:outline-none focus:border-red-500/50 disabled:opacity-40"
+                />
+              </div>
+              {buyOil > 0 && buyGold > 0 && (
+                <span className="text-[9px] text-zinc-600">{fmt(Math.round(buyGold / buyOil))}/birim</span>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="number" min={0} max={targetOil} step={1}
-              value={buyOil}
-              onChange={(e) => setBuyOil(Math.max(0, Math.min(targetOil, Math.round(Number(e.target.value) || 0))))}
-              className="flex-1 rounded px-2 py-1 text-[11px] font-mono text-zinc-200 bg-black/40 border border-white/10 focus:outline-none focus:border-blue-500/40"
-            />
-            <span className="text-[9px] text-zinc-600 shrink-0">/ {targetOil}</span>
-          </div>
-          {buyOil > 0 && !canBuyOil && (
-            <p className="text-[9px] text-red-400 mt-0.5">Yeterli altınınız yok</p>
+          {buyOil > 0 && buyGold > playerGold && (
+            <p className="text-[9px] text-red-400 mt-0.5">Yeterli altınınız yok ({fmt(playerGold)} mevcut)</p>
           )}
         </div>
 
@@ -854,26 +875,24 @@ function TicaretTab({
               </div>
             </div>
 
-            {/* Price per unit */}
-            <div className="mb-1.5">
+            {/* Total price (not per-unit) */}
+            <div className="mb-1">
               <div className="flex items-center justify-between mb-0.5">
-                <span className="text-[9px] text-zinc-500">Birim Fiyat (altın)</span>
-                <span className="text-[9px] text-zinc-600">Önerilen: {selectedMeta.defaultPrice}</span>
+                <span className="text-[9px] text-zinc-500">Toplam Fiyat (altın)</span>
+                <span className="text-[9px] text-zinc-600">Önerilen: {selectedMeta.defaultPrice * milQty} · birim: {selectedMeta.defaultPrice}</span>
               </div>
               <input
                 type="number" min={0} step={1}
-                value={milPrice}
-                onChange={(e) => setMilPrice(Math.max(0, Math.round(Number(e.target.value) || 0)))}
+                value={totalCost}
+                onChange={(e) => {
+                  const newTotal = Math.max(0, Math.round(Number(e.target.value) || 0));
+                  setMilPrice(milQty > 0 ? Math.max(1, Math.round(newTotal / milQty)) : newTotal);
+                }}
                 className="w-full rounded px-2 py-1 text-[11px] font-mono text-amber-400 bg-black/40 border border-amber-500/20 focus:outline-none focus:border-amber-500/50"
               />
-            </div>
-
-            {/* Total cost summary */}
-            <div className="flex items-center justify-between text-[10px]">
-              <span className="text-zinc-500">Toplam</span>
-              <span className="font-mono font-bold" style={{ color: milSection === "buy" ? "#f87171" : "#4ade80" }}>
-                {milSection === "buy" ? "-" : "+"}{fmt(totalCost)} altın
-              </span>
+              {milQty > 1 && (
+                <span className="text-[9px] text-zinc-600">{fmt(milPrice)} altın/birim</span>
+              )}
             </div>
           </div>
         )}
