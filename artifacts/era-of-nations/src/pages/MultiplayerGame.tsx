@@ -38,6 +38,7 @@ import {
   isNavalArmy,
   isSeaZone,
   SEA_ZONES_BY_ID,
+  PROVINCE_SEA_ZONES,
   armyEffectiveSpeed,
   peaceOffer,
   buildOilWell as engineBuildOilWell,
@@ -2325,6 +2326,68 @@ export default function MultiplayerGame() {
 
   const handleArmyBoxSelect = useCallback((armyIds: string[]) => setSelectedArmyIds(armyIds), []);
 
+  /**
+   * Shared client-side prediction for army moves — used by BOTH handleProvinceClick
+   * and handleProvinceContextMenu so left-click and right-click have identical
+   * zero-latency animation behaviour.
+   *
+   * Handles naval path computation correctly:
+   *  • Sea zone → sea zone: findSeaPath
+   *  • Land port → sea zone: PROVINCE_SEA_ZONES departure zone → findSeaPath
+   *  • Naval army → land port: direct [targetProvinceId]
+   *  • Land army: findLandPath
+   */
+  const applyOptimisticMove = useCallback((armyId: string, targetProvinceId: string) => {
+    if (isHost || !armiesRef.current) return;
+    const currentArmy = armiesRef.current[armyId];
+    if (!currentArmy || currentArmy.countryIso3 !== myCountryIso3) return;
+    let path: string[];
+    if (isNavalArmy(currentArmy)) {
+      if (isSeaZone(targetProvinceId)) {
+        if (isSeaZone(currentArmy.provinceId)) {
+          // Sea → Sea: use sea path finder
+          const seaPath = findSeaPath(currentArmy.provinceId, targetProvinceId);
+          path = seaPath ? seaPath.slice(1) : [targetProvinceId];
+        } else {
+          // Land port → Sea zone: PROVINCE_SEA_ZONES to find departure zone
+          const depZoneId = PROVINCE_SEA_ZONES[currentArmy.provinceId];
+          if (depZoneId && SEA_ZONES_BY_ID.has(depZoneId)) {
+            const seaPath = depZoneId === targetProvinceId
+              ? [depZoneId]
+              : findSeaPath(depZoneId, targetProvinceId);
+            path = seaPath ? seaPath : [targetProvinceId];
+          } else {
+            path = [targetProvinceId];
+          }
+        }
+      } else {
+        // Naval army docking at a land port province
+        path = [targetProvinceId];
+      }
+    } else {
+      const landPath = findLandPath(currentArmy.provinceId, targetProvinceId);
+      path = landPath ? landPath.slice(1) : [targetProvinceId];
+    }
+    if (path.length === 0) return; // already at destination
+    optimisticMovesRef.current.set(armyId, {
+      originalArmy: currentArmy,
+      targetProvinceId,
+      sentAt: performance.now(),
+    });
+    const predictedArmy: ArmyState = { ...currentArmy, order: { type: "move", path, stepProgress: 0 } };
+    armiesRef.current = { ...armiesRef.current, [armyId]: predictedArmy };
+    const predStepMs = Math.round(1000 / Math.max(0.01, armyEffectiveSpeed(predictedArmy) * speedRef.current));
+    clientArmyDeparturesRef.current.set(armyId, { stepStartWallTime: Date.now(), stepDurationMs: predStepMs });
+    lastTickAtRef.current = performance.now();
+    startTransition(() => {
+      setState((prev) => {
+        if (!prev) return prev;
+        return { ...prev, armies: { ...prev.armies, [armyId]: predictedArmy } };
+      });
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, myCountryIso3]);
+
   const handleProvinceClick = useCallback((provinceId: string, ownerIso3: string, navPos?: [number, number]) => {
     setForeignPanel(null);
     if (!state || !myCountryIso3) return;
@@ -2410,14 +2473,17 @@ export default function MultiplayerGame() {
       }
       const now = performance.now();
       let anySent = false;
+      let firstSentArmy: ArmyState | undefined;
       for (const armyId of selectedArmyIds) {
         const lastSent = armyMoveThrottleRef.current.get(armyId) ?? 0;
         if (now - lastSent < MOVE_ARMY_THROTTLE_MS) continue;
         armyMoveThrottleRef.current.set(armyId, now);
         gameChannelRef.current?.send({ type: "moveArmy", armyId, targetProvinceId: provinceId, playerId, navPos });
+        applyOptimisticMove(armyId, provinceId);
+        if (!firstSentArmy) firstSentArmy = armiesRef.current?.[armyId];
         anySent = true;
       }
-      if (anySent) playSound("armyMarch");
+      if (anySent) playSound(firstSentArmy && isNavalArmy(firstSentArmy) ? "navalMove" : "armyMarch");
       setSelectedArmyIds([]);
       setArmyPopup(null);
       return;
@@ -2434,7 +2500,9 @@ export default function MultiplayerGame() {
       if (now - lastSent >= MOVE_ARMY_THROTTLE_MS) {
         armyMoveThrottleRef.current.set(selectedArmyId, now);
         gameChannelRef.current?.send({ type: "moveArmy", armyId: selectedArmyId, targetProvinceId: provinceId, playerId, navPos });
-        playSound("armyMarch");
+        applyOptimisticMove(selectedArmyId, provinceId);
+        const _movingArmy = armiesRef.current?.[selectedArmyId];
+        playSound(_movingArmy && isNavalArmy(_movingArmy) ? "navalMove" : "armyMarch");
       }
       setSelectedArmyId(null);
       setArmyPopup(null);
@@ -2511,41 +2579,6 @@ export default function MultiplayerGame() {
 
     if (!state || !myCountryIso3) return;
 
-    /** Apply client-side prediction for a single army move (non-host only). */
-    const applyOptimistic = (armyId: string, targetProvinceId: string) => {
-      if (isHost || !armiesRef.current) return;
-      const currentArmy = armiesRef.current[armyId];
-      if (!currentArmy || currentArmy.countryIso3 !== myCountryIso3) return;
-      // Naval armies follow sea lanes; land armies follow land paths.
-      let path: string[];
-      if (isNavalArmy(currentArmy) && isSeaZone(targetProvinceId)) {
-        const seaPath = findSeaPath(currentArmy.provinceId, targetProvinceId);
-        path = seaPath ? seaPath.slice(1) : [targetProvinceId];
-      } else {
-        const landPath = findLandPath(currentArmy.provinceId, targetProvinceId);
-        path = landPath ? landPath.slice(1) : [targetProvinceId];
-      }
-      if (path.length === 0) return; // already at destination
-      optimisticMovesRef.current.set(armyId, {
-        originalArmy: currentArmy,
-        targetProvinceId,
-        sentAt: performance.now(),
-      });
-      const predictedArmy: ArmyState = { ...currentArmy, order: { type: "move", path, stepProgress: 0 } };
-      armiesRef.current = { ...armiesRef.current, [armyId]: predictedArmy };
-      // Departure info for immediate client-side animation
-      const predStepMs = Math.round(1000 / Math.max(0.01, armyEffectiveSpeed(predictedArmy) * speedRef.current));
-      clientArmyDeparturesRef.current.set(armyId, { stepStartWallTime: Date.now(), stepDurationMs: predStepMs });
-      lastTickAtRef.current = performance.now();
-      // Update React state so armyTargets recomputes with the correct new target province
-      startTransition(() => {
-        setState((prev) => {
-          if (!prev) return prev;
-          return { ...prev, armies: { ...prev.armies, [armyId]: predictedArmy } };
-        });
-      });
-    };
-
     if (selectedArmyIds.length > 0) {
       if (livePaused) {
         toast({ title: "Oyun Duraklatıldı", description: "Zaman dururken ordu hareket ettiremezsiniz.", variant: "destructive" });
@@ -2555,15 +2588,17 @@ export default function MultiplayerGame() {
       }
       const now = performance.now();
       let anySent2 = false;
+      let firstSentArmy2: ArmyState | undefined;
       for (const armyId of selectedArmyIds) {
         const lastSent = armyMoveThrottleRef.current.get(armyId) ?? 0;
         if (now - lastSent < MOVE_ARMY_THROTTLE_MS) continue; // throttled — drop duplicate
         armyMoveThrottleRef.current.set(armyId, now);
         gameChannelRef.current?.send({ type: "moveArmy", armyId, targetProvinceId: provinceId, playerId, navPos });
-        applyOptimistic(armyId, provinceId);
+        applyOptimisticMove(armyId, provinceId);
+        if (!firstSentArmy2) firstSentArmy2 = armiesRef.current?.[armyId];
         anySent2 = true;
       }
-      if (anySent2) playSound("armyMarch");
+      if (anySent2) playSound(firstSentArmy2 && isNavalArmy(firstSentArmy2) ? "navalMove" : "armyMarch");
       setSelectedArmyIds([]);
       setArmyPopup(null);
       return;
@@ -2580,8 +2615,9 @@ export default function MultiplayerGame() {
       if (now - lastSent >= MOVE_ARMY_THROTTLE_MS) {
         armyMoveThrottleRef.current.set(selectedArmyId, now);
         gameChannelRef.current?.send({ type: "moveArmy", armyId: selectedArmyId, targetProvinceId: provinceId, playerId, navPos });
-        applyOptimistic(selectedArmyId, provinceId);
-        playSound("armyMarch");
+        applyOptimisticMove(selectedArmyId, provinceId);
+        const _movingArmy2 = armiesRef.current?.[selectedArmyId];
+        playSound(_movingArmy2 && isNavalArmy(_movingArmy2) ? "navalMove" : "armyMarch");
       }
       setSelectedArmyId(null);
       setArmyPopup(null);
@@ -2622,7 +2658,7 @@ export default function MultiplayerGame() {
       religionOverride: state.countryReligions?.[ownerIso3],
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedArmyIds, selectedArmyId, playerId, myCountryIso3, state]);
+  }, [selectedArmyIds, selectedArmyId, playerId, myCountryIso3, state, applyOptimisticMove]);
 
   if (!state || !room || !myCountryIso3) {
     return (
@@ -2679,42 +2715,9 @@ export default function MultiplayerGame() {
       const _movingArmy = armiesRef.current?.[armyId];
       playSound(_movingArmy && isNavalArmy(_movingArmy) ? "navalMove" : "armyMarch");
       gameChannelRef.current?.send({ type: "moveArmy", armyId, targetProvinceId, playerId });
-      // Client-side prediction: apply the move locally right away so the
-      // animation starts at zero latency (non-host only — the host already
-      // mutates its own state in-place inside the host tick loop).
-      if (!isHost && armiesRef.current) {
-        const currentArmy = armiesRef.current[armyId];
-        if (currentArmy && currentArmy.countryIso3 === myCountryIso3) {
-          let path: string[];
-          if (isNavalArmy(currentArmy) && isSeaZone(targetProvinceId)) {
-            const seaPath = findSeaPath(currentArmy.provinceId, targetProvinceId);
-            path = seaPath ? seaPath.slice(1) : [targetProvinceId];
-          } else {
-            const landPath = findLandPath(currentArmy.provinceId, targetProvinceId);
-            path = landPath ? landPath.slice(1) : [targetProvinceId];
-          }
-          if (path.length > 0) {
-            optimisticMovesRef.current.set(armyId, {
-              originalArmy: currentArmy,
-              targetProvinceId,
-              sentAt: performance.now(),
-            });
-            const predArmy: ArmyState = { ...currentArmy, order: { type: "move", path, stepProgress: 0 } };
-            armiesRef.current = { ...armiesRef.current, [armyId]: predArmy };
-            // Departure info for immediate client-side animation
-            const predMs = Math.round(1000 / Math.max(0.01, armyEffectiveSpeed(predArmy) * speedRef.current));
-            clientArmyDeparturesRef.current.set(armyId, { stepStartWallTime: Date.now(), stepDurationMs: predMs });
-            lastTickAtRef.current = performance.now();
-            // Update React state so armyTargets recomputes with the correct new target province
-            startTransition(() => {
-              setState((prev) => {
-                if (!prev) return prev;
-                return { ...prev, armies: { ...prev.armies, [armyId]: predArmy } };
-              });
-            });
-          }
-        }
-      }
+      // Client-side prediction via shared helper — handles naval port→sea zone
+      // path correctly (PROVINCE_SEA_ZONES departure zone + findSeaPath).
+      applyOptimisticMove(armyId, targetProvinceId);
       return { ok: true };
     },
     holdArmy: (armyId) => {
