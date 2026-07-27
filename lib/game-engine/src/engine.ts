@@ -1407,7 +1407,7 @@ export function tickTradeOffers(state: GameState): void {
         (o) => o.status === "pending" && o.kind !== "military" && o.toIso3 === playerIso3,
       ).length;
       if (existingPendingOil >= 3) continue;
-      const oilSlots = 3 - existingPendingOil; // kaç tane daha eklenebilir
+      let oilSlots = 3 - existingPendingOil; // kaç tane daha eklenebilir
 
       const perOfferBudget = Math.floor(playerGold * 0.20);
 
@@ -1424,6 +1424,9 @@ export function tickTradeOffers(state: GameState): void {
           // Petrolü az olan ülke kesinlikle satamaz
           if (rawOil < 50) return null;
 
+          // Düşman ilişkisi: ticaret teklifi yapmaz
+          if (relation < -15 || isAtWar(aiIso3, playerIso3)) return null;
+
           // Rezerv: savaştayken daha fazla tutar; çok petrollü ülke daha az tutar
           const isOilRich = rawOil > 120;
           const reserve   = warCount > 0
@@ -1434,23 +1437,34 @@ export function tickTradeOffers(state: GameState): void {
           // Gerçek anlamlı bir fazla yoksa teklif yapmaz
           if (surplus < 20) return null;
 
-          // İlgi skoru: savaşta gelire muhtaç ülke daha çok satar;
-          // hazinesi bol ülke acele etmez
+          // İlgi skoru: ilişki etkisi arttırıldı — dost ülkeler çok daha istekli
           const treasuryNeed    = Math.max(0, 500 - treasury) * 0.4;
           const warIncomePush   = warCount > 0 ? 60 : 0;
-          const interest        = surplus * 1.5 + treasuryNeed + warIncomePush + relation * 0.5;
+          const relationBonus   = relation >= 50 ? 80 : relation >= 20 ? 40 : relation >= 0 ? 10 : 0;
+          const interest        = surplus * 1.5 + treasuryNeed + warIncomePush + relationBonus;
           return { aiIso3, relation, treasury, surplus, isOilRich, interest };
         })
         .filter((x): x is NonNullable<typeof x> => x !== null && x !== undefined)
-        .filter(({ aiIso3 }) => !isAtWar(aiIso3, playerIso3))
-        .sort((a, b) => b!.interest - a!.interest) as Array<{
-          aiIso3: string; relation: number; treasury: number;
-          surplus: number; isOilRich: boolean; interest: number;
-        }>;
+        .sort((a, b) => b.interest - a.interest);
+
+      // Her döngüde teklif sayısı ilişkilere ve rastgeleliğe göre 1-3 arasında değişir
+      {
+        const topRelations = rankedOilSellers.slice(0, 5).map((s) => s.relation);
+        const avgRel = topRelations.length > 0
+          ? topRelations.reduce((a, b) => a + b, 0) / topRelations.length : 0;
+        const roll = Math.random();
+        // İyi ilişkiler → 3 teklif olasılığı yüksek; kötü ilişkiler → genellikle 1
+        const maxThisCycle = avgRel >= 40
+          ? (roll < 0.25 ? 1 : roll < 0.55 ? 2 : 3)
+          : avgRel >= 10
+          ? (roll < 0.40 ? 1 : roll < 0.75 ? 2 : 3)
+          : (roll < 0.65 ? 1 : roll < 0.90 ? 2 : 3);
+        oilSlots = Math.min(maxThisCycle, oilSlots);
+      }
 
       let oilSellCreated = 0;
       for (const seller of rankedOilSellers) {
-        if (oilSellCreated >= Math.min(2, oilSlots)) break;
+        if (oilSellCreated >= oilSlots) break;
 
         const hasPending = state.tradeOffers.some(
           (o) => o.status === "pending" && o.kind !== "military" &&
@@ -1589,9 +1603,21 @@ export function tickTradeOffers(state: GameState): void {
         });
       }).sort((a, b) => b.score - a.score);
 
+      // Her döngüde askerî teklif sayısı ilişkilere göre 1-3 arasında değişir
+      const topCandRelations = candidates.slice(0, 6).map((c) => c.relation);
+      const avgCandRel = topCandRelations.length > 0
+        ? topCandRelations.reduce((a, b) => a + b, 0) / topCandRelations.length : 0;
+      const milRoll = Math.random();
+      const maxMilThisCycle = avgCandRel >= 40
+        ? (milRoll < 0.20 ? 1 : milRoll < 0.55 ? 2 : 3)
+        : avgCandRel >= 10
+        ? (milRoll < 0.40 ? 1 : milRoll < 0.75 ? 2 : 3)
+        : (milRoll < 0.65 ? 1 : milRoll < 0.92 ? 2 : 3);
+      const effectiveMilSellSlots = Math.min(maxMilThisCycle, milSellSlots);
+
       let milSellCreated = 0;
       for (const c of candidates) {
-        if (milSellCreated >= Math.min(2, milSellSlots)) break;
+        if (milSellCreated >= effectiveMilSellSlots) break;
         const duplicate = state.tradeOffers.some(
           (o) => o.status === "pending" && o.kind === "military" &&
                  o.fromIso3 === c.aiIso3 && o.toIso3 === playerIso3 &&
