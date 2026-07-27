@@ -617,11 +617,15 @@ export function mergeArmies(
     if (cmdr) { cmdr.assignedArmyId = armyId1; a1.commanderId = a2.commanderId; }
   }
   // A land army + a transport fleet becomes an embarked army. Keep the
-  // departure port on the combined entity so unloading can leave the ships
-  // there instead of consuming them.
-  if (isTransportArmy(a1) && !a1.transportOriginProvinceId &&
-      (a1TransportOnly || a2TransportOnly || !isSeaZone(a1.provinceId))) {
-    a1.transportOriginProvinceId = a1.provinceId;
+  // departure province on the combined entity so unloading can return the
+  // ships there. Check the RESULT composition (after merge) so the case
+  // where a1 was a pure fleet (no land units yet) is correctly caught.
+  {
+    const resultHasShips = (a1.composition.landing_ship ?? 0) > 0;
+    const resultHasLandUnits = landUnitHeadcount(a1) > 0;
+    if (resultHasShips && resultHasLandUnits && !a1.transportOriginProvinceId && !isSeaZone(a1.provinceId)) {
+      a1.transportOriginProvinceId = a1.provinceId;
+    }
   }
   delete state.armies![armyId2];
   syncProvinceArmyTotals(state);
@@ -644,26 +648,41 @@ export function unloadArmy(state: GameState, armyId: string): UnloadArmyResult {
   if (!isTransportArmy(army)) return { ok: false, reason: "Bu ordu taşıma gemisi taşımıyor" };
   if (isSeaZone(army.provinceId)) return { ok: false, reason: "Ordu karaya ulaşmadan boşaltılamaz" };
 
-  const originProvinceId = army.transportOriginProvinceId;
   const transportCount = army.composition.landing_ship ?? 0;
-  if (!originProvinceId || !state.provinces[originProvinceId]) {
-    return { ok: false, reason: "Taşıma gemisinin bağlı olduğu liman bulunamadı" };
-  }
+
+  // Determine where to park the detached fleet:
+  //   1. Return to the recorded embarkation port if still owned + has a port.
+  //   2. Otherwise keep the fleet at the army's current province if it has a port.
+  //   3. Otherwise simply discard the ships (they have no valid berth).
+  const originProvinceId = army.transportOriginProvinceId;
   const originPortLevel =
-    (state.provincePorts as Record<string, number> | undefined)?.[originProvinceId] ?? 0;
-  if (originPortLevel < 1 ||
-      state.provinces[originProvinceId]?.ownerCountryIso3 !== army.countryIso3) {
-    return { ok: false, reason: "Taşıma gemisinin bağlı olduğu liman artık kullanılamıyor" };
-  }
+    (state.provincePorts as Record<string, number> | undefined)?.[originProvinceId ?? ""] ?? 0;
+  const originOk =
+    !!originProvinceId &&
+    !!state.provinces[originProvinceId] &&
+    originPortLevel >= 1 &&
+    state.provinces[originProvinceId]?.ownerCountryIso3 === army.countryIso3;
+
+  const currentPortLevel =
+    (state.provincePorts as Record<string, number> | undefined)?.[army.provinceId] ?? 0;
+  const currentOk = currentPortLevel >= 1;
+
+  const fleetProvinceId = originOk ? originProvinceId! : currentOk ? army.provinceId : null;
 
   delete army.composition.landing_ship;
   delete army.transportOriginProvinceId;
+
+  if (!fleetProvinceId) {
+    // No valid berth — ships are lost but troops are freed.
+    syncProvinceArmyTotals(state);
+    return { ok: true, transportArmyId: "" };
+  }
 
   const fleetId = nextId("army");
   state.armies![fleetId] = {
     id: fleetId,
     countryIso3: army.countryIso3,
-    provinceId: originProvinceId,
+    provinceId: fleetProvinceId,
     composition: { landing_ship: transportCount },
     morale: army.morale,
     fatigue: army.fatigue,
@@ -1155,6 +1174,18 @@ export function moveArmy(state: GameState, armyId: string, targetProvinceId: str
       : [targetProvinceId];
     army.order = { type: "move", path: seaPath ? seaPath.slice(isSeaZone(army.provinceId) ? 1 : 0) : [targetProvinceId], stepProgress: 0 };
     return { ok: true };
+  }
+
+  // ── Transport army land restriction ──────────────────────────────────────
+  // An army that contains landing ships can only dock at / travel between
+  // land provinces that have a Liman (port) building — the same rule that
+  // applies to pure naval fleets.  Players must unload ("Boşalt") the troops
+  // first; then the troops can march freely while the ships stay at the port.
+  if (isTransportArmy(army)) {
+    const portLevel = (state.provincePorts as Record<string, number> | undefined)?.[targetProvinceId] ?? 0;
+    if (portLevel < 1) {
+      return { ok: false, reason: "Taşıma gemisi olan ordu sadece Liman binası olan illere gidebilir — önce Boşalt yapın" };
+    }
   }
 
   // Use diplomacy-aware pathfinding so the army never routes through foreign

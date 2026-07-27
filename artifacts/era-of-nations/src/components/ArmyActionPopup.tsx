@@ -256,7 +256,7 @@ export function ArmyActionPopup({
                 onClick={() => { onUnload(); onClose(); }}
                 className="w-full rounded bg-teal-900/60 hover:bg-teal-800/70 text-teal-100 py-1.5 transition-colors font-semibold"
               >
-                Karaya Boşalt
+                ⚓ Boşalt
               </button>
             )}
           </>
