@@ -74,6 +74,7 @@ import {
   assignCommander,
   splitArmy,
   mergeArmies,
+  unloadArmy,
   peaceOffer,
   setArmyFormation,
   type GameState,
@@ -218,6 +219,7 @@ interface SinglePlayerStore {
   attackArmyOrder: (armyId: string, targetProvinceId: string) => { ok: boolean; reason?: string };
   splitArmyAction: (armyId: string, fraction: number) => { ok: boolean; newArmyId?: string; reason?: string };
   mergeArmiesAction: (armyId1: string, armyId2: string) => { ok: boolean; reason?: string };
+  unloadArmyAction: (armyId: string) => { ok: boolean; reason?: string };
   recruitNewCommander: (name: string) => void;
   assignCommanderToArmy: (commanderId: string, armyId: string | null) => void;
   setFormationAction: (armyId: string, formation: import("@workspace/game-engine").ArmyFormation) => { ok: boolean; reason?: string };
@@ -783,6 +785,16 @@ export const useSinglePlayerStore = create<SinglePlayerStore>((set, get) => ({
     const result = mergeArmies(state, armyId1, armyId2);
     if (result.ok) set({ state: refreshState(state) });
     return result.ok ? { ok: true } : { ok: false, reason: (result as { ok: false; reason: string }).reason };
+  },
+
+  unloadArmyAction: (armyId: string) => {
+    const { state, playerCountryIso3 } = get();
+    if (!state) return { ok: false, reason: "Oyun başlamadı" };
+    const army = state.armies?.[armyId];
+    if (!army || army.countryIso3 !== playerCountryIso3) return { ok: false, reason: "Bu ordu size ait değil" };
+    const result = unloadArmy(state, armyId);
+    if (result.ok) set({ state: refreshState(state) });
+    return result.ok ? { ok: true } : { ok: false, reason: result.reason };
   },
 
   recruitNewCommander: (name: string) => {

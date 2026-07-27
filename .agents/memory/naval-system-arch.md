@@ -43,7 +43,7 @@ Sea zones are virtual — they don't exist in `state.provinces`, have no `ownerC
 ## How to Apply
 - Any new feature touching province lookup must guard with `isSeaZone()` before accessing `state.provinces[id]`
 - Naval AI movement is not implemented — AI won't use naval units (they hold at sea zones)
-- No land-sea transfer (amphibious landing) is implemented yet
+- Mixed armies can embark from a port, travel to a land province, then unload from the army popup; transport ships return as a separate fleet to the recorded origin port.
 
 ## Movement Geometry
 The engine exports `getSeaZonePathPoints(fromId, toId)`, which returns the exact centre → optional transit waypoint → centre geometry for one sea leg. `advanceArmyMovement` and `GameMap` must both use this helper; never recreate sea-leg interpolation separately in the UI. Port departures keep `navPos` at the land-port position until movement advances, preventing an order-time teleport into the departure zone.

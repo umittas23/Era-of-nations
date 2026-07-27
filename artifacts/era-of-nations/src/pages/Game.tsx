@@ -117,6 +117,7 @@ export default function Game() {
   const holdArmyOrder            = useSinglePlayerStore((s) => s.holdArmyOrder);
   const splitArmyAction          = useSinglePlayerStore((s) => s.splitArmyAction);
   const mergeArmiesAction        = useSinglePlayerStore((s) => s.mergeArmiesAction);
+  const unloadArmyAction         = useSinglePlayerStore((s) => s.unloadArmyAction);
   const retreatArmyOrder         = useSinglePlayerStore((s) => s.retreatArmyOrder);
   const attackArmyOrder          = useSinglePlayerStore((s) => s.attackArmyOrder);
   const submitPeaceOffer         = useSinglePlayerStore((s) => s.submitPeaceOffer);
@@ -1258,6 +1259,7 @@ export default function Game() {
               onHold={() => holdArmyOrder(army.id)}
               onSplit={(fraction) => splitArmyAction(army.id, fraction)}
               onMerge={(targetArmyId) => mergeArmiesAction(army.id, targetArmyId)}
+              onUnload={() => unloadArmyAction(army.id)}
               onRequestRetreat={() => setRetreatingArmyId(army.id)}
             />
           );

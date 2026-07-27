@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { armyHeadcount, type ArmyState } from "@workspace/game-engine";
+import { armyHeadcount, isTransportArmy, type ArmyState } from "@workspace/game-engine";
 import { UNIT_TYPES } from "@workspace/game-engine";
 
 interface Props {
@@ -16,6 +16,7 @@ interface Props {
   onHold: () => void;
   onSplit: (fraction: number) => void;
   onMerge: (targetArmyId: string) => void;
+  onUnload: () => void;
   /** Called when the player wants to initiate a retreat — Game.tsx picks the target province. */
   onRequestRetreat: () => void;
 }
@@ -66,6 +67,7 @@ export function ArmyActionPopup({
   onHold,
   onSplit,
   onMerge,
+  onUnload,
   onRequestRetreat,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
@@ -246,6 +248,16 @@ export function ArmyActionPopup({
                   ))}
                 </div>
               </div>
+            )}
+
+            {/* Unload transported land units at the destination. */}
+            {isTransportArmy(army) && !army.provinceId.startsWith("SEA_") && (
+              <button
+                onClick={() => { onUnload(); onClose(); }}
+                className="w-full rounded bg-teal-900/60 hover:bg-teal-800/70 text-teal-100 py-1.5 transition-colors font-semibold"
+              >
+                Karaya Boşalt
+              </button>
             )}
           </>
         )}

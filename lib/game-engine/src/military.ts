@@ -239,6 +239,11 @@ export interface ArmyState {
    * Cleared when a fleet docks at a land port province.
    */
   navPos?: [number, number];
+  /**
+   * Port where transport ships were attached before this army embarked.
+   * Used to return the ships to that harbour when the army unloads.
+   */
+  transportOriginProvinceId?: string;
 }
 
 export function armyHeadcount(army: ArmyState): number {
@@ -567,6 +572,7 @@ export function splitArmy(
     fatigue: army.fatigue,
     supply:  army.supply,
     order: { type: "hold" },
+    transportOriginProvinceId: army.transportOriginProvinceId,
   };
   syncProvinceArmyTotals(state);
   return { ok: true, newArmyId: newId };
@@ -588,6 +594,13 @@ export function mergeArmies(
   if (a1.countryIso3 !== a2.countryIso3) return { ok: false, reason: "Farklı ülkelerin orduları birleştirilemez" };
   if (a1.provinceId  !== a2.provinceId)  return { ok: false, reason: "Ordular aynı bölgede olmalı" };
 
+  const a1TransportOnly =
+    (a1.composition.landing_ship ?? 0) > 0 &&
+    landUnitHeadcount(a1) === 0;
+  const a2TransportOnly =
+    (a2.composition.landing_ship ?? 0) > 0 &&
+    landUnitHeadcount(a2) === 0;
+
   const hc1 = armyHeadcount(a1);
   const hc2 = armyHeadcount(a2);
 
@@ -603,9 +616,62 @@ export function mergeArmies(
     const cmdr = state.commanders[a2.commanderId];
     if (cmdr) { cmdr.assignedArmyId = armyId1; a1.commanderId = a2.commanderId; }
   }
+  // A land army + a transport fleet becomes an embarked army. Keep the
+  // departure port on the combined entity so unloading can leave the ships
+  // there instead of consuming them.
+  if (isTransportArmy(a1) && !a1.transportOriginProvinceId &&
+      (a1TransportOnly || a2TransportOnly || !isSeaZone(a1.provinceId))) {
+    a1.transportOriginProvinceId = a1.provinceId;
+  }
   delete state.armies![armyId2];
   syncProvinceArmyTotals(state);
   return { ok: true };
+}
+
+export type UnloadArmyResult =
+  | { ok: true; transportArmyId: string }
+  | { ok: false; reason: string };
+
+/**
+ * Detach transport ships from an embarked army at its current land province.
+ * The ships return as a separate fleet to the port where the embarkation
+ * merge happened.
+ */
+export function unloadArmy(state: GameState, armyId: string): UnloadArmyResult {
+  ensureMilitaryState(state);
+  const army = state.armies![armyId];
+  if (!army) return { ok: false, reason: "Ordu bulunamadı" };
+  if (!isTransportArmy(army)) return { ok: false, reason: "Bu ordu taşıma gemisi taşımıyor" };
+  if (isSeaZone(army.provinceId)) return { ok: false, reason: "Ordu karaya ulaşmadan boşaltılamaz" };
+
+  const originProvinceId = army.transportOriginProvinceId;
+  const transportCount = army.composition.landing_ship ?? 0;
+  if (!originProvinceId || !state.provinces[originProvinceId]) {
+    return { ok: false, reason: "Taşıma gemisinin bağlı olduğu liman bulunamadı" };
+  }
+  const originPortLevel =
+    (state.provincePorts as Record<string, number> | undefined)?.[originProvinceId] ?? 0;
+  if (originPortLevel < 1 ||
+      state.provinces[originProvinceId]?.ownerCountryIso3 !== army.countryIso3) {
+    return { ok: false, reason: "Taşıma gemisinin bağlı olduğu liman artık kullanılamıyor" };
+  }
+
+  delete army.composition.landing_ship;
+  delete army.transportOriginProvinceId;
+
+  const fleetId = nextId("army");
+  state.armies![fleetId] = {
+    id: fleetId,
+    countryIso3: army.countryIso3,
+    provinceId: originProvinceId,
+    composition: { landing_ship: transportCount },
+    morale: army.morale,
+    fatigue: army.fatigue,
+    supply: 100,
+    order: { type: "hold" },
+  };
+  syncProvinceArmyTotals(state);
+  return { ok: true, transportArmyId: fleetId };
 }
 
 // ── Pathfinding (land-only) for long-range army movement ───────────────────
@@ -766,6 +832,11 @@ export function isNavalArmy(army: ArmyState): boolean {
   const keys = Object.keys(army.composition ?? {}) as UnitTypeId[];
   if (keys.length === 0) return false;
   return keys.every((id) => UNIT_TYPES[id]?.domain === "sea");
+}
+
+/** A mixed army that currently has land units embarked on transport ships. */
+export function isTransportArmy(army: ArmyState): boolean {
+  return (army.composition?.landing_ship ?? 0) > 0 && landUnitHeadcount(army) > 0;
 }
 
 /**

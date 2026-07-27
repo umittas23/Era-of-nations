@@ -22,6 +22,7 @@ import {
   holdArmy,
   splitArmy,
   mergeArmies,
+  unloadArmy,
   retreatArmy,
   orderArmyAttack,
   recruitUnits,
@@ -1424,6 +1425,12 @@ export default function MultiplayerGame() {
         const army1 = current.armies?.[msg.armyId1];
         if (!requester || !army1 || army1.countryIso3 !== requester.country_iso3) return;
         mergeArmies(current, msg.armyId1, msg.armyId2);
+        commitState();
+      } else if (msg.type === "unloadArmy") {
+        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
+        const army = current.armies?.[msg.armyId];
+        if (!requester || !army || army.countryIso3 !== requester.country_iso3) return;
+        unloadArmy(current, msg.armyId);
         commitState();
       } else if (msg.type === "retreatArmy") {
         const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
@@ -3392,6 +3399,7 @@ export default function MultiplayerGame() {
               onHold={() => gameChannelRef.current?.send({ type: "holdArmy", armyId: army.id, playerId })}
               onSplit={(fraction) => gameChannelRef.current?.send({ type: "splitArmy", armyId: army.id, fraction, playerId })}
               onMerge={(targetArmyId) => gameChannelRef.current?.send({ type: "mergeArmies", armyId1: army.id, armyId2: targetArmyId, playerId })}
+              onUnload={() => gameChannelRef.current?.send({ type: "unloadArmy", armyId: army.id, playerId })}
               onRequestRetreat={() => { setRetreatingArmyId(army.id); setArmyPopup(null); }}
             />
           );

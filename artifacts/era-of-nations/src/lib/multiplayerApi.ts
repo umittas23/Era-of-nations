@@ -299,6 +299,7 @@ export type GameChannelMessage =
   | { type: "holdArmy"; armyId: string; playerId: string }
   | { type: "splitArmy"; armyId: string; fraction: number; playerId: string }
   | { type: "mergeArmies"; armyId1: string; armyId2: string; playerId: string }
+  | { type: "unloadArmy"; armyId: string; playerId: string }
   | { type: "retreatArmy"; armyId: string; targetProvinceId: string; playerId: string }
   | { type: "attackArmy"; armyId: string; targetProvinceId: string; playerId: string }
   | { type: "recruit"; provinceId: string; unitType: UnitTypeId; count: number; playerId: string }
