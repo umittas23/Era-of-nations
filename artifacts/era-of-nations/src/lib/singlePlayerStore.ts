@@ -51,7 +51,6 @@ import {
   postMilitaryListing,
   cancelMilitaryListing,
   buyMilitaryListing,
-  bilateralMilitaryTrade,
   proposeAllianceToAI,
   breakAllianceBetween,
   callAllyToWar,
@@ -61,6 +60,9 @@ import {
   areAllied,
   getCountryAllies,
   respondToAllianceOffer,
+  proposeForeignFactory,
+  acceptForeignFactoryProposal,
+  rejectForeignFactoryProposal,
   type ArmyState,
   type TradeOffer,
   type MilitaryMarketItemType,
@@ -250,8 +252,6 @@ interface SinglePlayerStore {
   cancelMilitaryListingAction: (listingId: string) => { ok: boolean; reason?: string };
   /** Buy from a market listing. */
   buyMilitaryListingAction: (listingId: string, quantity: number) => { ok: boolean; reason?: string };
-  /** Direct bilateral military trade: player buys from targetIso3 or sells to targetIso3. */
-  bilateralMilitaryTradeAction: (buyerIso3: string, sellerIso3: string, itemType: MilitaryMarketItemType, quantity: number, pricePerUnit: number) => { ok: boolean; reason?: string };
   /** Propose an alliance to an AI country. */
   proposeAlliance: (targetIso3: string) => { accepted: boolean; pending?: boolean; reason?: string };
   /** Break an existing alliance with a country. */
@@ -272,6 +272,16 @@ interface SinglePlayerStore {
   changeGovernmentTypeAction: (newType: import("@workspace/game-engine").GovernmentTypeId) => { ok: boolean; reason?: string };
   /** Change the player country's state religion. Costs treasury. Subject to cooldown. */
   changeReligionAction: (newReligion: import("@workspace/game-engine").ReligionInfo) => { ok: boolean; reason?: string };
+  /** Propose to build a military factory in another country's territory. */
+  proposeForeignFactoryAction: (targetIso3: string, factoryType: FactoryType) => { ok: boolean; reason?: string; proposalId?: string };
+  /** Accept an incoming foreign factory proposal (host player). */
+  acceptForeignFactoryProposalAction: (proposalId: string) => { ok: boolean; reason?: string };
+  /** Reject an incoming foreign factory proposal (host player). */
+  rejectForeignFactoryProposalAction: (proposalId: string) => void;
+  /** Accept an AI military trade offer addressed to the player (buy the items). */
+  acceptMilitaryTradeOfferAction: (offerId: string) => { ok: boolean; reason?: string };
+  /** Reject an AI military trade offer (no transfer). */
+  rejectMilitaryTradeOfferAction: (offerId: string) => void;
 }
 
 // ── Optimization 5: synchronous tick-baseline refs ────────────────────────────
@@ -943,14 +953,6 @@ export const useSinglePlayerStore = create<SinglePlayerStore>((set, get) => ({
     return result;
   },
 
-  bilateralMilitaryTradeAction: (buyerIso3, sellerIso3, itemType, quantity, pricePerUnit) => {
-    const { state } = get();
-    if (!state) return { ok: false, reason: "Oyun başlamadı" };
-    const result = bilateralMilitaryTrade(state, buyerIso3, sellerIso3, itemType, quantity, pricePerUnit);
-    if (result.ok) set({ state: refreshState(state) });
-    return result;
-  },
-
   declareWarOn: (targetIso3: string) => {
     const { state } = get();
     if (!state) return;
@@ -1060,6 +1062,47 @@ export const useSinglePlayerStore = create<SinglePlayerStore>((set, get) => ({
     const result = changeReligion(state, playerCountryIso3, newReligion);
     if (result.ok) set({ state: refreshState(state) });
     return result;
+  },
+
+  proposeForeignFactoryAction: (targetIso3: string, factoryType: FactoryType) => {
+    const { state, playerCountryIso3 } = get();
+    if (!state || !playerCountryIso3) return { ok: false, reason: "Oyun başlamadı" };
+    const result = proposeForeignFactory(state, playerCountryIso3, targetIso3, factoryType);
+    if (result.ok) {
+      set({ state: refreshState(state) });
+      return { ok: true, proposalId: result.proposalId };
+    }
+    return { ok: false, reason: result.reason };
+  },
+
+  acceptForeignFactoryProposalAction: (proposalId: string) => {
+    const { state } = get();
+    if (!state) return { ok: false, reason: "Oyun başlamadı" };
+    const result = acceptForeignFactoryProposal(state, proposalId);
+    if (result.ok) set({ state: refreshState(state) });
+    return result;
+  },
+
+  rejectForeignFactoryProposalAction: (proposalId: string) => {
+    const { state } = get();
+    if (!state) return;
+    rejectForeignFactoryProposal(state, proposalId);
+    set({ state: refreshState(state) });
+  },
+
+  acceptMilitaryTradeOfferAction: (offerId: string) => {
+    const { state } = get();
+    if (!state) return { ok: false, reason: "Oyun başlamadı" };
+    const result = acceptTradeOffer(state, offerId);
+    if (result.ok) set({ state: refreshState(state) });
+    return result;
+  },
+
+  rejectMilitaryTradeOfferAction: (offerId: string) => {
+    const { state } = get();
+    if (!state) return;
+    rejectTradeOffer(state, offerId);
+    set({ state: refreshState(state) });
   },
 
   clearSelection: () => set({ selectedSourceProvinceId: null, selectedArmyIds: [] }),

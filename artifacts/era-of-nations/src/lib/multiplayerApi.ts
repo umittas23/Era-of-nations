@@ -316,13 +316,17 @@ export type GameChannelMessage =
   | { type: "postMilitaryListing"; itemType: string; quantity: number; pricePerUnit: number; playerId: string }
   | { type: "cancelMilitaryListing"; listingId: string; playerId: string }
   | { type: "buyMilitaryListing"; listingId: string; quantity: number; playerId: string }
-  | { type: "bilateralMilitaryTrade"; targetIso3: string; itemType: string; quantity: number; pricePerUnit: number; direction: "buy" | "sell"; playerId: string }
   | { type: "proposeMilitaryTradeOffer"; targetIso3: string; itemType: string; quantity: number; pricePerUnit: number; direction: "buy" | "sell"; playerId: string }
   | { type: "proposeTradeOffer"; targetIso3: string; sellOil: number; goldReceived: number; buyOil: number; goldPaid: number; playerId: string }
   | { type: "acceptTradeOffer"; offerId: string; playerId: string }
   | { type: "rejectTradeOffer"; offerId: string; playerId: string }
   | { type: "counterTradeOffer"; originalOfferId: string; sellOil: number; goldReceived: number; buyOil: number; goldPaid: number; playerId: string }
   | { type: "counterMilitaryTradeOffer"; originalOfferId: string; itemType: string; quantity: number; pricePerUnit: number; playerId: string }
+  | { type: "proposeForeignFactory"; hostIso3: string; factoryType: FactoryType; playerId: string }
+  | { type: "acceptForeignFactory"; proposalId: string; playerId: string }
+  | { type: "rejectForeignFactory"; proposalId: string; playerId: string }
+  | { type: "acceptMilitaryTradeOffer"; offerId: string; playerId: string }
+  | { type: "rejectMilitaryTradeOffer"; offerId: string; playerId: string }
   | { type: "makePeace"; iso3: string; targetIso3: string; demandedProvinceIds: string[]; playerId: string }
   | { type: "buildPort"; provinceId: string; playerId: string }
   | { type: "proposeAlliance"; targetIso3: string; playerId: string }

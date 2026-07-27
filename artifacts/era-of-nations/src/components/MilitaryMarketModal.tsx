@@ -29,6 +29,7 @@ const ITEM_META: Record<MilitaryMarketItemType, ItemMeta> = {
   attack_helicopter:  { label: "Savaş Helikopteri",          emoji: "🚁",  category: "units",    defaultPrice: 10,    icon: <Wind   className="w-3 h-3" />, color: "text-teal-400" },
   aircraft:           { label: "Savaş Uçağı",               emoji: "✈️",  category: "units",    defaultPrice: 14,    icon: <Wind   className="w-3 h-3" />, color: "text-sky-400" },
   warships:           { label: "Savaş Gemisi",               emoji: "🚢",  category: "units",    defaultPrice: 14,    icon: <Ship   className="w-3 h-3" />, color: "text-blue-400" },
+  aircraft_carrier:   { label: "Uçak Gemisi",                emoji: "🛳️", category: "units",    defaultPrice: 45,    icon: <Ship   className="w-3 h-3" />, color: "text-violet-400" },
   missile_short_range:{ label: "Kısa Menzilli Füze",         emoji: "🚀",  category: "missiles", defaultPrice: MISSILE_DEFS.short_range.goldCost,  icon: <Rocket className="w-3 h-3" />, color: "text-yellow-400" },
   missile_cruise:     { label: "Seyir Füzesi",               emoji: "🚀",  category: "missiles", defaultPrice: MISSILE_DEFS.cruise.goldCost,        icon: <Rocket className="w-3 h-3" />, color: "text-orange-400" },
   missile_icbm:       { label: "Kıtalararası Balistik Füze", emoji: "🚀",  category: "missiles", defaultPrice: MISSILE_DEFS.icbm.goldCost,          icon: <Rocket className="w-3 h-3" />, color: "text-red-400" },

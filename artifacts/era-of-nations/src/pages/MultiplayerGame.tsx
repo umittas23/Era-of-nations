@@ -63,6 +63,9 @@ import {
   createAllianceOffer as engineCreateAllianceOffer,
   changeGovernmentType as engineChangeGovernmentType,
   changeReligion as engineChangeReligion,
+  proposeForeignFactory as engineProposeForeignFactory,
+  acceptForeignFactoryProposal as engineAcceptForeignFactory,
+  rejectForeignFactoryProposal as engineRejectForeignFactory,
   type GovernmentTypeId,
   type ReligionInfo,
   OIL_PROVINCES,
@@ -94,6 +97,7 @@ import { TradeModal } from "@/components/TradeModal";
 import { MilitaryMarketModal } from "@/components/MilitaryMarketModal";
 import { MilitaryInventoryModal } from "@/components/MilitaryInventoryModal";
 import { NavalPanel } from "@/components/NavalPanel";
+import { ForeignFactoryModal } from "@/components/ForeignFactoryModal";
 import { ProvinceInfoPopup, type ProvinceInfo } from "@/components/ProvinceInfoPopup";
 import { ArmyActionPopup } from "@/components/ArmyActionPopup";
 import {
@@ -145,7 +149,7 @@ const GAME_START_DOW = 4; // 1 Ocak 2026 is a Thursday
 const ACTION_DELTA: Record<DiplomacyAction, number> = {
   attack: -100, alliance: +20, break_alliance: -15, call_ally: 0,
   non_aggression: +10, improve: +15, insult: -20, border_pass: +5, ultimatum: -10,
-  peace_offer: 0, trade: 0,
+  peace_offer: 0, trade: 0, foreign_factory: 0,
 };
 
 function isLeapYear(y: number) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
@@ -378,6 +382,8 @@ export default function MultiplayerGame() {
   const [showNavalPanel, setShowNavalPanel] = useState(false);
   /** Military inventory modal open state. */
   const [showMilitaryInventory, setShowMilitaryInventory] = useState(false);
+  /** Foreign factory modal: target country ISO3 */
+  const [foreignFactoryTarget, setForeignFactoryTarget] = useState<string | null>(null);
   /** Building placement mode */
   const [buildingMode, setBuildingMode] = useState<{
     type: string; category: BuildRequestCategory; label: string;
@@ -1707,6 +1713,52 @@ export default function MultiplayerGame() {
         engineChangeReligion(current, msg.iso3, msg.religion as ReligionInfo);
         commitState();
         buildAndSendDeltaRef.current?.();
+      } else if (msg.type === "proposeForeignFactory") {
+        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
+        if (!requester?.country_iso3) return;
+        engineProposeForeignFactory(current, requester.country_iso3, msg.hostIso3, msg.factoryType as FactoryType);
+        commitState();
+        gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
+      } else if (msg.type === "acceptForeignFactory") {
+        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
+        if (!requester?.country_iso3) return;
+        // Verify requester is the host of the proposal
+        const proposal = current.foreignFactoryProposals?.find((p) => p.id === msg.proposalId);
+        if (!proposal || proposal.hostIso3 !== requester.country_iso3) return;
+        engineAcceptForeignFactory(current, msg.proposalId);
+        commitState();
+        gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
+      } else if (msg.type === "rejectForeignFactory") {
+        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
+        if (!requester?.country_iso3) return;
+        const proposal = current.foreignFactoryProposals?.find((p) => p.id === msg.proposalId);
+        if (!proposal || proposal.hostIso3 !== requester.country_iso3) return;
+        engineRejectForeignFactory(current, msg.proposalId);
+        commitState();
+        gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
+      } else if (msg.type === "acceptMilitaryTradeOffer") {
+        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
+        if (!requester?.country_iso3) return;
+        // Verify the offer is addressed to this player
+        const offer = current.tradeOffers?.find(
+          (o) => o.id === msg.offerId && o.status === "pending" && o.kind === "military" &&
+            o.militaryBuyerIso3 === requester.country_iso3,
+        );
+        if (!offer) return;
+        engineAcceptTradeOffer(current, msg.offerId);
+        commitState();
+        buildAndSendDeltaRef.current?.();
+      } else if (msg.type === "rejectMilitaryTradeOffer") {
+        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
+        if (!requester?.country_iso3) return;
+        const offer = current.tradeOffers?.find(
+          (o) => o.id === msg.offerId && o.status === "pending" && o.kind === "military" &&
+            o.militaryBuyerIso3 === requester.country_iso3,
+        );
+        if (!offer) return;
+        engineRejectTradeOffer(current, msg.offerId);
+        commitState();
+        buildAndSendDeltaRef.current?.();
       }
     });
     gameChannelRef.current = conn;
@@ -2822,6 +2874,10 @@ export default function MultiplayerGame() {
       });
       return;
     }
+    if (action === "foreign_factory") {
+      setForeignFactoryTarget(targetIso3);
+      return;
+    }
     const delta = ACTION_DELTA[action];
     gameChannelRef.current?.send({ type: "diplomacyAction", iso3: myCountryIso3, targetIso3, delta, playerId });
     const toastEntry = t.diplomacyToast[action as keyof typeof t.diplomacyToast];
@@ -2943,6 +2999,25 @@ export default function MultiplayerGame() {
           gameChannelRef.current?.send({ type: "rejectBorderPass", iso3: myCountryIso3, requesterIso3: fromIso3, playerId });
           gameChannelRef.current?.send({ type: "markNotificationsRead", ids: [notifId], playerId });
         }}
+        onAcceptForeignFactory={(notifId, proposalId) => {
+          gameChannelRef.current?.send({ type: "acceptForeignFactory", proposalId, playerId });
+          gameChannelRef.current?.send({ type: "markNotificationsRead", ids: [notifId], playerId });
+          toast({ title: `🏭 Fabrika İzni Verildi`, description: `İnşaat başladı.` });
+        }}
+        onRejectForeignFactory={(notifId, proposalId) => {
+          gameChannelRef.current?.send({ type: "rejectForeignFactory", proposalId, playerId });
+          gameChannelRef.current?.send({ type: "markNotificationsRead", ids: [notifId], playerId });
+        }}
+        onAcceptMilitaryOffer={(notifId, offerId) => {
+          gameChannelRef.current?.send({ type: "acceptMilitaryTradeOffer", offerId, playerId });
+          gameChannelRef.current?.send({ type: "markNotificationsRead", ids: [notifId], playerId });
+          toast({ title: `🛒 Askeri Ekipman Satın Alındı`, description: `Teklif kabul edildi, ekipmanlar stoğunuza eklendi.` });
+        }}
+        onRejectMilitaryOffer={(notifId, offerId) => {
+          gameChannelRef.current?.send({ type: "rejectMilitaryTradeOffer", offerId, playerId });
+          gameChannelRef.current?.send({ type: "markNotificationsRead", ids: [notifId], playerId });
+        }}
+        onOpenMilitaryMarket={() => setShowMilitaryMarket(true)}
         onMarkNotificationsRead={(ids) => {
           gameChannelRef.current?.send({ type: "markNotificationsRead", ids, playerId });
         }}
@@ -3105,6 +3180,26 @@ export default function MultiplayerGame() {
             countryIso3={myCountryIso3}
             onRecruit={(seaZoneId, unitType, count) => militaryActions.recruit(seaZoneId, unitType, count)}
             onClose={() => setShowNavalPanel(false)}
+          />
+        )}
+
+        {/* Foreign Factory Modal */}
+        {foreignFactoryTarget && myCountryIso3 && state && (
+          <ForeignFactoryModal
+            playerIso3={myCountryIso3}
+            targetIso3={foreignFactoryTarget}
+            targetFlagId={state.countryOverrides?.[foreignFactoryTarget]?.flagId ?? null}
+            state={state}
+            onPropose={(factoryType) => {
+              gameChannelRef.current?.send({
+                type: "proposeForeignFactory",
+                hostIso3: foreignFactoryTarget,
+                factoryType,
+                playerId,
+              });
+              return { ok: true };
+            }}
+            onClose={() => setForeignFactoryTarget(null)}
           />
         )}
 

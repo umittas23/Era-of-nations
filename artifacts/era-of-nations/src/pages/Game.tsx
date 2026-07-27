@@ -15,6 +15,7 @@ import {
   type ForeignCountryPanelState,
   type DiplomacyAction,
 } from "@/components/ForeignCountryPanel";
+import { ForeignFactoryModal } from "@/components/ForeignFactoryModal";
 import { ProvinceBuildPanel, type ProvinceBuildActions } from "@/components/ProvinceBuildPanel";
 import { TradeModal } from "@/components/TradeModal";
 import { MilitaryMarketModal } from "@/components/MilitaryMarketModal";
@@ -78,7 +79,7 @@ function formatGameDate(dayOffset: number, months: string[], daysOfWeek: string[
 const ACTION_DELTA: Record<DiplomacyAction, number> = {
   attack: -100, alliance: +20, break_alliance: -15, call_ally: 0,
   non_aggression: +10, improve: +15, insult: -20, border_pass: +5, ultimatum: -10,
-  peace_offer: 0, trade: 0,
+  peace_offer: 0, trade: 0, foreign_factory: 0,
 };
 
 const DRIFT_RATE = 1;
@@ -147,8 +148,13 @@ export default function Game() {
   const rejectAllianceOfferAction      = useSinglePlayerStore((s) => s.rejectAllianceOfferAction);
   const acceptAllyCallAction           = useSinglePlayerStore((s) => s.acceptAllyCallAction);
   const rejectAllyCallAction           = useSinglePlayerStore((s) => s.rejectAllyCallAction);
-  const changeGovernmentTypeAction     = useSinglePlayerStore((s) => s.changeGovernmentTypeAction);
-  const changeReligionAction           = useSinglePlayerStore((s) => s.changeReligionAction);
+  const changeGovernmentTypeAction        = useSinglePlayerStore((s) => s.changeGovernmentTypeAction);
+  const changeReligionAction              = useSinglePlayerStore((s) => s.changeReligionAction);
+  const proposeForeignFactoryAction       = useSinglePlayerStore((s) => s.proposeForeignFactoryAction);
+  const acceptForeignFactoryProposalAction = useSinglePlayerStore((s) => s.acceptForeignFactoryProposalAction);
+  const rejectForeignFactoryProposalAction = useSinglePlayerStore((s) => s.rejectForeignFactoryProposalAction);
+  const acceptMilitaryTradeOfferAction    = useSinglePlayerStore((s) => s.acceptMilitaryTradeOfferAction);
+  const rejectMilitaryTradeOfferAction    = useSinglePlayerStore((s) => s.rejectMilitaryTradeOfferAction);
 
   /* Military actions passed to CountryGamePanel → MilitaryTab. Kept in one
      object (not read directly from the store inside MilitaryTab) so the same
@@ -440,6 +446,8 @@ export default function Game() {
   const [provinceBuildTarget, setProvinceBuildTarget] = useState<string | null>(null);
   /** When set, shows the trade modal for this country ISO3. */
   const [tradeTarget, setTradeTarget] = useState<string | null>(null);
+  /** When set, shows the foreign factory modal for this country ISO3. */
+  const [foreignFactoryTarget, setForeignFactoryTarget] = useState<string | null>(null);
   /** When set, the next TradeModal submit counter-offers this offer. */
   const [counterOfferTarget, setCounterOfferTarget] = useState<import("@workspace/game-engine").TradeOffer | null>(null);
   /** Whether to show the military trade market modal. */
@@ -824,6 +832,11 @@ export default function Game() {
       return;
     }
 
+    if (action === "foreign_factory") {
+      setForeignFactoryTarget(iso3);
+      return;
+    }
+
     if (action === "border_pass") {
       const granted = requestBorderPassFrom(iso3);
       if (!granted) {
@@ -946,6 +959,29 @@ export default function Game() {
           rejectAllyCallAction(allyIso3);
           markNotificationsReadAction([notifId]);
         }}
+        onAcceptForeignFactory={(notifId, proposalId) => {
+          acceptForeignFactoryProposalAction(proposalId);
+          markNotificationsReadAction([notifId]);
+          toast({ title: `🏭 Fabrika İzni Verildi`, description: `İnşaat başladı.` });
+        }}
+        onRejectForeignFactory={(notifId, proposalId) => {
+          rejectForeignFactoryProposalAction(proposalId);
+          markNotificationsReadAction([notifId]);
+        }}
+        onAcceptMilitaryOffer={(notifId, offerId) => {
+          const result = acceptMilitaryTradeOfferAction(offerId);
+          markNotificationsReadAction([notifId]);
+          if (result.ok) {
+            toast({ title: `🛒 Askeri Ekipman Satın Alındı`, description: `Teklif kabul edildi, ekipmanlar stoğunuza eklendi.` });
+          } else {
+            toast({ title: `✗ Satın Alınamadı`, description: result.reason ?? "Bilinmeyen hata", variant: "destructive" });
+          }
+        }}
+        onRejectMilitaryOffer={(notifId, offerId) => {
+          rejectMilitaryTradeOfferAction(offerId);
+          markNotificationsReadAction([notifId]);
+        }}
+        onOpenMilitaryMarket={() => setShowMilitaryMarket(true)}
         onMarkNotificationsRead={(ids) => markNotificationsReadAction(ids)}
       />
 

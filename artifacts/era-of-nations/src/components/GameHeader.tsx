@@ -81,6 +81,16 @@ interface GameHeaderProps {
   onAcceptBorderPass?: (notifId: string, fromIso3: string) => void;
   /** Called when player rejects a border pass request from another player */
   onRejectBorderPass?: (notifId: string, fromIso3: string) => void;
+  /** Called when player accepts an incoming foreign factory proposal */
+  onAcceptForeignFactory?: (notifId: string, proposalId: string) => void;
+  /** Called when player rejects an incoming foreign factory proposal */
+  onRejectForeignFactory?: (notifId: string, proposalId: string) => void;
+  /** Called when player accepts an AI military trade offer from a notification */
+  onAcceptMilitaryOffer?: (notifId: string, offerId: string) => void;
+  /** Called when player rejects an AI military trade offer from a notification */
+  onRejectMilitaryOffer?: (notifId: string, offerId: string) => void;
+  /** Called to open the military market modal from a notification */
+  onOpenMilitaryMarket?: () => void;
   /** Called to mark notifications as read */
   onMarkNotificationsRead?: (ids: string[]) => void;
   /** Economy breakdown shown in the treasury popover */
@@ -101,7 +111,7 @@ export function GameHeader({
   canSave, onSave, onLoadSlot, onDeleteSlot, loadSaveList,
   playerColor, onPlayerColorChange, chat, playersConfig, canControlSpeed = true,
   countryOverride, onRenameCountry, onChangeFlag, ecoDetails, onOpenMarket, pendingTradeOffers = 0, onOpenMilitary, onOpenNaval,
-  notifications, allCountryOverrides, onAcceptAlliance, onRejectAlliance, onAcceptAllyCall, onRejectAllyCall, onAcceptBorderPass, onRejectBorderPass, onMarkNotificationsRead,
+  notifications, allCountryOverrides, onAcceptAlliance, onRejectAlliance, onAcceptAllyCall, onRejectAllyCall, onAcceptBorderPass, onRejectBorderPass, onAcceptForeignFactory, onRejectForeignFactory, onAcceptMilitaryOffer, onRejectMilitaryOffer, onOpenMilitaryMarket, onMarkNotificationsRead,
 }: GameHeaderProps) {
   const { t } = useLanguage();
   const [ecoOpen, setEcoOpen] = useState(false);
@@ -274,6 +284,11 @@ export function GameHeader({
             onRejectAllyCall={onRejectAllyCall}
             onAcceptBorderPass={onAcceptBorderPass}
             onRejectBorderPass={onRejectBorderPass}
+            onAcceptForeignFactory={onAcceptForeignFactory}
+            onRejectForeignFactory={onRejectForeignFactory}
+            onAcceptMilitaryOffer={onAcceptMilitaryOffer}
+            onRejectMilitaryOffer={onRejectMilitaryOffer}
+            onOpenMilitaryMarket={onOpenMilitaryMarket}
             onMarkRead={onMarkNotificationsRead}
           />
         )}

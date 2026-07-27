@@ -7,9 +7,9 @@ export { GOVERNMENT_DEFS, ALL_GOVERNMENT_TYPES, getGovernmentBonuses, GOVERNMENT
 import CAPITAL_PROVINCES from "../data/capital-provinces.json";
 import OIL_PROVINCES_DATA from "../data/oil-provinces.json";
 import type { ArmyState, CommanderState, FactoryType, FactoryQueueItem } from "./military";
-import { tickMilitary, advanceArmyMovement, garrisonArmyAt, armyHeadcount, resolveArmyAttack, armyUpkeepPerTick, moveArmy, armiesOf, recruitUnits, findLandPath } from "./military";
+import { tickMilitary, advanceArmyMovement, garrisonArmyAt, armyHeadcount, resolveArmyAttack, armyUpkeepPerTick, moveArmy, armiesOf, recruitUnits, findLandPath, FACTORY_DEFS, factoryCostForLevel, enqueueFactory } from "./military";
 import type { EconomyBuildingType, ResearchBuildingType, BuildingQueueItem } from "./buildings";
-import { tickBuildings, tickResearchPoints, ECONOMY_BUILDING_DEFS, RESEARCH_BUILDING_DEFS } from "./buildings";
+import { tickBuildings, tickResearchPoints, ECONOMY_BUILDING_DEFS, RESEARCH_BUILDING_DEFS, enqueueEconomyBuilding, enqueueResearchBuilding, economyBuildingCostForLevel, researchBuildingCostForLevel } from "./buildings";
 import { tickArsenals, tickWastelands, MISSILE_DEFS, countryMissileStock, type MissileTypeId } from "./missiles";
 
 export interface ProvinceState {
@@ -202,13 +202,53 @@ export interface GameState {
   /** Game event notifications for the human player. Newest-first. Capped at 50. */
   gameNotifications?: Array<{
     id: string;
-    type: 'war_declared' | 'alliance_offer' | 'alliance_accepted' | 'alliance_rejected' | 'alliance_broken' | 'ally_called' | 'ally_joined' | 'border_pass_granted' | 'border_pass_request' | 'border_pass_denied';
+    type: 'war_declared' | 'alliance_offer' | 'alliance_accepted' | 'alliance_rejected' | 'alliance_broken' | 'ally_called' | 'ally_joined' | 'border_pass_granted' | 'border_pass_request' | 'border_pass_denied' | 'foreign_factory_proposal' | 'foreign_factory_accepted' | 'foreign_factory_rejected' | 'foreign_factory_built' | 'military_trade_offer';
     fromIso3: string;
     toIso3?: string;
     /** In multiplayer, only this country's client should display the notification. */
     recipientIso3?: string;
     tick: number;
     read: boolean;
+    /** For foreign_factory_* notifications: which factory type was proposed/built. */
+    factoryType?: string;
+    /** For foreign_factory_proposal: id of the proposal (to accept/reject). */
+    proposalId?: string;
+    /** For military_trade_offer: item type being sold. */
+    militaryItemType?: string;
+    /** For military_trade_offer: quantity offered. */
+    militaryQuantity?: number;
+    /** For military_trade_offer: price per unit. */
+    militaryPricePerUnit?: number;
+    /** For military_trade_offer: the trade offer ID so player can accept/reject. */
+    militaryTradeOfferId?: string;
+  }>;
+  /**
+   * Pending foreign factory construction proposals.
+   * investorIso3 proposes to build a factory on hostIso3's territory.
+   * The host must accept; construction then starts.
+   */
+  foreignFactoryProposals?: Array<{
+    id: string;
+    investorIso3: string;
+    hostIso3: string;
+    factoryType: import("./military").FactoryType;
+    offeredAtTick: number;
+  }>;
+  /**
+   * Built foreign military factories.
+   * foreignFactories[investorIso3][hostIso3][factoryType] = level.
+   * Production goes to the investor's weaponStockpile.
+   */
+  foreignFactories?: Record<string, Record<string, Partial<Record<import("./military").FactoryType, number>>>>;
+  /**
+   * In-progress foreign factory construction queue.
+   */
+  foreignFactoryQueue?: Array<{
+    id: string;
+    investorIso3: string;
+    hostIso3: string;
+    factoryType: import("./military").FactoryType;
+    ticksRemaining: number;
   }>;
 }
 
@@ -221,6 +261,7 @@ export type MilitaryMarketItemType =
   | "attack_helicopter"
   | "aircraft"
   | "warships"
+  | "aircraft_carrier"
   | "missile_short_range"
   | "missile_cruise"
   | "missile_icbm"
@@ -243,6 +284,7 @@ const MARKET_UNIT_MAP: Partial<Record<MilitaryMarketItemType, string>> = {
   attack_helicopter:"attack_helicopter",
   aircraft:         "fighter_jet",
   warships:         "destroyer",
+  aircraft_carrier: "aircraft_carrier",
 };
 
 const MARKET_MISSILE_MAP: Partial<Record<MilitaryMarketItemType, MissileTypeId>> = {
@@ -407,35 +449,176 @@ const WEAPON_PRODUCTION_RATES: Partial<Record<import("./military").FactoryType, 
  * Fractional amounts accumulate in weaponStockpileAccum; whole units move to weaponStockpile.
  */
 function tickWeaponProduction(state: GameState): void {
-  if (!state.militaryFactories) return;
   if (!state.weaponStockpile)      state.weaponStockpile      = {};
   if (!state.weaponStockpileAccum) state.weaponStockpileAccum = {};
 
-  for (const [iso3, factories] of Object.entries(state.militaryFactories)) {
-    if (!state.weaponStockpile[iso3])      state.weaponStockpile[iso3]      = {};
-    if (!state.weaponStockpileAccum[iso3]) state.weaponStockpileAccum[iso3] = {};
+  // ── Domestic factories ──────────────────────────────────────────────────────
+  if (state.militaryFactories) {
+    for (const [iso3, factories] of Object.entries(state.militaryFactories)) {
+      if (!state.weaponStockpile[iso3])      state.weaponStockpile[iso3]      = {};
+      if (!state.weaponStockpileAccum[iso3]) state.weaponStockpileAccum[iso3] = {};
 
-    const stockpile = state.weaponStockpile[iso3]!;
-    const accum     = state.weaponStockpileAccum[iso3]!;
+      const stockpile = state.weaponStockpile[iso3]!;
+      const accum     = state.weaponStockpileAccum[iso3]!;
 
-    for (const [fType, level] of Object.entries(factories) as [string, number][]) {
-      if (!level || level <= 0) continue;
-      const rates = WEAPON_PRODUCTION_RATES[fType as import("./military").FactoryType];
-      if (!rates) continue;
-      for (const [unitId, ratePerLevel] of Object.entries(rates)) {
-        if (ratePerLevel == null) continue;
-        accum[unitId] = (accum[unitId] ?? 0) + ratePerLevel * level;
-        const whole = Math.floor(accum[unitId]!);
-        if (whole > 0) {
-          stockpile[unitId] = (stockpile[unitId] ?? 0) + whole;
-          accum[unitId]! -= whole;
+      for (const [fType, level] of Object.entries(factories) as [string, number][]) {
+        if (!level || level <= 0) continue;
+        const rates = WEAPON_PRODUCTION_RATES[fType as import("./military").FactoryType];
+        if (!rates) continue;
+        for (const [unitId, ratePerLevel] of Object.entries(rates)) {
+          if (ratePerLevel == null) continue;
+          accum[unitId] = (accum[unitId] ?? 0) + ratePerLevel * level;
+          const whole = Math.floor(accum[unitId]!);
+          if (whole > 0) {
+            stockpile[unitId] = (stockpile[unitId] ?? 0) + whole;
+            accum[unitId]! -= whole;
+          }
+        }
+      }
+    }
+  }
+
+  // ── Foreign factories: production goes to the INVESTOR's stockpile ──────────
+  if (state.foreignFactories) {
+    for (const [investorIso3, hostMap] of Object.entries(state.foreignFactories)) {
+      if (!state.weaponStockpile[investorIso3])      state.weaponStockpile[investorIso3]      = {};
+      if (!state.weaponStockpileAccum[investorIso3]) state.weaponStockpileAccum[investorIso3] = {};
+      const stockpile = state.weaponStockpile[investorIso3]!;
+      const accum     = state.weaponStockpileAccum[investorIso3]!;
+
+      for (const [, factoryMap] of Object.entries(hostMap)) {
+        for (const [fType, level] of Object.entries(factoryMap) as [string, number][]) {
+          if (!level || level <= 0) continue;
+          const rates = WEAPON_PRODUCTION_RATES[fType as import("./military").FactoryType];
+          if (!rates) continue;
+          for (const [unitId, ratePerLevel] of Object.entries(rates)) {
+            if (ratePerLevel == null) continue;
+            accum[unitId] = (accum[unitId] ?? 0) + ratePerLevel * level * state.speed;
+            const whole = Math.floor(accum[unitId]!);
+            if (whole > 0) {
+              stockpile[unitId] = (stockpile[unitId] ?? 0) + whole;
+              accum[unitId]! -= whole;
+            }
+          }
         }
       }
     }
   }
 }
 
-/** Expire old listings (>300 ticks) and AI auto-buy during wars. */
+/** Advance foreign factory construction queue. */
+function tickForeignFactoryQueue(state: GameState): void {
+  if (!state.foreignFactoryQueue || state.foreignFactoryQueue.length === 0) return;
+  const toRemove = new Set<string>();
+
+  for (const item of state.foreignFactoryQueue) {
+    item.ticksRemaining -= state.speed;
+    if (item.ticksRemaining > 0) continue;
+    toRemove.add(item.id);
+
+    // Mark factory as built
+    if (!state.foreignFactories) state.foreignFactories = {};
+    if (!state.foreignFactories[item.investorIso3]) state.foreignFactories[item.investorIso3] = {};
+    if (!state.foreignFactories[item.investorIso3]![item.hostIso3]) state.foreignFactories[item.investorIso3]![item.hostIso3] = {};
+    const current = state.foreignFactories[item.investorIso3]![item.hostIso3]![item.factoryType] ?? 0;
+    state.foreignFactories[item.investorIso3]![item.hostIso3]![item.factoryType] = current + 1;
+
+    // Notify investor
+    if (!state.gameNotifications) state.gameNotifications = [];
+    state.gameNotifications.unshift({
+      id: `notif_ff_built_${state.tick}_${item.investorIso3}_${item.hostIso3}`,
+      type: 'foreign_factory_built',
+      fromIso3: item.hostIso3,
+      toIso3: item.investorIso3,
+      recipientIso3: item.investorIso3,
+      tick: state.tick,
+      read: false,
+      factoryType: item.factoryType,
+    });
+    state.gameNotifications = state.gameNotifications.slice(0, 50);
+  }
+
+  if (toRemove.size > 0) {
+    state.foreignFactoryQueue = state.foreignFactoryQueue.filter((q) => !toRemove.has(q.id));
+  }
+
+  // AI auto-accept foreign factory proposals
+  if (!state.foreignFactoryProposals) state.foreignFactoryProposals = [];
+  const stillPending: typeof state.foreignFactoryProposals = [];
+  for (const proposal of state.foreignFactoryProposals) {
+    // Expire after 400 ticks
+    if (state.tick - proposal.offeredAtTick > 400) {
+      // Refund investor
+      if (!state.treasury) state.treasury = {};
+      const refundCost = factoryCostForLevel(proposal.factoryType, 0);
+      state.treasury[proposal.investorIso3] = (state.treasury[proposal.investorIso3] ?? 0) + refundCost;
+      continue;
+    }
+    // AI host: auto-accept based on relations
+    if (state.countries[proposal.hostIso3]?.type !== 'player') {
+      const rel = state.countryRelations?.[proposal.hostIso3]?.[proposal.investorIso3] ?? 0;
+      const accepted = rel >= 30;
+      if (accepted) {
+        // Start construction
+        if (!state.foreignFactoryQueue) state.foreignFactoryQueue = [];
+        state.foreignFactoryQueue.push({
+          id: `ffq_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+          investorIso3: proposal.investorIso3,
+          hostIso3: proposal.hostIso3,
+          factoryType: proposal.factoryType,
+          ticksRemaining: FACTORY_DEFS[proposal.factoryType].buildTicks,
+        });
+        // Notify investor
+        if (!state.gameNotifications) state.gameNotifications = [];
+        state.gameNotifications.unshift({
+          id: `notif_ff_acc_${state.tick}_${proposal.investorIso3}`,
+          type: 'foreign_factory_accepted',
+          fromIso3: proposal.hostIso3,
+          toIso3: proposal.investorIso3,
+          recipientIso3: proposal.investorIso3,
+          tick: state.tick,
+          read: false,
+          factoryType: proposal.factoryType,
+        });
+        state.gameNotifications = state.gameNotifications.slice(0, 50);
+        // Boost relation slightly
+        if (!state.countryRelations) state.countryRelations = {};
+        if (!state.countryRelations[proposal.hostIso3]) state.countryRelations[proposal.hostIso3] = {};
+        if (!state.countryRelations[proposal.investorIso3]) state.countryRelations[proposal.investorIso3] = {};
+        const curRel = state.countryRelations[proposal.hostIso3]![proposal.investorIso3] ?? 0;
+        state.countryRelations[proposal.hostIso3]![proposal.investorIso3] = Math.min(100, curRel + 5);
+        state.countryRelations[proposal.investorIso3]![proposal.hostIso3] = Math.min(100, curRel + 5);
+      } else {
+        // Reject and refund
+        if (!state.treasury) state.treasury = {};
+        const refundCost = factoryCostForLevel(proposal.factoryType, 0);
+        state.treasury[proposal.investorIso3] = (state.treasury[proposal.investorIso3] ?? 0) + refundCost;
+        if (!state.gameNotifications) state.gameNotifications = [];
+        state.gameNotifications.unshift({
+          id: `notif_ff_rej_${state.tick}_${proposal.investorIso3}`,
+          type: 'foreign_factory_rejected',
+          fromIso3: proposal.hostIso3,
+          toIso3: proposal.investorIso3,
+          recipientIso3: proposal.investorIso3,
+          tick: state.tick,
+          read: false,
+          factoryType: proposal.factoryType,
+        });
+        state.gameNotifications = state.gameNotifications.slice(0, 50);
+      }
+      continue;
+    }
+    // Human host: keep pending
+    stillPending.push(proposal);
+  }
+  state.foreignFactoryProposals = stillPending;
+}
+
+/**
+ * Expire old listings (>300 ticks) and return unsold items to sellers.
+ * AI ülkeler artık marketten doğrudan silah satın almaz — fabrika kurarak üretirler.
+ * Piyasada sadece oyuncuların listelediği satışlar kalır ve onlar da marketten alıp satar.
+ */
 function tickMilitaryMarket(state: GameState): void {
   if (!state.militaryMarket?.length) return;
   const now = state.tick;
@@ -445,27 +628,6 @@ function tickMilitaryMarket(state: GameState): void {
     return true;
   });
   for (const l of expired) grantMarketItems(state, l.sellerIso3, l.itemType, l.quantity);
-
-  // AI auto-buy: every 50 ticks, AI countries at war try to buy from market
-  if (now % 50 !== 0) return;
-  for (const [iso3, ctrl] of Object.entries(state.countries)) {
-    if (ctrl?.type === "player") continue;
-    const myWars = state.warsByCountry?.[iso3] ?? [];
-    if (myWars.length === 0) continue;
-    const gold = state.treasury?.[iso3] ?? 0;
-    if (gold < 200) continue;
-    // Find cheapest affordable non-missile listing (prefer infantry/tanks)
-    const candidates = state.militaryMarket.filter(
-      (l) => l.sellerIso3 !== iso3 && l.quantity > 0 &&
-        l.pricePerUnit * Math.min(l.quantity, 50) <= gold * 0.3 &&
-        (l.itemType === "weapon" || l.itemType === "tanks"),
-    );
-    if (candidates.length === 0) continue;
-    const best = candidates.sort((a, b) => a.pricePerUnit - b.pricePerUnit)[0]!;
-    const canBuy = Math.min(best.quantity, Math.floor((gold * 0.3) / best.pricePerUnit));
-    if (canBuy <= 0) continue;
-    buyMilitaryListing(state, iso3, best.id, canBuy);
-  }
 }
 
 /** A bilateral oil-for-gold trade offer between two countries. */
@@ -811,13 +973,41 @@ export function createInitialState(
 
   // ── Give every AI country a starting light_weapons factory ───────────────
   // Without it AI countries can never recruit replacement troops after losses.
+  // ── Major powers: start with advanced factories ───────────────────────────
+  const MAJOR_POWER_FACTORIES: Record<string, Partial<Record<FactoryType, number>>> = {
+    USA: { weapon_factory: 2, tank_factory: 2, aircraft_factory: 2, helicopter_factory: 2, shipyard: 2 },
+    CHN: { weapon_factory: 2, tank_factory: 2, aircraft_factory: 2, helicopter_factory: 2, shipyard: 2 },
+    RUS: { weapon_factory: 2, tank_factory: 2, aircraft_factory: 2, helicopter_factory: 1, shipyard: 1 },
+    GBR: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1, helicopter_factory: 1, shipyard: 1 },
+    FRA: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1, helicopter_factory: 1, shipyard: 1 },
+    DEU: { weapon_factory: 2, tank_factory: 2, aircraft_factory: 1, helicopter_factory: 1 },
+    JPN: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1, shipyard: 1 },
+    KOR: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1, shipyard: 1 },
+    IND: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1, shipyard: 1 },
+    ITA: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1, shipyard: 1 },
+    TUR: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1, helicopter_factory: 1 },
+    AUS: { weapon_factory: 1, aircraft_factory: 1, shipyard: 1 },
+    BRA: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1 },
+    ISR: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1 },
+    PAK: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1 },
+    IRN: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1 },
+    SAU: { weapon_factory: 1, shipyard: 1 },
+    NLD: { weapon_factory: 1, shipyard: 1 },
+    ESP: { weapon_factory: 1, aircraft_factory: 1, shipyard: 1 },
+    POL: { weapon_factory: 1, tank_factory: 1 },
+    SWE: { weapon_factory: 1, aircraft_factory: 1 },
+    NOR: { weapon_factory: 1, shipyard: 1 },
+    CAN: { weapon_factory: 1, aircraft_factory: 1 },
+    UKR: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1 },
+  };
+
   const militaryFactories: Record<string, Partial<Record<FactoryType, number>>> = {};
   const countryIso3sForFactories = new Set(PROVINCES.map((p) => p.countryIso3));
   for (const iso3 of countryIso3sForFactories) {
     const playerId = playerAssignments[iso3];
     if (!playerId) {
-      // AI country: grant a level-1 light_weapons factory at start
-      militaryFactories[iso3] = { weapon_factory: 1 };
+      // Major powers get their specific factories; others get a level-1 weapon factory
+      militaryFactories[iso3] = MAJOR_POWER_FACTORIES[iso3] ?? { weapon_factory: 1 };
     }
   }
 
@@ -1149,7 +1339,7 @@ export function acceptTradeOffer(state: GameState, offerId: string): { ok: boole
     if (!offer.militarySellerIso3 || !offer.militaryBuyerIso3 || !offer.militaryItemType) {
       return { ok: false, reason: "Geçersiz askeri teklif" };
     }
-    const result = bilateralMilitaryTrade(
+    const result = executeMilitaryTrade(
       state,
       offer.militaryBuyerIso3,
       offer.militarySellerIso3,
@@ -1176,7 +1366,7 @@ export function rejectTradeOffer(state: GameState, offerId: string): void {
  * buyerIso3 pays gold; sellerIso3 delivers items immediately.
  * Used by the in-panel trade UI for both SP and MP.
  */
-export function bilateralMilitaryTrade(
+function executeMilitaryTrade(
   state: GameState,
   buyerIso3: string,
   sellerIso3: string,
@@ -1329,7 +1519,7 @@ export function tickTradeOffers(state: GameState): void {
         (state.treasury?.[buyer] ?? 0) >= Math.round(quantity * price) &&
         price >= 0;
       const result = accepted
-        ? bilateralMilitaryTrade(state, buyer!, seller!, itemType!, quantity, price)
+        ? executeMilitaryTrade(state, buyer!, seller!, itemType!, quantity, price)
         : { ok: false as const };
       offer.status = result.ok ? "accepted" : "rejected";
       offer.respondedTick = now;
@@ -1543,16 +1733,17 @@ export function tickTradeOffers(state: GameState): void {
   if (now > 0 && now % 200 === 0) {
     const MILITARY_SELL_ITEMS: MilitaryMarketItemType[] = [
       "weapon", "tanks", "armored_vehicle", "aircraft", "attack_helicopter",
-      "warships", "missile_short_range", "missile_cruise", "missile_icbm", "missile_nuclear",
+      "warships", "aircraft_carrier", "missile_short_range", "missile_cruise", "missile_icbm", "missile_nuclear",
     ];
     const DEFAULT_PRICES: Record<MilitaryMarketItemType, number> = {
       weapon: 2, tanks: 4, armored_vehicle: 3, attack_helicopter: 10,
-      aircraft: 14, warships: 14, missile_short_range: 30, missile_cruise: 50,
+      aircraft: 14, warships: 14, aircraft_carrier: 45, missile_short_range: 30, missile_cruise: 50,
       missile_icbm: 120, missile_nuclear: 200,
     };
     const PLAYER_NEED: Record<MilitaryMarketItemType, number> = {
       weapon: 60, tanks: 25, armored_vehicle: 28, attack_helicopter: 10,
       aircraft: 15, warships: 10, missile_short_range: 4,
+      aircraft_carrier: 2,
       missile_cruise: 3, missile_icbm: 2, missile_nuclear: 1,
     };
 
@@ -1637,107 +1828,31 @@ export function tickTradeOffers(state: GameState): void {
         const id = proposeMilitaryTradeOffer(
           state, c.aiIso3, playerIso3, c.aiIso3, playerIso3, c.itemType, qty, price,
         );
-        if (id) milSellCreated++;
-      }
-    }
-  }
-
-  // ── AI askeri SATIN ALMA teklifleri (her 200 tick'te, 100 tick kaymış) ────
-  // Savaşta olan veya stoğu kritik düşen AI ülkeler oyuncudan ekipman ister.
-  // Kural: Toplam bekleyen AI-alım askeri teklifi 3'ü geçemez.
-  // Savaşta olmayan AI ülke alım teklifi yapmaz — gerçek ihtiyaç şart.
-  if (now > 0 && now % 200 === 100) {
-    const BUY_ITEMS: MilitaryMarketItemType[] = [
-      "weapon", "tanks", "armored_vehicle", "aircraft", "attack_helicopter",
-      "warships", "missile_short_range", "missile_cruise",
-    ];
-    const FAIR_PRICES: Record<MilitaryMarketItemType, number> = {
-      weapon: 2, tanks: 4, armored_vehicle: 3, attack_helicopter: 10,
-      aircraft: 14, warships: 14, missile_short_range: 30, missile_cruise: 50,
-      missile_icbm: 120, missile_nuclear: 200,
-    };
-    // AI ülkenin minimum stok ihtiyacı (bu seviyenin altındaysa alım yapar)
-    const AI_MIN_NEED: Record<MilitaryMarketItemType, number> = {
-      weapon: 45, tanks: 18, armored_vehicle: 22, attack_helicopter: 7,
-      aircraft: 10, warships: 6, missile_short_range: 3,
-      missile_cruise: 2, missile_icbm: 0, missile_nuclear: 0,
-    };
-
-    for (const [playerIso3] of playerEntries) {
-      // Bekleyen AI-alım teklifleri 3'ü geçmesin
-      const existingPendingMilBuy = state.tradeOffers.filter(
-        (o) => o.status === "pending" && o.kind === "military" &&
-               o.toIso3 === playerIso3 && o.militaryBuyerIso3 !== playerIso3,
-      ).length;
-      if (existingPendingMilBuy >= 3) continue;
-      const milBuySlots = 3 - existingPendingMilBuy;
-      let milBuyCreated = 0;
-
-      for (const [aiIso3] of aiEntries) {
-        if (milBuyCreated >= milBuySlots) break;
-
-        const relation  = relationBetween(aiIso3, playerIso3);
-        if (relation < 5 || isAtWar(aiIso3, playerIso3)) continue;
-        const treasury  = state.treasury?.[aiIso3] ?? 0;
-        if (treasury < 120) continue;
-        const aiAtWar   = (state.warsByCountry?.[aiIso3] ?? []).length > 0;
-        // Savaşta değilse, stoğu zaten çok düşük olmadıkça alım yapmaz
-        // Bu sayede barış döneminde sürekli alım teklifi gelmiyor
-        if (!aiAtWar) {
-          // Barıştaki ülke sadece stoğu gerçekten çok kritikse sorar
-          const hasAnyCritical = BUY_ITEMS.some((it) => {
-            const stock = Math.floor(countryMarketStock(state, aiIso3, it));
-            return stock < Math.floor(AI_MIN_NEED[it] * 0.4); // %40'ın altı = kritik
+        if (id) {
+          milSellCreated++;
+          // Tüm askeri teklifler için bildirim oluştur (büyük silahlara öncelik ver)
+          if (!state.gameNotifications) state.gameNotifications = [];
+          state.gameNotifications.unshift({
+            id: `notif_mil_sell_${id}`,
+            type: 'military_trade_offer' as const,
+            fromIso3: c.aiIso3,
+            toIso3: playerIso3,
+            recipientIso3: playerIso3,
+            tick: state.tick,
+            read: false,
+            militaryItemType: c.itemType,
+            militaryQuantity: qty,
+            militaryPricePerUnit: price,
+            militaryTradeOfferId: id,
           });
-          if (!hasAnyCritical) continue;
-        }
-
-        const isAlly = relation >= 60;
-        let boughtThisCycle = 0;
-
-        for (const itemType of BUY_ITEMS) {
-          if (boughtThisCycle >= 1) break; // Bir ülke aynı dönemde en fazla 1 çeşit alım yapar
-
-          const aiStock     = Math.floor(countryMarketStock(state, aiIso3, itemType));
-          const threshold   = AI_MIN_NEED[itemType] * (aiAtWar ? 1.2 : 0.4);
-          if (aiStock >= threshold) continue; // İhtiyacı yok
-
-          const deficit     = Math.max(0, AI_MIN_NEED[itemType] * (aiAtWar ? 1.5 : 1) - aiStock);
-          if (deficit < 2) continue;
-
-          const playerStock   = countryMarketStock(state, playerIso3, itemType);
-          const playerSurplus = Math.max(0, playerStock - AI_MIN_NEED[itemType] * 2);
-          if (playerSurplus < 3) continue; // Oyuncunun da fazlası yok
-
-          const hasPending = state.tradeOffers.some(
-            (o) => o.status === "pending" && o.kind === "military" &&
-                   o.fromIso3 === aiIso3 && o.toIso3 === playerIso3 &&
-                   o.militaryItemType === itemType && o.militaryBuyerIso3 === aiIso3,
-          );
-          if (hasPending) continue;
-
-          // AI prim öder — müttefike daha cömert, savaştaysa daha acil
-          const urgPrem  = aiAtWar ? 1.18 : 1.04;
-          const allyPrem = isAlly  ? 1.08 : 1.0;
-          const price    = Math.max(1, Math.round(FAIR_PRICES[itemType] * urgPrem * allyPrem));
-          const wantQty  = Math.min(
-            Math.ceil(deficit * 0.65),
-            Math.floor(playerSurplus * 0.35),
-            Math.floor(treasury * 0.18 / price),
-          );
-          if (wantQty < 1) continue;
-          if (Math.round(wantQty * price) > treasury * 0.30) continue;
-
-          const id = proposeMilitaryTradeOffer(
-            state, aiIso3, playerIso3,
-            playerIso3, aiIso3, // seller=player, buyer=AI
-            itemType, wantQty, price,
-          );
-          if (id) { boughtThisCycle++; milBuyCreated++; }
+          state.gameNotifications = state.gameNotifications.slice(0, 50);
         }
       }
     }
   }
+
+  // AI ülkeler artık doğrudan silah satın almaz; üretim için fabrika kurar.
+  // Silah edinimi: tickAIMilitaryFactoryConstruction (iç fabrika) + tickAIForeignFactory (yabancı fabrika)
 }
 
 /**
@@ -2102,6 +2217,7 @@ export function tickState(state: GameState, options?: TickStateOptions): GameSta
   // Advance factory construction, army movement/combat, morale, fatigue and logistics.
   tickMilitary(state);
   tickWeaponProduction(state);
+  tickForeignFactoryQueue(state);
   if (!options?.skipMovement) advanceArmyMovement(state, state.speed);
   tickBuildings(state);
   tickResearchPoints(state);
@@ -2144,6 +2260,12 @@ export function tickState(state: GameState, options?: TickStateOptions): GameSta
     // Occasionally have AI countries with high relations propose alliance to player
     tickAllianceProposals(state);
     tickAllyCallsPlayerToWar(state);
+    // AI economy building construction (farms, marketplaces, etc.)
+    tickAIBuildingConstruction(state);
+    // AI domestic military factory construction (weapon/aircraft/shipyard etc.)
+    tickAIMilitaryFactoryConstruction(state);
+    // AI foreign factory proposals to friendly countries
+    tickAIForeignFactory(state);
   }
 
   return state;
@@ -3383,6 +3505,202 @@ export function rejectAllyCall(state: GameState, allyIso3: string): void {
   applyDiplomacyDelta(state, allyIso3, playerIso3, -10);
 }
 
+// ── AI Economy Building Construction ──────────────────────────────────────
+/**
+ * Have AI countries build economy and research buildings periodically.
+ * Each AI country is staggered across 200-tick windows by an iso3 hash.
+ * Builds at most one building per window per country.
+ */
+export function tickAIBuildingConstruction(state: GameState): void {
+  if (!state.treasury) return;
+  const now = state.tick;
+
+  for (const iso3 in state.countries) {
+    if (state.countries[iso3]?.type === 'player') continue;
+
+    // Stagger so not all AI build at the same tick
+    const hash = (iso3.charCodeAt(0) * 3 + (iso3.charCodeAt(1) ?? 1) * 7 + (iso3.charCodeAt(2) ?? 1)) % 200;
+    if ((now + hash) % 200 !== 0) continue;
+
+    const treasury = state.treasury[iso3] ?? 0;
+    if (treasury < 60) continue;
+
+    // Skip if already has something in the queue for this country
+    const hasQueue = (state.buildingQueue ?? []).some((q) => q.countryIso3 === iso3);
+    if (hasQueue) continue;
+
+    const eco = state.economyBuildings?.[iso3] ?? {} as Partial<Record<EconomyBuildingType, number>>;
+    const res = state.researchBuildings?.[iso3] ?? {} as Partial<Record<ResearchBuildingType, number>>;
+    const MAX_LVL = 3;
+
+    // Priority order: farm → marketplace → infrastructure → library → university
+    type EcoBuild = { kind: 'economy'; t: EconomyBuildingType };
+    type ResBuild = { kind: 'research'; t: ResearchBuildingType };
+    type AnyBuild = EcoBuild | ResBuild;
+
+    const picks: AnyBuild[] = [
+      { kind: 'economy', t: 'farm' },
+      { kind: 'economy', t: 'marketplace' },
+      { kind: 'economy', t: 'infrastructure' },
+      { kind: 'research', t: 'library' },
+      { kind: 'research', t: 'university' },
+    ];
+
+    for (const pick of picks) {
+      if (pick.kind === 'economy') {
+        const lvl = eco[pick.t] ?? 0;
+        if (lvl >= MAX_LVL) continue;
+        const cost = economyBuildingCostForLevel(pick.t, lvl);
+        if (treasury < cost) continue;
+        if (!spendTreasury(state, iso3, cost)) continue;
+        enqueueEconomyBuilding(state, iso3, pick.t);
+        break;
+      } else {
+        const lvl = res[pick.t] ?? 0;
+        if (lvl >= MAX_LVL) continue;
+        const cost = researchBuildingCostForLevel(pick.t, lvl);
+        if (treasury < cost) continue;
+        if (!spendTreasury(state, iso3, cost)) continue;
+        enqueueResearchBuilding(state, iso3, pick.t);
+        break;
+      }
+    }
+  }
+}
+
+// ── AI Domestic Military Factory Construction ─────────────────────────────
+/**
+ * Have AI countries with sufficient treasury build military factories in their
+ * OWN territory. Staggered so that each AI country evaluates once every 300
+ * ticks. AI ülkeler artık silah satın almak yerine kendi ülkelerinde fabrika
+ * kurarak üretim yapar.
+ */
+export function tickAIMilitaryFactoryConstruction(state: GameState): void {
+  if (!state.treasury) return;
+  const now = state.tick;
+  if (now < 150) return; // Stabilisation period
+
+  for (const iso3 in state.countries) {
+    if (state.countries[iso3]?.type === 'player') continue;
+
+    // Stagger: each country runs on a different slot within a 300-tick window
+    const hash = (iso3.charCodeAt(0) * 11 + (iso3.charCodeAt(1) ?? 1) * 17 + (iso3.charCodeAt(2) ?? 1) * 7) % 300;
+    if ((now + hash) % 300 !== 0) continue;
+
+    const treasury = state.treasury[iso3] ?? 0;
+    if (treasury < 100) continue;
+
+    // Skip if already building a domestic military factory for this country
+    const hasBuildingFactory = (state.factoryQueue ?? []).some((q) => q.countryIso3 === iso3);
+    if (hasBuildingFactory) continue;
+
+    const existingFactories = state.militaryFactories?.[iso3] ?? {};
+
+    // Priority order: weapon first, then air/sea, then armored/heli/missile
+    const FACTORY_BUILD_ORDER: FactoryType[] = [
+      'weapon_factory', 'aircraft_factory', 'shipyard', 'tank_factory',
+      'armored_vehicle_factory', 'helicopter_factory', 'missile_factory',
+    ];
+
+    const MAX_FACTORY_LEVEL = 3;
+
+    for (const factoryType of FACTORY_BUILD_ORDER) {
+      const currentLevel = existingFactories[factoryType] ?? 0;
+      if (currentLevel >= MAX_FACTORY_LEVEL) continue;
+
+      const cost = factoryCostForLevel(factoryType, currentLevel);
+      // Keep a 20 % treasury buffer after building
+      if (treasury < cost * 1.2) continue;
+
+      if (!spendTreasury(state, iso3, cost)) continue;
+      enqueueFactory(state, iso3, factoryType);
+      break; // One factory at a time
+    }
+  }
+}
+
+// ── AI Foreign Factory Proposals ───────────────────────────────────────────
+/**
+ * Have AI countries with surplus treasury propose military factories in friendly
+ * countries (both other AI and the human player).
+ *
+ * Each AI country is staggered on a 400-tick cycle. Minimum relation: 40 for AI
+ * host, 50 for human host. AI won't invest abroad while at war.
+ */
+export function tickAIForeignFactory(state: GameState): void {
+  if (!state.treasury) return;
+  const now = state.tick;
+  if (now < 200) return; // Stabilisation period
+
+  const playerEntry = Object.entries(state.countries).find(([, c]) => c?.type === 'player');
+  const playerIso3 = playerEntry?.[0];
+
+  for (const iso3 in state.countries) {
+    if (state.countries[iso3]?.type === 'player') continue;
+
+    // Stagger per country
+    const hash = (iso3.charCodeAt(0) * 5 + (iso3.charCodeAt(1) ?? 1) * 11 + (iso3.charCodeAt(2) ?? 1) * 3) % 400;
+    if ((now + hash) % 400 !== 0) continue;
+
+    const treasury = state.treasury[iso3] ?? 0;
+    if (treasury < 150) continue;
+
+    // Don't invest abroad while fighting
+    const myWars = state.warsByCountry?.[iso3] ?? [];
+    if (myWars.length > 0) continue;
+
+    // Cap pending proposals from this investor at 2
+    const pendingCount = (state.foreignFactoryProposals ?? []).filter(
+      (p) => p.investorIso3 === iso3,
+    ).length;
+    if (pendingCount >= 2) continue;
+
+    // Gather candidate host countries by relation
+    const relations = state.countryRelations?.[iso3] ?? {};
+    const candidates: string[] = Object.entries(relations)
+      .filter(([hostIso3, rel]) => {
+        if (hostIso3 === iso3) return false;
+        const isPlayer = hostIso3 === playerIso3;
+        const minRel = isPlayer ? 50 : 40;
+        if ((rel ?? 0) < minRel) return false;
+        const hostWars = state.warsByCountry?.[hostIso3] ?? [];
+        if (hostWars.includes(iso3)) return false;
+        return true;
+      })
+      .sort(([, a], [, b]) => (b ?? 0) - (a ?? 0))
+      .map(([hostIso3]) => hostIso3);
+
+    if (candidates.length === 0) continue;
+    const host = candidates[0]!;
+
+    // Pick the best affordable factory not already built / queued / pending
+    const FACTORY_ORDER: FactoryType[] = [
+      'weapon_factory', 'aircraft_factory', 'tank_factory', 'shipyard',
+      'armored_vehicle_factory', 'helicopter_factory', 'missile_factory',
+    ];
+    const alreadyBuilt = new Set(Object.keys(state.foreignFactories?.[iso3]?.[host] ?? {}));
+    const alreadyQueued = new Set(
+      (state.foreignFactoryQueue ?? [])
+        .filter((q) => q.investorIso3 === iso3 && q.hostIso3 === host)
+        .map((q) => q.factoryType),
+    );
+    const alreadyPending = new Set(
+      (state.foreignFactoryProposals ?? [])
+        .filter((p) => p.investorIso3 === iso3 && p.hostIso3 === host)
+        .map((p) => p.factoryType),
+    );
+
+    const factoryType = FACTORY_ORDER.find((ft) => {
+      if (alreadyBuilt.has(ft) || alreadyQueued.has(ft) || alreadyPending.has(ft)) return false;
+      const cost = factoryCostForLevel(ft, 0);
+      return treasury >= cost * 1.15; // Keep a 15 % buffer after paying
+    });
+    if (!factoryType) continue;
+
+    proposeForeignFactory(state, iso3, host, factoryType);
+  }
+}
+
 export function tickAllianceProposals(state: GameState): void {
   const playerEntry = Object.entries(state.countries).find(([, c]) => c.type === 'player');
   if (!playerEntry) return;
@@ -3529,6 +3847,163 @@ export function spendTreasury(state: GameState, iso3: string, amount: number): b
   if (current < amount) return false;
   state.treasury[iso3] = current - amount;
   return true;
+}
+
+// ── Foreign Factory System ────────────────────────────────────────────────────
+
+/**
+ * Propose building a military factory in another country's territory.
+ * The investor pays the cost upfront; if rejected, the cost is refunded.
+ * If the host is AI, the proposal is auto-resolved next tick based on relations.
+ * If the host is a player, a notification is sent and they must respond.
+ */
+export function proposeForeignFactory(
+  state: GameState,
+  investorIso3: string,
+  hostIso3: string,
+  factoryType: FactoryType,
+): { ok: true; proposalId: string } | { ok: false; reason: string } {
+  if (investorIso3 === hostIso3) return { ok: false, reason: "Kendi ülkenizde normal fabrika kurun" };
+  if (!state.treasury) state.treasury = {};
+
+  // Check for existing pending proposal for same pair + factory type
+  const existing = state.foreignFactoryProposals?.some(
+    (p) => p.investorIso3 === investorIso3 && p.hostIso3 === hostIso3 && p.factoryType === factoryType,
+  );
+  if (existing) return { ok: false, reason: "Bu ülkeye zaten aynı fabrika teklifi var" };
+
+  const currentLevel = state.foreignFactories?.[investorIso3]?.[hostIso3]?.[factoryType] ?? 0;
+  const cost = factoryCostForLevel(factoryType, currentLevel);
+  if (!spendTreasury(state, investorIso3, cost)) {
+    return { ok: false, reason: `Yetersiz hazine (gerekli: ${cost} ₺)` };
+  }
+
+  const id = `ffp_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  if (!state.foreignFactoryProposals) state.foreignFactoryProposals = [];
+  state.foreignFactoryProposals.push({
+    id,
+    investorIso3,
+    hostIso3,
+    factoryType,
+    offeredAtTick: state.tick,
+  });
+
+  // If host is a player, send them a notification
+  if (state.countries[hostIso3]?.type === 'player') {
+    if (!state.gameNotifications) state.gameNotifications = [];
+    state.gameNotifications.unshift({
+      id: `notif_ff_prop_${state.tick}_${investorIso3}_${hostIso3}`,
+      type: 'foreign_factory_proposal',
+      fromIso3: investorIso3,
+      toIso3: hostIso3,
+      recipientIso3: hostIso3,
+      tick: state.tick,
+      read: false,
+      factoryType,
+      proposalId: id,
+    });
+    state.gameNotifications = state.gameNotifications.slice(0, 50);
+  }
+
+  return { ok: true, proposalId: id };
+}
+
+/**
+ * Host player accepts a foreign factory proposal.
+ * Construction begins immediately.
+ */
+export function acceptForeignFactoryProposal(
+  state: GameState,
+  proposalId: string,
+): { ok: boolean; reason?: string } {
+  const idx = state.foreignFactoryProposals?.findIndex((p) => p.id === proposalId) ?? -1;
+  if (idx === -1) return { ok: false, reason: "Teklif bulunamadı" };
+
+  const proposal = state.foreignFactoryProposals![idx]!;
+  state.foreignFactoryProposals!.splice(idx, 1);
+
+  if (!state.foreignFactoryQueue) state.foreignFactoryQueue = [];
+  state.foreignFactoryQueue.push({
+    id: `ffq_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+    investorIso3: proposal.investorIso3,
+    hostIso3: proposal.hostIso3,
+    factoryType: proposal.factoryType,
+    ticksRemaining: FACTORY_DEFS[proposal.factoryType].buildTicks,
+  });
+
+  // Notify investor
+  if (!state.gameNotifications) state.gameNotifications = [];
+  state.gameNotifications.unshift({
+    id: `notif_ff_acc_${state.tick}_${proposal.investorIso3}`,
+    type: 'foreign_factory_accepted',
+    fromIso3: proposal.hostIso3,
+    toIso3: proposal.investorIso3,
+    recipientIso3: proposal.investorIso3,
+    tick: state.tick,
+    read: false,
+    factoryType: proposal.factoryType,
+  });
+  state.gameNotifications = state.gameNotifications.slice(0, 50);
+
+  return { ok: true };
+}
+
+/**
+ * Host player rejects a foreign factory proposal.
+ * Cost is refunded to the investor.
+ */
+export function rejectForeignFactoryProposal(
+  state: GameState,
+  proposalId: string,
+): void {
+  const idx = state.foreignFactoryProposals?.findIndex((p) => p.id === proposalId) ?? -1;
+  if (idx === -1) return;
+
+  const proposal = state.foreignFactoryProposals![idx]!;
+  state.foreignFactoryProposals!.splice(idx, 1);
+
+  // Refund investor
+  if (!state.treasury) state.treasury = {};
+  const cost = factoryCostForLevel(proposal.factoryType, 0);
+  state.treasury[proposal.investorIso3] = (state.treasury[proposal.investorIso3] ?? 0) + cost;
+
+  // Notify investor
+  if (!state.gameNotifications) state.gameNotifications = [];
+  state.gameNotifications.unshift({
+    id: `notif_ff_rej_${state.tick}_${proposal.investorIso3}`,
+    type: 'foreign_factory_rejected',
+    fromIso3: proposal.hostIso3,
+    toIso3: proposal.investorIso3,
+    recipientIso3: proposal.investorIso3,
+    tick: state.tick,
+    read: false,
+    factoryType: proposal.factoryType,
+  });
+  state.gameNotifications = state.gameNotifications.slice(0, 50);
+}
+
+/**
+ * Get a summary of all foreign factories the player owns across host countries.
+ */
+export function getPlayerForeignFactories(
+  state: GameState,
+  playerIso3: string,
+): Array<{ hostIso3: string; factoryType: FactoryType; level: number; inQueue: boolean }> {
+  const result: Array<{ hostIso3: string; factoryType: FactoryType; level: number; inQueue: boolean }> = [];
+  const ownedMap = state.foreignFactories?.[playerIso3] ?? {};
+  for (const [hostIso3, factoryMap] of Object.entries(ownedMap)) {
+    for (const [fType, level] of Object.entries(factoryMap) as [FactoryType, number][]) {
+      if (level > 0) result.push({ hostIso3, factoryType: fType, level, inQueue: false });
+    }
+  }
+  // Add items in queue
+  for (const item of state.foreignFactoryQueue ?? []) {
+    if (item.investorIso3 === playerIso3) {
+      const exists = result.find((r) => r.hostIso3 === item.hostIso3 && r.factoryType === item.factoryType);
+      if (!exists) result.push({ hostIso3: item.hostIso3, factoryType: item.factoryType, level: 0, inQueue: true });
+    }
+  }
+  return result;
 }
 
 export function setSpeed(state: GameState, speed: number): GameState {

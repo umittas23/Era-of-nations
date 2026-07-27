@@ -27,6 +27,7 @@ import {
   Sword,
   Check,
   AlertCircle,
+  Factory,
 } from "lucide-react";
 import { countryDisplayName } from "@/lib/countryNamesTr";
 import { CountryFlag } from "@/components/CountryFlag";
@@ -53,7 +54,8 @@ export type DiplomacyAction =
   | "border_pass"
   | "ultimatum"
   | "peace_offer"
-  | "trade";
+  | "trade"
+  | "foreign_factory";
 
 export interface WarParty {
   iso3: string;
@@ -204,6 +206,7 @@ export function ForeignCountryPanel({
       peaceOnly: true,
     },
     { action: "ultimatum",      icon: <ScrollText       className="w-4 h-4" />, label: t.diplomacy.ultimatum,       accent: "#f59e0b", peaceOnly: true },
+    { action: "foreign_factory" as DiplomacyAction, icon: <Factory className="w-4 h-4" />, label: "Yabancı Fabrika Kur", accent: "#a78bfa", peaceOnly: true },
   ];
 
   return (
@@ -525,6 +528,7 @@ const MILITARY_ITEMS: { type: MilitaryMarketItemType; meta: MilitaryItemMeta }[]
   { type: "attack_helicopter", meta: { label: "Savaş Helikopteri", emoji: "🚁",  icon: <Wind   className="w-3 h-3" />, color: "#2dd4bf", defaultPrice: 10 } },
   { type: "aircraft",          meta: { label: "Savaş Uçağı",       emoji: "✈️",  icon: <Wind   className="w-3 h-3" />, color: "#38bdf8", defaultPrice: 14 } },
   { type: "warships",          meta: { label: "Savaş Gemisi",      emoji: "🚢",  icon: <Ship   className="w-3 h-3" />, color: "#818cf8", defaultPrice: 14 } },
+  { type: "aircraft_carrier",  meta: { label: "Uçak Gemisi",       emoji: "🛳️", icon: <Ship   className="w-3 h-3" />, color: "#c084fc", defaultPrice: 45 } },
   { type: "missile_short_range", meta: { label: "Kısa Menzilli Füze",   emoji: "🚀", icon: <Rocket className="w-3 h-3" />, color: "#facc15", defaultPrice: 30 } },
   { type: "missile_cruise",      meta: { label: "Seyir Füzesi",         emoji: "🚀", icon: <Rocket className="w-3 h-3" />, color: "#fb923c", defaultPrice: 50 } },
 ];

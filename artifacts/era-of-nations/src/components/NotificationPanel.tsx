@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Mail, Swords, Handshake, ShieldAlert, ShieldOff, Users, Footprints, Check, X, SlidersHorizontal } from "lucide-react";
+import { Mail, Swords, Handshake, ShieldAlert, ShieldOff, Users, Footprints, Check, X, SlidersHorizontal, Factory, ShoppingBag } from "lucide-react";
 import { CountryFlag } from "@/components/CountryFlag";
 import { countryDisplayName } from "@/lib/countryNamesTr";
 
@@ -16,23 +16,37 @@ export interface GameNotification {
     | "ally_joined"
     | "border_pass_granted"
     | "border_pass_request"
-    | "border_pass_denied";
+    | "border_pass_denied"
+    | "foreign_factory_proposal"
+    | "foreign_factory_accepted"
+    | "foreign_factory_rejected"
+    | "foreign_factory_built"
+    | "military_trade_offer";
   fromIso3: string;
   toIso3?: string;
   recipientIso3?: string;
   tick: number;
   read: boolean;
+  factoryType?: string;
+  proposalId?: string;
+  militaryItemType?: string;
+  militaryQuantity?: number;
+  militaryPricePerUnit?: number;
+  /** Trade offer ID — present on military_trade_offer so player can accept/reject. */
+  militaryTradeOfferId?: string;
 }
 
 // ── Filter categories ──────────────────────────────────────────────────────
-type FilterKey = "war" | "alliance_offer" | "alliance_response" | "ally_called" | "border_pass";
+type FilterKey = "war" | "alliance_offer" | "alliance_response" | "ally_called" | "border_pass" | "factory" | "trade_offer";
 
 const FILTER_DEFS: { key: FilterKey; label: string; types: GameNotification["type"][] }[] = [
   { key: "war",               label: "Savaş bildirimleri",       types: ["war_declared"] },
   { key: "alliance_offer",    label: "İttifak teklifleri",        types: ["alliance_offer"] },
   { key: "alliance_response", label: "İttifak yanıtları",         types: ["alliance_accepted", "alliance_rejected", "alliance_broken", "ally_joined"] },
   { key: "ally_called",       label: "Müttefik çağrıları",        types: ["ally_called"] },
-  { key: "border_pass",        label: "Geçiş izinleri",            types: ["border_pass_granted", "border_pass_request", "border_pass_denied"] },
+  { key: "border_pass",       label: "Geçiş izinleri",            types: ["border_pass_granted", "border_pass_request", "border_pass_denied"] },
+  { key: "factory",           label: "Yabancı Fabrika",           types: ["foreign_factory_proposal", "foreign_factory_accepted", "foreign_factory_rejected", "foreign_factory_built"] },
+  { key: "trade_offer",       label: "Askeri Ticaret Teklifleri", types: ["military_trade_offer"] },
 ];
 
 const FILTER_STORAGE_KEY = "eon_notif_muted_v1";
@@ -72,8 +86,23 @@ function getNotifConfig(type: GameNotification["type"]): { color: string; bg: st
     case "border_pass_granted": return { color: "#4ade80", bg: "rgba(74,222,128,0.10)" };
     case "border_pass_request": return { color: "#fbbf24", bg: "rgba(251,191,36,0.10)" };
     case "border_pass_denied":  return { color: "#f87171", bg: "rgba(239,68,68,0.08)" };
+    case "foreign_factory_proposal": return { color: "#a78bfa", bg: "rgba(167,139,250,0.10)" };
+    case "foreign_factory_accepted": return { color: "#4ade80", bg: "rgba(74,222,128,0.10)" };
+    case "foreign_factory_rejected": return { color: "#f87171", bg: "rgba(239,68,68,0.08)" };
+    case "foreign_factory_built":    return { color: "#60a5fa", bg: "rgba(96,165,250,0.08)" };
+    case "military_trade_offer":     return { color: "#fb923c", bg: "rgba(251,146,60,0.10)" };
   }
 }
+
+const FACTORY_LABELS: Record<string, string> = {
+  weapon_factory: "Silah Fabrikası",
+  tank_factory: "Tank Fabrikası",
+  armored_vehicle_factory: "Zırhlı Araç Fabrikası",
+  aircraft_factory: "Uçak Fabrikası",
+  helicopter_factory: "Helikopter Fabrikası",
+  shipyard: "Gemi Tersanesi",
+  missile_factory: "Füze Fabrikası",
+};
 
 function getNotifIcon(type: GameNotification["type"]) {
   switch (type) {
@@ -87,6 +116,11 @@ function getNotifIcon(type: GameNotification["type"]) {
     case "border_pass_granted": return <Footprints className="w-3.5 h-3.5" />;
     case "border_pass_request": return <Footprints className="w-3.5 h-3.5" />;
     case "border_pass_denied":  return <Footprints className="w-3.5 h-3.5" />;
+    case "foreign_factory_proposal":
+    case "foreign_factory_accepted":
+    case "foreign_factory_rejected":
+    case "foreign_factory_built": return <Factory className="w-3.5 h-3.5" />;
+    case "military_trade_offer": return <ShoppingBag className="w-3.5 h-3.5" />;
   }
 }
 
@@ -98,6 +132,7 @@ function getNotifTitle(
   const toName = notif.toIso3
     ? (countryOverrides?.[notif.toIso3]?.name ?? countryDisplayName(notif.toIso3, notif.toIso3))
     : "";
+  const factoryLabel = notif.factoryType ? (FACTORY_LABELS[notif.factoryType] ?? notif.factoryType) : "Fabrika";
   switch (notif.type) {
     case "war_declared":      return `${fromName} size savaş ilan etti!`;
     case "alliance_offer":    return `${fromName} ittifak teklif ediyor`;
@@ -112,6 +147,21 @@ function getNotifTitle(
     case "border_pass_granted": return `${fromName} geçiş izni talebinizi kabul etti`;
     case "border_pass_request": return `${fromName} geçiş izni talep ediyor`;
     case "border_pass_denied":  return `${fromName} geçiş izni talebinizi reddetti`;
+    case "foreign_factory_proposal": return `${fromName} topraklarınıza ${factoryLabel} kurmak istiyor`;
+    case "foreign_factory_accepted": return `${fromName} ${factoryLabel} teklifinizi kabul etti!`;
+    case "foreign_factory_rejected": return `${fromName} ${factoryLabel} teklifinizi reddetti`;
+    case "foreign_factory_built":    return `${fromName}'deki ${factoryLabel} tamamlandı!`;
+    case "military_trade_offer": {
+      const ITEM_LABELS: Record<string, string> = {
+        aircraft: "Savaş Uçağı", warships: "Savaş Gemisi", aircraft_carrier: "Uçak Gemisi",
+        attack_helicopter: "Saldırı Helikopteri", tanks: "Tank", armored_vehicle: "Zırhlı Araç",
+        weapon: "Silah", missile_short_range: "Kısa Menzilli Füze",
+        missile_cruise: "Cruise Füze", missile_icbm: "ICBM", missile_nuclear: "Nükleer Füze",
+      };
+      const itemLabel = notif.militaryItemType ? (ITEM_LABELS[notif.militaryItemType] ?? notif.militaryItemType) : "Askeri Ekipman";
+      const qty = notif.militaryQuantity ?? 0;
+      return `${fromName} size ${qty} adet ${itemLabel} satmak istiyor`;
+    }
   }
 }
 
@@ -125,6 +175,11 @@ interface NotificationPanelProps {
   onRejectAllyCall?: (notifId: string, allyIso3: string) => void;
   onAcceptBorderPass?: (notifId: string, fromIso3: string) => void;
   onRejectBorderPass?: (notifId: string, fromIso3: string) => void;
+  onAcceptForeignFactory?: (notifId: string, proposalId: string) => void;
+  onRejectForeignFactory?: (notifId: string, proposalId: string) => void;
+  onAcceptMilitaryOffer?: (notifId: string, offerId: string) => void;
+  onRejectMilitaryOffer?: (notifId: string, offerId: string) => void;
+  onOpenMilitaryMarket?: () => void;
   onMarkRead?: (ids: string[]) => void;
 }
 
@@ -138,6 +193,11 @@ export function NotificationPanel({
   onRejectAllyCall,
   onAcceptBorderPass,
   onRejectBorderPass,
+  onAcceptForeignFactory,
+  onRejectForeignFactory,
+  onAcceptMilitaryOffer,
+  onRejectMilitaryOffer,
+  onOpenMilitaryMarket,
   onMarkRead,
 }: NotificationPanelProps) {
   const [open, setOpen] = useState(false);
@@ -369,6 +429,9 @@ export function NotificationPanel({
                 const isOffer = notif.type === "alliance_offer";
                 const isAllyCalled = notif.type === "ally_called";
                 const isBorderPassRequest = notif.type === "border_pass_request";
+                const isForeignFactoryProposal = notif.type === "foreign_factory_proposal" && !!notif.proposalId;
+                const isMilitaryTradeOffer = notif.type === "military_trade_offer";
+                const hasMilitaryOfferId = isMilitaryTradeOffer && !!notif.militaryTradeOfferId;
                 return (
                   <div
                     key={notif.id}
@@ -531,6 +594,99 @@ export function NotificationPanel({
                           }}
                         >
                           <X className="w-3 h-3" /> Reddet
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Foreign factory proposal buttons */}
+                    {isForeignFactoryProposal && !notif.read && (
+                      <div className="flex gap-2 ml-9">
+                        <button
+                          onClick={() => {
+                            onAcceptForeignFactory?.(notif.id, notif.proposalId!);
+                            onMarkRead?.([notif.id]);
+                          }}
+                          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded text-[11px] font-bold transition-colors hover:brightness-110"
+                          style={{
+                            background: "rgba(167,139,250,0.15)",
+                            border: "1px solid rgba(167,139,250,0.30)",
+                            color: "#a78bfa",
+                          }}
+                        >
+                          <Check className="w-3 h-3" /> İzin Ver
+                        </button>
+                        <button
+                          onClick={() => {
+                            onRejectForeignFactory?.(notif.id, notif.proposalId!);
+                            onMarkRead?.([notif.id]);
+                          }}
+                          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded text-[11px] font-bold transition-colors hover:brightness-110"
+                          style={{
+                            background: "rgba(239,68,68,0.10)",
+                            border: "1px solid rgba(239,68,68,0.22)",
+                            color: "#f87171",
+                          }}
+                        >
+                          <X className="w-3 h-3" /> Reddet
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Military trade offer — accept/reject if offer ID exists, else open market */}
+                    {isMilitaryTradeOffer && !notif.read && hasMilitaryOfferId && (
+                      <div className="flex flex-col gap-1.5 ml-9">
+                        <div className="text-[10px] text-zinc-400">
+                          {(notif.militaryQuantity ?? 0)} adet — {(notif.militaryPricePerUnit ?? 0).toLocaleString()} ₺/birim
+                          {" · "}Toplam: {((notif.militaryQuantity ?? 0) * (notif.militaryPricePerUnit ?? 0)).toLocaleString()} ₺
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => {
+                              onAcceptMilitaryOffer?.(notif.id, notif.militaryTradeOfferId!);
+                              onMarkRead?.([notif.id]);
+                            }}
+                            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded text-[11px] font-bold transition-colors hover:brightness-110"
+                            style={{
+                              background: "rgba(251,146,60,0.15)",
+                              border: "1px solid rgba(251,146,60,0.35)",
+                              color: "#fb923c",
+                            }}
+                          >
+                            <Check className="w-3 h-3" /> Satın Al
+                          </button>
+                          <button
+                            onClick={() => {
+                              onRejectMilitaryOffer?.(notif.id, notif.militaryTradeOfferId!);
+                              onMarkRead?.([notif.id]);
+                            }}
+                            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded text-[11px] font-bold transition-colors hover:brightness-110"
+                            style={{
+                              background: "rgba(239,68,68,0.10)",
+                              border: "1px solid rgba(239,68,68,0.22)",
+                              color: "#f87171",
+                            }}
+                          >
+                            <X className="w-3 h-3" /> Reddet
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {isMilitaryTradeOffer && !notif.read && !hasMilitaryOfferId && (
+                      <div className="flex gap-2 ml-9">
+                        <button
+                          onClick={() => {
+                            onOpenMilitaryMarket?.();
+                            onMarkRead?.([notif.id]);
+                            setOpen(false);
+                          }}
+                          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded text-[11px] font-bold transition-colors hover:brightness-110"
+                          style={{
+                            background: "rgba(251,146,60,0.15)",
+                            border: "1px solid rgba(251,146,60,0.35)",
+                            color: "#fb923c",
+                          }}
+                        >
+                          <ShoppingBag className="w-3 h-3" /> Teklife Bak
                         </button>
                       </div>
                     )}
