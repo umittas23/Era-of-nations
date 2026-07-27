@@ -1,4 +1,4 @@
-import { PROVINCES, PROVINCES_BY_ID, realWorldPopulationFor, COUNTRY_POPULATIONS, type ProvinceStatic } from "./provinces";
+import { PROVINCES, PROVINCES_BY_ID, realWorldPopulationFor, COUNTRY_POPULATIONS, getCoastalSeaZones, type ProvinceStatic } from "./provinces";
 import { religionRelationBonus, RELIGION_CHANGE_COST, RELIGION_CHANGE_COOLDOWN_TICKS, type ReligionInfo } from "./religions";
 export { RELIGION_CHANGE_COST, RELIGION_CHANGE_COOLDOWN_TICKS, SELECTABLE_RELIGIONS, getEffectiveReligion } from "./religions";
 import { getGovernmentBonuses, GOVERNMENT_CHANGE_COOLDOWN_TICKS, GOVERNMENT_CHANGE_BASE_COST, type GovernmentTypeId } from "./government";
@@ -2390,28 +2390,65 @@ function runAiRecruitment(state: GameState, iso3: string, ownProvinceIds: string
   const minReserve = diff === "very_hard" ? 30 : diff === "hard" ? 50 : 80;
   if (treasury < minReserve) return;
 
-  // AI yalnızca gerçekten inşa edilmiş fabrikaya sahip olduğunda asker üretebilir.
-  // Fabrika kurmadan üretim yok — oyuncuyla aynı kural.
-  const weaponLevel = (state.militaryFactories[iso3] ?? {}).weapon_factory ?? 0;
-  if (weaponLevel < 1) return;
+  const factories = state.militaryFactories[iso3] ?? {};
 
-  // Find the province with the most army (likely capital / rally point)
-  let recruitProv: string | null = null;
+  // AI fabrika yoksa üretim yapamaz — oyuncuyla aynı kural.
+  if (Object.keys(factories).length === 0) return;
+
+  // Kara/hava birimleri için en büyük garnizonlu ili bul (başkent proxy).
+  let landProv: string | null = null;
   let maxArmy = -1;
   for (const pid of ownProvinceIds) {
     const p = state.provinces[pid];
-    if (p && p.army > maxArmy) { maxArmy = p.army; recruitProv = pid; }
+    if (p && p.army > maxArmy) { maxArmy = p.army; landProv = pid; }
   }
-  if (!recruitProv) return;
 
-  // Recruit up to 5 infantry per tick; each costs 1 gold
-  const surplus = treasury - minReserve;
-  const count = Math.min(5, Math.floor(surplus));
-  if (count <= 0) return;
+  let budget = Math.floor(treasury - minReserve);
+  if (budget <= 0) return;
 
-  const result = recruitUnits(state, iso3, recruitProv, "infantry", count);
-  if (result.ok && result.cost) {
-    spendTreasury(state, iso3, result.cost);
+  // ── Her fabrika tipi için üretim ─────────────────────────────────────────
+
+  // 1) Silah Fabrikası → piyade (ucuz, toplu)
+  if ((factories.weapon_factory ?? 0) >= 1 && landProv && budget >= 1) {
+    const count = Math.min(5, budget);
+    const r = recruitUnits(state, iso3, landProv, "infantry", count);
+    if (r.ok && r.cost) { spendTreasury(state, iso3, r.cost); budget -= r.cost; }
+  }
+
+  // 2) Tank Fabrikası → tank (her seferinde 1 adet, pahalı)
+  if ((factories.tank_factory ?? 0) >= 1 && landProv && budget >= 2) {
+    const r = recruitUnits(state, iso3, landProv, "tank", 1);
+    if (r.ok && r.cost) { spendTreasury(state, iso3, r.cost); budget -= r.cost; }
+  }
+
+  // 3) Zırhlı Araç Fabrikası → zırhlı araç
+  if ((factories.armored_vehicle_factory ?? 0) >= 1 && landProv && budget >= 1) {
+    const r = recruitUnits(state, iso3, landProv, "armored_vehicle", 1);
+    if (r.ok && r.cost) { spendTreasury(state, iso3, r.cost); budget -= r.cost; }
+  }
+
+  // 4) Helikopter Fabrikası → savaş helikopteri
+  if ((factories.helicopter_factory ?? 0) >= 1 && landProv && budget >= 3) {
+    const r = recruitUnits(state, iso3, landProv, "attack_helicopter", 1);
+    if (r.ok && r.cost) { spendTreasury(state, iso3, r.cost); budget -= r.cost; }
+  }
+
+  // 5) Uçak Fabrikası → önce drone (ucuz), sonra savaş uçağı (pahalı, eşik yüksek)
+  if ((factories.aircraft_factory ?? 0) >= 1 && landProv && budget >= 1) {
+    const unit = budget >= 7 ? "fighter_jet" : "drone";
+    const r = recruitUnits(state, iso3, landProv, unit, 1);
+    if (r.ok && r.cost) { spendTreasury(state, iso3, r.cost); budget -= r.cost; }
+  }
+
+  // 6) Tersane → deniz birliği (kıyısı olan ilk deniz bölgesine)
+  if ((factories.shipyard ?? 0) >= 1 && budget >= 4) {
+    const coastalZones = getCoastalSeaZones(iso3);
+    if (coastalZones.length > 0) {
+      const seaZoneId = coastalZones[0]!.id;
+      // Frigate en ucuz deniz birliği (maliyet 4)
+      const r = recruitUnits(state, iso3, seaZoneId, "frigate", 1);
+      if (r.ok && r.cost) { spendTreasury(state, iso3, r.cost); budget -= r.cost; }
+    }
   }
 }
 
