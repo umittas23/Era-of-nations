@@ -282,6 +282,17 @@ export type GameChannelMessage =
       /** Religion state — sent on slow cycle; needed for foreign-country panels. */
       countryReligions?: GameState["countryReligions"];
       religionCooldowns?: GameState["religionCooldowns"];
+      /**
+       * Naval: port level per province — sent on every delta so NavalPanel
+       * reflects newly completed ports immediately on non-host clients instead
+       * of waiting up to 4 s for the full-state checkpoint.
+       */
+      provincePorts?: GameState["provincePorts"];
+      /**
+       * Oil wells per province — sent alongside provincePorts so oil income
+       * and well UI are always current on all clients.
+       */
+      oilWells?: GameState["oilWells"];
     }
   /** Sent by a joining/reconnecting client to get an immediate full sync, instead of waiting on the periodic safety-net checkpoint. */
   | { type: "requestFullState"; playerId: string }

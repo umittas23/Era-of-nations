@@ -1097,6 +1097,11 @@ export default function MultiplayerGame() {
                 gameNotifications: msg.gameNotifications  ?? prev.gameNotifications,
                 countryReligions:  msg.countryReligions   ?? prev.countryReligions,
                 religionCooldowns: msg.religionCooldowns  ?? prev.religionCooldowns,
+                // Naval: apply provincePorts from delta so NavalPanel is always
+                // current on non-host clients after port construction completes.
+                provincePorts:     msg.provincePorts      ?? prev.provincePorts,
+                // Oil wells alongside provincePorts for the same reason.
+                oilWells:          msg.oilWells           ?? prev.oilWells,
               };
             });
           });
@@ -2075,6 +2080,15 @@ export default function MultiplayerGame() {
         // foreign-country panels show the correct religion.
         countryReligions: sendSlow ? current.countryReligions : undefined,
         religionCooldowns: sendSlow ? current.religionCooldowns : undefined,
+        // Naval: provincePorts on EVERY delta — port completions are processed
+        // by tickState (inside the RAF loop) and there is no dedicated full-state
+        // broadcast for them, so non-host clients would see a stale NavalPanel
+        // for up to 4 s without this.  The payload is a small flat object
+        // (only coastal provinces that own at least one port).
+        provincePorts: current.provincePorts ?? {},
+        // Oil wells on every delta — same reasoning as provincePorts: well
+        // completions happen in the tick loop without a separate full-state send.
+        oilWells: current.oilWells ?? {},
       });
 
       // Snapshot must be a REAL copy — not a reference to the live armies
