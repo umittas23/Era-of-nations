@@ -293,6 +293,13 @@ export type GameChannelMessage =
        * and well UI are always current on all clients.
        */
       oilWells?: GameState["oilWells"];
+      /**
+       * Oil balance per country — sent on every delta so naval fuel consumption
+       * (deducted in advanceArmyMovement at 5 Hz) and production (added in
+       * tickOil at 1 Hz) are visible to clients in real-time instead of only
+       * propagating via the 4 s full-state checkpoint.
+       */
+      oil?: GameState["oil"];
     }
   /** Sent by a joining/reconnecting client to get an immediate full sync, instead of waiting on the periodic safety-net checkpoint. */
   | { type: "requestFullState"; playerId: string }

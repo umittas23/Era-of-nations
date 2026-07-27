@@ -36,6 +36,7 @@ import {
   findLandPath,
   findSeaPath,
   isNavalArmy,
+  isTransportArmy,
   isSeaZone,
   SEA_ZONES_BY_ID,
   PROVINCE_SEA_ZONES,
@@ -1103,6 +1104,9 @@ export default function MultiplayerGame() {
                 provincePorts:     msg.provincePorts      ?? prev.provincePorts,
                 // Oil wells alongside provincePorts for the same reason.
                 oilWells:          msg.oilWells           ?? prev.oilWells,
+                // Oil balance alongside oilWells so clients see naval fuel
+                // consumption and production updates in real-time.
+                oil:               msg.oil                ?? prev.oil,
               };
             });
           });
@@ -2090,6 +2094,11 @@ export default function MultiplayerGame() {
         // Oil wells on every delta — same reasoning as provincePorts: well
         // completions happen in the tick loop without a separate full-state send.
         oilWells: current.oilWells ?? {},
+        // Oil balance on every delta — naval movement deducts oil in the 5 Hz
+        // movement loop (advanceArmyMovement) and tickOil adds production each
+        // second; clients must see both changes promptly so the resource display
+        // stays accurate and the low-fuel halt logic fires correctly.
+        oil: current.oil ?? {},
       });
 
       // Snapshot must be a REAL copy — not a reference to the live armies
@@ -2342,7 +2351,7 @@ export default function MultiplayerGame() {
     const currentArmy = armiesRef.current[armyId];
     if (!currentArmy || currentArmy.countryIso3 !== myCountryIso3) return;
     let path: string[];
-    if (isNavalArmy(currentArmy)) {
+    if (isNavalArmy(currentArmy) || isTransportArmy(currentArmy)) {
       if (isSeaZone(targetProvinceId)) {
         if (isSeaZone(currentArmy.provinceId)) {
           // Sea → Sea: use sea path finder
@@ -2361,7 +2370,7 @@ export default function MultiplayerGame() {
           }
         }
       } else {
-        // Naval army docking at a land port province
+        // Naval/transport army docking at a land port province
         path = [targetProvinceId];
       }
     } else {
