@@ -1,4 +1,4 @@
-import { PROVINCES, PROVINCES_BY_ID, realWorldPopulationFor, COUNTRY_POPULATIONS, getCoastalSeaZones, isCoastalProvince, PROVINCE_IDS_BY_COUNTRY, type ProvinceStatic } from "./provinces";
+import { PROVINCES, PROVINCES_BY_ID, realWorldPopulationFor, COUNTRY_POPULATIONS, getCoastalSeaZones, isCoastalProvince, PROVINCE_IDS_BY_COUNTRY, PROVINCE_SEA_ZONES, type ProvinceStatic } from "./provinces";
 import { religionRelationBonus, RELIGION_CHANGE_COST, RELIGION_CHANGE_COOLDOWN_TICKS, type ReligionInfo } from "./religions";
 export { RELIGION_CHANGE_COST, RELIGION_CHANGE_COOLDOWN_TICKS, SELECTABLE_RELIGIONS, getEffectiveReligion } from "./religions";
 import { getGovernmentBonuses, GOVERNMENT_CHANGE_COOLDOWN_TICKS, GOVERNMENT_CHANGE_BASE_COST, type GovernmentTypeId } from "./government";
@@ -6,8 +6,8 @@ export type { GovernmentTypeId } from "./government";
 export { GOVERNMENT_DEFS, ALL_GOVERNMENT_TYPES, getGovernmentBonuses, GOVERNMENT_CHANGE_COOLDOWN_TICKS, GOVERNMENT_CHANGE_BASE_COST } from "./government";
 import CAPITAL_PROVINCES from "../data/capital-provinces.json";
 import OIL_PROVINCES_DATA from "../data/oil-provinces.json";
-import type { ArmyState, CommanderState, FactoryType, FactoryQueueItem } from "./military";
-import { tickMilitary, advanceArmyMovement, garrisonArmyAt, armyHeadcount, resolveArmyAttack, armyUpkeepPerTick, moveArmy, armiesOf, recruitUnits, findLandPath, FACTORY_DEFS, factoryCostForLevel, enqueueFactory } from "./military";
+import type { ArmyState, CommanderState, FactoryType, FactoryQueueItem, UnitTypeId } from "./military";
+import { tickMilitary, advanceArmyMovement, garrisonArmyAt, armyHeadcount, resolveArmyAttack, armyUpkeepPerTick, moveArmy, armiesOf, recruitUnits, findLandPath, FACTORY_DEFS, factoryCostForLevel, enqueueFactory, UNIT_TYPES } from "./military";
 import type { EconomyBuildingType, ResearchBuildingType, BuildingQueueItem } from "./buildings";
 import { tickBuildings, tickResearchPoints, ECONOMY_BUILDING_DEFS, RESEARCH_BUILDING_DEFS, enqueueEconomyBuilding, enqueueResearchBuilding, economyBuildingCostForLevel, researchBuildingCostForLevel, buildPortAtProvince, portCostForLevel } from "./buildings";
 import { tickArsenals, tickWastelands, MISSILE_DEFS, countryMissileStock, type MissileTypeId } from "./missiles";
@@ -2442,9 +2442,8 @@ function runAiRecruitment(state: GameState, iso3: string, ownProvinceIds: string
     if (r.ok && r.cost) { spendTreasury(state, iso3, r.cost); budget -= r.cost; }
   }
 
-  // 6) Tersane → deniz birliği (limanlı kıyı iline konuşlandır)
-  if ((factories.shipyard ?? 0) >= 1 && budget >= 4) {
-    // Ülkenin sahip olduğu limanlı kıyı illerini bul
+  // 6) Tersane → deniz birimleri (limanlı kıyı iline konuşlandır)
+  if ((factories.shipyard ?? 0) >= 1 && budget >= 2) {
     const ports = state.provincePorts as Record<string, number> | undefined;
     let portProv: string | null = null;
     if (ports) {
@@ -2456,8 +2455,101 @@ function runAiRecruitment(state: GameState, iso3: string, ownProvinceIds: string
       }
     }
     if (portProv) {
-      const r = recruitUnits(state, iso3, portProv, "frigate", 1);
-      if (r.ok && r.cost) { spendTreasury(state, iso3, r.cost); budget -= r.cost; }
+      // Limanda kaç çıkarma gemisi var?
+      const portArmy = garrisonArmyAt(state, iso3, portProv);
+      const existingLanding = portArmy?.composition?.landing_ship ?? 0;
+
+      // Düşman yoksa çıkarma gemisi stokla (max 5); varsa savaş gemisi üret
+      const myWars: string[] = state.warsByCountry?.[iso3] ?? [];
+      const atWar = myWars.length > 0;
+
+      if (!atWar && existingLanding < 5 && budget >= 2) {
+        // Barışta çıkarma gemisi stokla
+        const r = recruitUnits(state, iso3, portProv, "landing_ship", 1);
+        if (r.ok && r.cost) { spendTreasury(state, iso3, r.cost); budget -= r.cost; }
+      } else if (budget >= 4) {
+        // Savaşta veya gemiler doluysa fırkateyn üret
+        const r = recruitUnits(state, iso3, portProv, "frigate", 1);
+        if (r.ok && r.cost) { spendTreasury(state, iso3, r.cost); budget -= r.cost; }
+      }
+    }
+  }
+}
+
+/**
+ * AI deniz istila mantığı: karadan ulaşılamayan düşman kıyı illerine
+ * çıkarma gemisiyle saldırı düzenler.
+ *
+ * Gereksinimler:
+ *  - AI'nın limanlı kıyı ilinde çıkarma gemisi (landing_ship) olan ordusu olmalı
+ *  - Ordunun kapasite doluluk oranı kara birlik sayısına yetmeli
+ *  - Hedef il karadan ulaşılamayan bir düşman kıyı ili olmalı
+ */
+function runAiNavalInvasion(
+  state: GameState,
+  iso3: string,
+  ownProvinceIds: string[],
+  myWars: string[],
+  committed: Set<string>,
+): void {
+  const ports = state.provincePorts as Record<string, number> | undefined;
+  if (!ports) return;
+
+  // Limanlı kıyı illeri
+  const ownPortProvs = ownProvinceIds.filter(
+    (pid) => (ports[pid] ?? 0) >= 1 && state.provinces[pid]?.ownerCountryIso3 === iso3,
+  );
+  if (ownPortProvs.length === 0) return;
+
+  // Düşman ülkelerin kıyı illerini topla (PROVINCE_SEA_ZONES içinde olanlar)
+  for (const enemyIso3 of myWars) {
+    const enemyCoastalProvs: string[] = [];
+    for (const [pid, prov] of Object.entries(state.provinces)) {
+      if (prov.ownerCountryIso3 !== enemyIso3) continue;
+      if (!PROVINCE_SEA_ZONES[pid]) continue; // kıyı değil
+      enemyCoastalProvs.push(pid);
+    }
+
+    for (const targetPid of enemyCoastalProvs) {
+      // Karadan ulaşılabiliyorsa geçegeç — kara saldırısı zaten Phase 3'te var
+      let hasLandRoute = false;
+      for (const ownPid of ownProvinceIds) {
+        if (findLandPath(ownPid, targetPid)) { hasLandRoute = true; break; }
+      }
+      if (hasLandRoute) continue;
+
+      // Limanlı ilde çıkarma gemisi olan ordu ara
+      for (const portPid of ownPortProvs) {
+        const army = garrisonArmyAt(state, iso3, portPid);
+        if (!army || committed.has(army.id)) continue;
+        if (army.order.type !== "hold") continue;
+
+        const landingShips = army.composition?.landing_ship ?? 0;
+        if (landingShips === 0) continue; // çıkarma gemisi yok
+
+        // Kapasite: her gemi 200 birim taşır
+        const capacity = landingShips * 200;
+
+        // Kara birlik sayısını hesapla
+        const landTroops = Object.entries(army.composition ?? {}).reduce(
+          (sum, [id, n]) => sum + (UNIT_TYPES[id as UnitTypeId]?.domain === 'land' && id !== 'landing_ship' ? (n ?? 0) : 0),
+          0,
+        );
+        if (landTroops === 0) continue; // taşınacak asker yok
+        if (landTroops > capacity) continue; // kapasite yetersiz
+
+        // Saldırı gücü kontrolü (zayıf ordu boşuna ölmesin)
+        const diff = state.difficulty ?? "normal";
+        const minSize = diff === "easy" ? 8 : diff === "hard" ? 3 : diff === "very_hard" ? 2 : 5;
+        if (armyHeadcount(army) < minSize) continue;
+
+        // moveArmy deniz yolunu otomatik bulur (PROVINCE_SEA_ZONES üzerinden)
+        const result = moveArmy(state, army.id, targetPid);
+        if (result.ok) {
+          committed.add(army.id);
+          break; // Bu liman için bir hedef yeterli
+        }
+      }
     }
   }
 }
@@ -2755,7 +2847,16 @@ function runAiForCountry(state: GameState, iso3: string, ownProvinceIds: string[
     }
 
     // ══════════════════════════════════════════════════════════════════
-    // PHASE 5 — PEACE LOGIC
+    // PHASE 5 — NAVAL INVASION
+    // Her 8 tick'te bir: karadan ulaşılamayan düşman kıyı illerine
+    // çıkarma gemisiyle saldır.
+    // ══════════════════════════════════════════════════════════════════
+    if (state.tick % 8 === 0) {
+      runAiNavalInvasion(state, iso3, ownProvinceIds, myWars, committed);
+    }
+
+    // ══════════════════════════════════════════════════════════════════
+    // PHASE 6 — PEACE LOGIC
     // Every 50 ticks: demand territory when winning, accept ceasefire
     // when on the back foot.
     // ══════════════════════════════════════════════════════════════════
