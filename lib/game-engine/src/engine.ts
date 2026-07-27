@@ -1286,8 +1286,12 @@ export function counterTradeOffer(
  * Tick trade offers:
  * - Clean up resolved offers older than 20 ticks (UI feedback window).
  * - Auto-expire pending offers after 60 ticks.
- * - AI auto-responds to offers addressed to AI countries after a 3-tick delay.
- * - Occasionally lets an AI country propose a simple oil sale to the player.
+ * - AI auto-responds to offers addressed to AI countries after a 15-tick delay.
+ * - AI countries independently decide whether to sell surplus oil or equipment.
+ *
+ * AI proposals deliberately do not use one global "has pending offer" flag.
+ * Each country has its own stock, treasury, relation to the player and war
+ * situation, so several sensible offers can coexist in the same inbox.
  */
 export function tickTradeOffers(state: GameState): void {
   if (!state.tradeOffers) state.tradeOffers = [];
@@ -1297,6 +1301,7 @@ export function tickTradeOffers(state: GameState): void {
   state.tradeOffers = state.tradeOffers.filter(
     (o) => o.status === "pending" || now - (o.respondedTick ?? o.createdTick) < 20,
   );
+  const allTradeOffers = state.tradeOffers;
 
   for (const offer of state.tradeOffers) {
     if (offer.status !== "pending") continue;
@@ -1343,67 +1348,348 @@ export function tickTradeOffers(state: GameState): void {
     offer.respondedTick = now;
   }
 
-  // AI occasionally proposes a simple oil sale to each human player (every 90 ticks).
-  // Iterates ALL player-controlled countries so multiplayer participants each receive
-  // independent AI trade offers rather than only the first player found by `.find()`.
-  if (now > 0 && now % 90 === 0) {
-    const playerEntries = Object.entries(state.countries).filter(([, ctrl]) => ctrl?.type === "player");
-    const aiWithOil = Object.entries(state.countries)
-      .filter(([iso3, ctrl]) => ctrl?.type !== "player" && (state.oil?.[iso3] ?? 0) > 30)
-      .map(([iso3]) => iso3);
+  const playerEntries = Object.entries(state.countries).filter(([, ctrl]) => ctrl?.type === "player");
+  const aiEntries = Object.entries(state.countries).filter(([, ctrl]) => ctrl?.type !== "player");
 
+  const relationBetween = (aIso3: string, bIso3: string): number =>
+    state.countryRelations?.[aIso3]?.[bIso3] ?? state.countryRelations?.[bIso3]?.[aIso3] ?? 0;
+
+  const isAtWar = (aIso3: string, bIso3: string): boolean =>
+    (state.warsByCountry?.[aIso3] ?? []).includes(bIso3) ||
+    (state.warsByCountry?.[bIso3] ?? []).includes(aIso3) ||
+    (state.countries[aIso3]?.type === "player" && (state.atWarWith ?? []).includes(bIso3)) ||
+    (state.countries[bIso3]?.type === "player" && (state.atWarWith ?? []).includes(aIso3));
+
+  const pendingOilCommitted = (fromIso3: string, toIso3: string): number =>
+    allTradeOffers.reduce(
+      (sum, offer) => sum + (
+        offer.status === "pending" &&
+        offer.kind !== "military" &&
+        offer.fromIso3 === fromIso3 &&
+        offer.toIso3 === toIso3
+          ? offer.sellOil
+          : 0
+      ),
+      0,
+    );
+
+  const pendingMilitaryCommitted = (
+    fromIso3: string,
+    toIso3: string,
+    itemType: MilitaryMarketItemType,
+  ): number =>
+    allTradeOffers.reduce(
+      (sum, offer) => sum + (
+        offer.status === "pending" &&
+        offer.kind === "military" &&
+        offer.fromIso3 === fromIso3 &&
+        offer.toIso3 === toIso3 &&
+        offer.militaryItemType === itemType
+          ? offer.militaryQuantity ?? 0
+          : 0
+      ),
+      0,
+    );
+
+  // ── AI petrol satış teklifleri (her 60 tick'te bir) ──────────────────────
+  // AI ülkeler çıkarlarına göre: fazla petrolleri varsa, hazineleri azsa ya da
+  // savaş giderleri için gelire ihtiyaçları varsa oyuncuya teklif yapar.
+  // Aynı anda birden fazla farklı AI ülkesinden teklif gelebilir.
+  if (now > 0 && now % 60 === 0) {
     for (const [playerIso3] of playerEntries) {
       const playerGold = state.treasury?.[playerIso3] ?? 0;
-      const hasPending = state.tradeOffers.some(
-        (o) => o.toIso3 === playerIso3 && o.status === "pending" && state.countries[o.fromIso3]?.type !== "player",
-      );
-      if (!hasPending && playerGold > 50 && aiWithOil.length > 0) {
-        // Each player gets a different AI seller so offers don't look identical.
-        const slotIndex = ((now / 90) | 0) ^ playerIso3.charCodeAt(0);
-        const aiIso3 = aiWithOil[slotIndex % aiWithOil.length]!;
-        const aiOil = Math.floor(state.oil?.[aiIso3] ?? 0);
-        const sellAmt = Math.min(Math.floor(aiOil * 0.12), 80);
-        const goldReq = Math.round(sellAmt * OIL_GOLD_RATE);
-        if (sellAmt > 0 && goldReq <= playerGold) {
-          proposeTradeOffer(state, aiIso3, playerIso3, sellAmt, goldReq, 0, 0);
+      const playerOil  = Math.floor(state.oil?.[playerIso3] ?? 0);
+      if (playerGold <= 30) continue;
+      const perOfferBudget = Math.floor(playerGold * 0.22);
+
+      // ── AI ülkeler SATMAK istiyor ────────────────────────────────────────
+      const rankedOilSellers = aiEntries
+        .map(([aiIso3]) => {
+          const relation   = relationBetween(aiIso3, playerIso3);
+          const treasury   = state.treasury?.[aiIso3] ?? 0;
+          const rawOil     = Math.floor(state.oil?.[aiIso3] ?? 0);
+          const committed  = pendingOilCommitted(aiIso3, playerIso3);
+          const available  = rawOil - committed;
+          const warCount   = (state.warsByCountry?.[aiIso3] ?? []).length;
+          // Büyük petrol üreticileri daha düşük rezerv tutar
+          const isOilRich  = rawOil > 70;
+          const reserve    = warCount > 0
+            ? (isOilRich ? 70 : 110)
+            : (isOilRich ? 18 : 32);
+          const surplus    = Math.max(0, available - reserve);
+
+          // İlgi skoru: fazla petrol + hazine baskısı + ilişki bonusu + savaş gelir ihtiyacı
+          const treasuryPressure = Math.max(0, 450 - treasury) * 0.55;
+          const warIncomePressure = warCount > 0 ? 50 : 0;
+          const allyBonus    = relation >= 60 ? 25 : 0;
+          const interest     = surplus * 1.3 + treasuryPressure + warIncomePressure + relation * 0.7 + allyBonus;
+          return { aiIso3, relation, treasury, surplus, isOilRich, interest };
+        })
+        .filter(({ aiIso3, surplus }) => !isAtWar(aiIso3, playerIso3) && surplus >= 5)
+        .sort((a, b) => b.interest - a.interest);
+
+      let oilOffersCreated = 0;
+      for (const seller of rankedOilSellers) {
+        if (oilOffersCreated >= 5) break;
+        // Aynı satıcıdan zaten bekleyen teklif varsa atla
+        const hasPending = state.tradeOffers.some(
+          (o) => o.status === "pending" && o.kind !== "military" &&
+                 o.fromIso3 === seller.aiIso3 && o.toIso3 === playerIso3 && o.sellOil > 0,
+        );
+        if (hasPending) continue;
+
+        // Fiyat: ilişki indirimi + hazine aciliyeti indirimi
+        const relDiscount  = seller.relation >= 65 ? 0.80
+          : seller.relation >= 35  ? 0.88
+          : seller.relation >= 5   ? 0.95
+          : seller.relation < -20  ? 1.18 : 1.06;
+        const urgDiscount  = seller.treasury < 100 ? 0.78
+          : seller.treasury < 200 ? 0.87
+          : seller.treasury < 350 ? 0.95 : 1.0;
+        const price        = Math.max(2, Math.round(OIL_GOLD_RATE * relDiscount * urgDiscount));
+        const sellFraction = seller.treasury < 120 ? 0.42
+          : seller.treasury < 260 ? 0.30 : 0.18;
+        const targetAmount = Math.min(150, Math.max(5, Math.floor(seller.surplus * sellFraction)));
+        const affordAmount = Math.floor(perOfferBudget / price);
+        const sellAmount   = Math.min(targetAmount, affordAmount);
+        if (sellAmount < 5) continue;
+
+        proposeTradeOffer(state, seller.aiIso3, playerIso3, sellAmount, sellAmount * price, 0, 0);
+        oilOffersCreated++;
+      }
+
+      // ── AI ülkeler petrol ALMAK istiyor (oyuncunun petrol fazlası varsa) ─
+      // Petrol açığı olan, altını olan ve ilişkisi olumlu AI ülkeler oyuncudan
+      // satın alma teklifi yapar.
+      if (playerOil >= 25) {
+        const oilBuyerCandidates = aiEntries
+          .map(([aiIso3]) => {
+            const relation  = relationBetween(aiIso3, playerIso3);
+            if (relation < -15 || isAtWar(aiIso3, playerIso3)) return null;
+            const treasury  = state.treasury?.[aiIso3] ?? 0;
+            if (treasury < 60) return null;
+            const aiOil     = Math.floor(state.oil?.[aiIso3] ?? 0);
+            const warCount  = (state.warsByCountry?.[aiIso3] ?? []).length;
+            const needLevel = warCount > 0 ? 90 : 45;
+            const deficit   = Math.max(0, needLevel - aiOil);
+            if (deficit < 8) return null;
+            // Savaştaki ya da fakir AI ülkeler daha çok almak ister
+            const urgency   = warCount > 0 ? 1.6 : 1.0;
+            const score     = deficit * 1.4 * urgency + Math.min(treasury, 600) * 0.04 + relation * 0.5;
+            return { aiIso3, relation, treasury, deficit, score };
+          })
+          .filter(Boolean)
+          .sort((a, b) => b!.score - a!.score)
+          .slice(0, 2) as Array<{ aiIso3: string; relation: number; treasury: number; deficit: number; score: number }>;
+
+        for (const buyer of oilBuyerCandidates) {
+          const hasPending = state.tradeOffers.some(
+            (o) => o.status === "pending" && o.kind !== "military" &&
+                   o.fromIso3 === buyer.aiIso3 && o.toIso3 === playerIso3 && o.buyOil > 0,
+          );
+          if (hasPending) continue;
+          // Alıcı biraz prim öder; ilişki ne kadar iyiyse prim o kadar cömert
+          const premium   = buyer.relation >= 50 ? 1.12 : buyer.relation >= 20 ? 1.06 : 1.0;
+          const price     = Math.max(3, Math.round(OIL_GOLD_RATE * premium));
+          const buyAmount = Math.min(
+            Math.floor(playerOil * 0.30),
+            Math.floor(buyer.deficit * 0.65),
+            Math.floor(buyer.treasury * 0.28 / price),
+          );
+          if (buyAmount < 5) continue;
+          // fromIso3 = AI (teklifi yapan), buyOil = AI satın almak istediği miktar
+          proposeTradeOffer(state, buyer.aiIso3, playerIso3, 0, 0, buyAmount, buyAmount * price);
         }
       }
     }
   }
 
-  // AI occasionally sends military equipment offers (every 120 ticks), so
-  // weapons, tanks and aircraft arrive in the same inbox as oil offers.
-  if (now > 0 && now % 120 === 0) {
-    const MILITARY_SELL_ITEMS: MilitaryMarketItemType[] = ["weapon", "tanks", "armored_vehicle", "aircraft", "attack_helicopter"];
+  // ── AI ekipman SATMA teklifleri (her 90 tick'te) ─────────────────────────
+  // AI ülkeler: stok fazlası, hazine baskısı, ilişki ve savaş durumuna göre
+  // oyuncuya silah/ekipman satmak ister. Müttefik ülkeler indirimli teklif yapar.
+  // Düşman ülkeler (düşük ilişki) teklif yapmaz.
+  if (now > 0 && now % 90 === 0) {
+    const MILITARY_SELL_ITEMS: MilitaryMarketItemType[] = [
+      "weapon", "tanks", "armored_vehicle", "aircraft", "attack_helicopter",
+      "warships", "missile_short_range", "missile_cruise", "missile_icbm", "missile_nuclear",
+    ];
     const DEFAULT_PRICES: Record<MilitaryMarketItemType, number> = {
-      weapon: 2, tanks: 4, armored_vehicle: 3, attack_helicopter: 10, aircraft: 14,
-      warships: 14, missile_short_range: 30, missile_cruise: 50, missile_icbm: 120, missile_nuclear: 200,
+      weapon: 2, tanks: 4, armored_vehicle: 3, attack_helicopter: 10,
+      aircraft: 14, warships: 14, missile_short_range: 30, missile_cruise: 50,
+      missile_icbm: 120, missile_nuclear: 200,
     };
-    const aiCountries = Object.entries(state.countries)
-      .filter(([, ctrl]) => ctrl?.type !== "player")
-      .map(([iso3]) => iso3);
+    // Oyuncunun "normal" ihtiyaç seviyeleri — savaştaysa daha fazla talep eder
+    const playerNeedLevel: Record<MilitaryMarketItemType, number> = {
+      weapon: 70, tanks: 30, armored_vehicle: 35, attack_helicopter: 12,
+      aircraft: 18, warships: 12, missile_short_range: 5,
+      missile_cruise: 4, missile_icbm: 2, missile_nuclear: 1,
+    };
 
-    // Cycle through a subset of AI countries each period so the offers stay varied.
-    const startIdx = ((now / 120) | 0) % Math.max(1, aiCountries.length);
-    const batch = aiCountries.slice(startIdx, startIdx + 4).concat(aiCountries.slice(0, Math.max(0, startIdx + 4 - aiCountries.length)));
+    for (const [playerIso3] of playerEntries) {
+      const playerGold    = state.treasury?.[playerIso3] ?? 0;
+      if (playerGold <= 50) continue;
+      const perOfferBudget = Math.floor(playerGold * 0.20);
+      const playerAtWar   = (state.warsByCountry?.[playerIso3] ?? []).length > 0 ||
+        (state.countries[playerIso3]?.type === "player" && (state.atWarWith ?? []).length > 0);
 
-    for (const [playerIso3] of Object.entries(state.countries).filter(([, ctrl]) => ctrl?.type === "player")) {
-      const aiIso3 = batch.find((candidate) => countryMarketStock(
-        state,
-        candidate,
-        MILITARY_SELL_ITEMS[(((now / 120) | 0) ^ candidate.charCodeAt(0)) % MILITARY_SELL_ITEMS.length]!,
-      ) >= 5);
-      if (!aiIso3) continue;
-      const slotSeed = ((now / 120) | 0) ^ aiIso3.charCodeAt(0) ^ (aiIso3.charCodeAt(1) ?? 0);
-      const itemType = MILITARY_SELL_ITEMS[slotSeed % MILITARY_SELL_ITEMS.length]!;
-      const stock = countryMarketStock(state, aiIso3, itemType);
-      const sellQty = Math.min(Math.floor(stock * 0.25), 40);
-      const price = Math.round(DEFAULT_PRICES[itemType] * (0.8 + ((slotSeed % 5) * 0.1)));
-      const hasPending = state.tradeOffers.some(
-        (offer) => offer.fromIso3 === aiIso3 && offer.toIso3 === playerIso3 && offer.kind === "military" && offer.status === "pending",
-      );
-      if (!hasPending && sellQty > 0) {
-        proposeMilitaryTradeOffer(state, aiIso3, playerIso3, aiIso3, playerIso3, itemType, sellQty, price);
+      const candidateOffers = aiEntries.flatMap(([aiIso3]) => {
+        const relation      = relationBetween(aiIso3, playerIso3);
+        const treasury      = state.treasury?.[aiIso3] ?? 0;
+        const aiAtWar       = (state.warsByCountry?.[aiIso3] ?? []).length > 0;
+        // Savaştaki bir düşmana silah satmaz; düşman ilişkide de satmaz
+        if (isAtWar(aiIso3, playerIso3) || relation < -30) return [];
+        const isAlly        = relation >= 60;
+        // Müttefik ülkeler daha cömert rezerv koyar → daha çok satar
+        const reserveFactor = isAlly ? 0.28 : aiAtWar ? 0.72 : 0.38;
+
+        return MILITARY_SELL_ITEMS.flatMap((itemType) => {
+          const stock     = Math.floor(countryMarketStock(state, aiIso3, itemType));
+          const committed = pendingMilitaryCommitted(aiIso3, playerIso3, itemType);
+          const available = Math.max(0, stock - committed);
+          const reserve   = Math.max(isAlly ? 2 : 3, Math.ceil(stock * reserveFactor));
+          const surplus   = available - reserve;
+          if (surplus < 1) return [];
+
+          const playerStock = countryMarketStock(state, playerIso3, itemType);
+          const need      = Math.max(0, playerNeedLevel[itemType] * (playerAtWar ? 1.4 : 1) - playerStock);
+
+          // Skor: fazlalık + hazine baskısı + talep + ilişki + müttefik bonusu
+          const score =
+            surplus * (treasury < 200 ? 1.45 : 1.0) +
+            need * 0.55 +
+            relation * 0.22 +
+            (treasury < 150 ? 38 : treasury < 250 ? 18 : 0) +
+            (isAlly ? 20 : 0) +
+            // Ortak düşman varsa silah satmak daha cazip
+            (aiAtWar && playerAtWar ? 15 : 0);
+          return [{ aiIso3, itemType, relation, treasury, stock, surplus, score, isAlly }];
+        });
+      }).sort((a, b) => b.score - a.score);
+
+      let militaryOffersCreated = 0;
+      for (const candidate of candidateOffers) {
+        if (militaryOffersCreated >= 5) break;
+        const duplicate = state.tradeOffers.some(
+          (o) => o.status === "pending" && o.kind === "military" &&
+                 o.fromIso3 === candidate.aiIso3 && o.toIso3 === playerIso3 &&
+                 o.militaryItemType === candidate.itemType,
+        );
+        if (duplicate) continue;
+
+        // Fiyat: müttefik indirimi + hazine baskısı indirimi
+        const relDiscount  = candidate.isAlly ? 0.80
+          : candidate.relation >= 30 ? 0.90
+          : candidate.relation >= 0  ? 0.97 : 1.10;
+        const urgDiscount  = candidate.treasury < 150 ? 0.80
+          : candidate.treasury < 280 ? 0.92 : 1.0;
+        const price        = Math.max(
+          1, Math.round(DEFAULT_PRICES[candidate.itemType] * relDiscount * urgDiscount),
+        );
+        const sellFraction = candidate.treasury < 200 ? 0.38 : 0.24;
+        const targetQty    = Math.min(50, Math.max(1, Math.floor(candidate.surplus * sellFraction)));
+        const affordQty    = Math.floor(perOfferBudget / price);
+        const quantity     = Math.min(targetQty, affordQty);
+        if (quantity < 1) continue;
+
+        const id = proposeMilitaryTradeOffer(
+          state, candidate.aiIso3, playerIso3,
+          candidate.aiIso3, playerIso3,
+          candidate.itemType, quantity, price,
+        );
+        if (id) militaryOffersCreated++;
+      }
+    }
+  }
+
+  // ── AI ekipman SATIN ALMA teklifleri (her 90 tick'te, 45 tick kaymış) ────
+  // Savaşta olan veya askeri stoğu kritik seviyede düşen AI ülkeler oyuncudan
+  // ekipman satın almak için teklif gönderir. Bu tamamen yeni bir özellik:
+  // AI artık pasif satıcı değil, aktif alıcı da olabilir.
+  if (now > 0 && now % 90 === 45) {
+    const BUY_ITEMS: MilitaryMarketItemType[] = [
+      "weapon", "tanks", "armored_vehicle", "aircraft", "attack_helicopter",
+      "warships", "missile_short_range", "missile_cruise",
+    ];
+    const FAIR_PRICES: Record<MilitaryMarketItemType, number> = {
+      weapon: 2, tanks: 4, armored_vehicle: 3, attack_helicopter: 10,
+      aircraft: 14, warships: 14, missile_short_range: 30, missile_cruise: 50,
+      missile_icbm: 120, missile_nuclear: 200,
+    };
+    // Bir AI ülkenin savaşa yetecek kadar "minimum stok" ihtiyacı
+    const AI_MIN_NEED: Record<MilitaryMarketItemType, number> = {
+      weapon: 40, tanks: 15, armored_vehicle: 20, attack_helicopter: 6,
+      aircraft: 8, warships: 5, missile_short_range: 2,
+      missile_cruise: 1, missile_icbm: 0, missile_nuclear: 0,
+    };
+
+    for (const [playerIso3] of playerEntries) {
+      const playerGold  = state.treasury?.[playerIso3] ?? 0;
+      const playerAtWar = (state.warsByCountry?.[playerIso3] ?? []).length > 0 ||
+        (state.countries[playerIso3]?.type === "player" && (state.atWarWith ?? []).length > 0);
+
+      // Her AI ülke kendi ihtiyaçlarını değerlendirir
+      for (const [aiIso3] of aiEntries) {
+        const relation   = relationBetween(aiIso3, playerIso3);
+        // Düşman ilişkide veya savaş halinde alım teklifi yapmaz
+        if (relation < -10 || isAtWar(aiIso3, playerIso3)) continue;
+        const treasury   = state.treasury?.[aiIso3] ?? 0;
+        if (treasury < 80) continue; // Altını yoksa satın alamaz
+
+        const aiAtWar    = (state.warsByCountry?.[aiIso3] ?? []).length > 0;
+        const isAlly     = relation >= 60;
+
+        // Sadece gerçekten savaşta olan veya çok düşük stoklu AI ülkeler alım yapar
+        let boughtThisCycle = 0;
+        for (const itemType of BUY_ITEMS) {
+          if (boughtThisCycle >= 2) break; // Bir ülke aynı dönemde en fazla 2 çeşit alım yapar
+
+          const aiStock    = Math.floor(countryMarketStock(state, aiIso3, itemType));
+          const minNeed    = AI_MIN_NEED[itemType] * (aiAtWar ? 1.5 : 1.0);
+          const deficit    = Math.max(0, minNeed - aiStock);
+          if (deficit < 1) continue; // İhtiyacı yoksa teklif vermez
+
+          const playerStock = countryMarketStock(state, playerIso3, itemType);
+          const playerSurplus = Math.max(0, playerStock - AI_MIN_NEED[itemType] * 1.5);
+          if (playerSurplus < 1) continue; // Oyuncunun satacak fazlası yoksa teklif yapmaz
+
+          // Zaten bekleyen alım teklifi varsa tekrar teklif verme
+          const hasPending = state.tradeOffers.some(
+            (o) => o.status === "pending" && o.kind === "military" &&
+                   o.fromIso3 === aiIso3 && o.toIso3 === playerIso3 &&
+                   o.militaryItemType === itemType &&
+                   o.militaryBuyerIso3 === aiIso3,
+          );
+          if (hasPending) continue;
+
+          // Alım fiyatı: AI biraz prim öder çünkü ihtiyacı var
+          // Müttefike daha fazla prim, düşmana (ama kabul edilebilir ilişkide) daha az
+          const urgencyPremium = aiAtWar ? 1.20 : 1.05;
+          const allyPremium    = isAlly  ? 1.10 : 1.0;
+          const price          = Math.max(
+            1,
+            Math.round(FAIR_PRICES[itemType] * urgencyPremium * allyPremium),
+          );
+          // Ne kadar alacak? Açığını kapatacak kadar, ama oyuncunun veremeceği kadar değil
+          const wantQty     = Math.min(
+            Math.ceil(deficit * 0.7),
+            Math.floor(playerSurplus * 0.40),
+            Math.floor(treasury * 0.20 / price),
+          );
+          if (wantQty < 1) continue;
+          const totalCost   = Math.round(wantQty * price);
+          if (totalCost > treasury * 0.35) continue; // Hazinesinin %35'inden fazlasını harcamaz
+
+          // Oyuncu yoksa almak istemez (kalibrasyon kontrolü)
+          if (playerGold < 0) continue;
+
+          // AI alıcı olarak teklif gönder: fromIso3=AI, toIso3=player, seller=player, buyer=AI
+          const id = proposeMilitaryTradeOffer(
+            state, aiIso3, playerIso3,
+            playerIso3, aiIso3, // sellerIso3=oyuncu, buyerIso3=AI
+            itemType, wantQty, price,
+          );
+          if (id) boughtThisCycle++;
+        }
       }
     }
   }
