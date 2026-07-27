@@ -21,7 +21,6 @@ import {
   Coins,
   Package,
   ChevronRight,
-  Truck,
   Wind,
   Ship,
   Rocket,
@@ -41,6 +40,7 @@ import {
   OIL_GOLD_RATE,
 } from "@workspace/game-engine";
 import { leaderPhotoSrc } from "@/lib/countryLeaders";
+import { ArmoredVehicleIcon } from "@/components/ArmoredVehicleIcon";
 
 export type DiplomacyAction =
   | "attack"
@@ -512,7 +512,7 @@ function GenelTab({
 
 interface MilitaryItemMeta {
   label: string;
-  emoji: string;
+  emoji: React.ReactNode;
   icon: React.ReactNode;
   color: string;
   defaultPrice: number;
@@ -521,7 +521,7 @@ interface MilitaryItemMeta {
 const MILITARY_ITEMS: { type: MilitaryMarketItemType; meta: MilitaryItemMeta }[] = [
   { type: "weapon",            meta: { label: "Silah",             emoji: "⚔️",  icon: <Sword  className="w-3 h-3" />, color: "#f59e0b", defaultPrice: 2  } },
   { type: "tanks",             meta: { label: "Tank",              emoji: "🛡️", icon: <Shield className="w-3 h-3" />, color: "#fb923c", defaultPrice: 4  } },
-  { type: "armored_vehicle",   meta: { label: "Zırhlı Araç",       emoji: "🚜",  icon: <Truck  className="w-3 h-3" />, color: "#4ade80", defaultPrice: 3  } },
+  { type: "armored_vehicle",   meta: { label: "Zırhlı Araç",       emoji: <ArmoredVehicleIcon className="w-4 h-4 text-green-400" />, icon: <ArmoredVehicleIcon className="w-3 h-3 text-green-400" />, color: "#4ade80", defaultPrice: 3  } },
   { type: "attack_helicopter", meta: { label: "Savaş Helikopteri", emoji: "🚁",  icon: <Wind   className="w-3 h-3" />, color: "#2dd4bf", defaultPrice: 10 } },
   { type: "aircraft",          meta: { label: "Savaş Uçağı",       emoji: "✈️",  icon: <Wind   className="w-3 h-3" />, color: "#38bdf8", defaultPrice: 14 } },
   { type: "warships",          meta: { label: "Savaş Gemisi",      emoji: "🚢",  icon: <Ship   className="w-3 h-3" />, color: "#818cf8", defaultPrice: 14 } },

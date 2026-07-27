@@ -24,6 +24,7 @@ import {
 } from "@workspace/game-engine";
 import type { GameState } from "@workspace/game-engine";
 import { useLanguage } from "@/lib/i18n";
+import { ArmoredVehicleIcon } from "@/components/ArmoredVehicleIcon";
 
 /**
  * Military actions, decoupled from any particular store so this component
@@ -71,7 +72,8 @@ function Bar({ value, max, color }: { value: number; max: number; color: string 
   );
 }
 
-function DomainIcon({ domain, className = "w-3 h-3" }: { domain: string; className?: string }) {
+function DomainIcon({ domain, unitId, className = "w-3 h-3" }: { domain: string; unitId?: string; className?: string }) {
+  if (unitId === "armored_vehicle") return <ArmoredVehicleIcon className={`${className} text-green-400`} />;
   if (domain === "air") return <Wind className={`${className} text-sky-400`} />;
   if (domain === "sea") return <Anchor className={`${className} text-blue-400`} />;
   return <Sword className={`${className} text-amber-400`} />;
@@ -150,7 +152,7 @@ function FormationZoneBuilder({
                       className={`group flex items-center gap-1 px-1.5 py-1 rounded border ${cfg.border}
                         bg-black/25 hover:bg-black/50 transition-all cursor-pointer`}
                     >
-                      <DomainIcon domain={def.domain} className="w-2.5 h-2.5 shrink-0" />
+                      <DomainIcon domain={def.domain} unitId={uid} className="w-2.5 h-2.5 shrink-0" />
                       <span className={`text-[9px] font-serif leading-none ${cfg.header}`}>{def.labelTr}</span>
                       {cnt !== undefined && (
                         <span className="text-[8px] font-mono text-muted-foreground/55 shrink-0">{cnt}</span>
@@ -592,7 +594,7 @@ function RecruitPanel({ playerCountryIso3, state, fmtFull, actions }: MilitaryTa
                 }`}
               >
                 <div className="flex items-center gap-1.5">
-                  <DomainIcon domain={def.domain} className="w-3 h-3" />
+                  <DomainIcon domain={def.domain} unitId={uid} className="w-3 h-3" />
                   <span className={`text-[10px] flex-1 font-serif leading-none ${active ? "text-foreground" : unlocked ? "text-muted-foreground" : "text-muted-foreground/50"}`}>
                     {def.labelTr}
                   </span>

@@ -3,6 +3,7 @@
  * Kara · Hava · Deniz · Stratejik Silahlar
  */
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { X, Rocket } from "lucide-react";
 import type { GameState } from "@workspace/game-engine";
 import {
@@ -10,6 +11,7 @@ import {
   MISSILE_TYPE_IDS,
   countryMissileInventory,
 } from "@workspace/game-engine";
+import { ArmoredVehicleIcon } from "@/components/ArmoredVehicleIcon";
 
 // ── yardımcılar ───────────────────────────────────────────────────────────────
 
@@ -31,7 +33,8 @@ type CategoryTab = InventoryCategory | "missiles";
 
 interface DepotItem {
   id: string;
-  emoji: string;
+  icon?: ReactNode;
+  emoji?: string;
   label: string;
   color: string;
   accent: string;
@@ -72,7 +75,7 @@ const CATEGORY_META: Record<CategoryTab, {
 const DEPOT_ITEMS: Record<InventoryCategory, DepotItem[]> = {
   land: [
     { id: "weapon",          emoji: "⚔️",  label: "Silah ve Piyade",  color: "text-amber-400", accent: "bg-amber-400/10 border-amber-800/40" },
-    { id: "armored_vehicle", emoji: "🚜", label: "Zırhlı Araç",       color: "text-green-400", accent: "bg-green-400/10 border-green-800/40" },
+    { id: "armored_vehicle", icon: <ArmoredVehicleIcon className="w-7 h-7 text-green-400" />, label: "Zırhlı Araç", color: "text-green-400", accent: "bg-green-400/10 border-green-800/40" },
     { id: "tank",            emoji: "🛡️", label: "Tank",              color: "text-orange-400", accent: "bg-orange-400/10 border-orange-800/40" },
     { id: "artillery",       emoji: "💥",  label: "Topçu",             color: "text-yellow-400", accent: "bg-yellow-400/10 border-yellow-800/40" },
     { id: "air_defense",     emoji: "🎯",  label: "Hava Savunma",      color: "text-lime-400", accent: "bg-lime-400/10 border-lime-800/40" },
@@ -186,7 +189,7 @@ export function MilitaryInventoryModal({ state, countryIso3, onClose }: Props) {
                   </span>
                   <span className="text-[9px] text-zinc-600">Depo stoğu</span>
                 </div>
-                {DEPOT_ITEMS[activeCategory].map(({ id, emoji, label, color, accent }) => {
+                {DEPOT_ITEMS[activeCategory].map(({ id, icon, emoji, label, color, accent }) => {
                   const count = rawStockpile[id] ?? 0;
                   const has = count > 0;
                   return (
@@ -195,7 +198,7 @@ export function MilitaryInventoryModal({ state, countryIso3, onClose }: Props) {
                       className={`flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors
                         ${has ? accent : "bg-zinc-900/30 border-zinc-800/40 opacity-50"}`}
                     >
-                      <span className="text-2xl leading-none">{emoji}</span>
+                      <span className="w-7 flex items-center justify-center text-2xl leading-none">{icon ?? emoji}</span>
                       <span className={`flex-1 text-sm font-semibold ${has ? color : "text-zinc-500"}`}>{label}</span>
                       <span className={`text-lg font-bold font-mono tabular-nums ${has ? color : "text-zinc-600"}`}>
                         {has ? fmt(count) : "—"}

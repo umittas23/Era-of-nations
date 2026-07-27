@@ -1,6 +1,6 @@
 /** Teklif gelen kutusu: askeri ekipman ve petrol ticaret teklifleri. */
 import { useState } from "react";
-import { Sword, ShoppingCart, X, Shield, Rocket, Ship, Wind, Truck, ArrowLeftRight } from "lucide-react";
+import { Sword, ShoppingCart, X, Shield, Rocket, Ship, Wind, ArrowLeftRight } from "lucide-react";
 import {
   MISSILE_DEFS,
   type MilitaryMarketItemType,
@@ -9,12 +9,13 @@ import {
 } from "@workspace/game-engine";
 import { CountryFlag } from "@/components/CountryFlag";
 import { countryDisplayName } from "@/lib/countryNamesTr";
+import { ArmoredVehicleIcon } from "@/components/ArmoredVehicleIcon";
 
 // ── Item metadata ─────────────────────────────────────────────────────────────
 
 interface ItemMeta {
   label: string;
-  emoji: string;
+  emoji: React.ReactNode;
   category: "units" | "missiles";
   defaultPrice: number;
   icon: React.ReactNode;
@@ -24,7 +25,7 @@ interface ItemMeta {
 const ITEM_META: Record<MilitaryMarketItemType, ItemMeta> = {
   weapon:             { label: "Silah",                      emoji: "⚔️",  category: "units",    defaultPrice: 2,     icon: <Sword  className="w-3 h-3" />, color: "text-amber-400" },
   tanks:              { label: "Tank",                       emoji: "🛡️", category: "units",    defaultPrice: 4,     icon: <Shield className="w-3 h-3" />, color: "text-orange-400" },
-  armored_vehicle:    { label: "Zırhlı Araç",               emoji: "🚜",  category: "units",    defaultPrice: 3,     icon: <Truck  className="w-3 h-3" />, color: "text-green-400" },
+  armored_vehicle:    { label: "Zırhlı Araç",               emoji: <ArmoredVehicleIcon className="w-4 h-4 text-green-400" />, category: "units",    defaultPrice: 3,     icon: <ArmoredVehicleIcon className="w-3 h-3 text-green-400" />, color: "text-green-400" },
   attack_helicopter:  { label: "Savaş Helikopteri",          emoji: "🚁",  category: "units",    defaultPrice: 10,    icon: <Wind   className="w-3 h-3" />, color: "text-teal-400" },
   aircraft:           { label: "Savaş Uçağı",               emoji: "✈️",  category: "units",    defaultPrice: 14,    icon: <Wind   className="w-3 h-3" />, color: "text-sky-400" },
   warships:           { label: "Savaş Gemisi",               emoji: "🚢",  category: "units",    defaultPrice: 14,    icon: <Ship   className="w-3 h-3" />, color: "text-blue-400" },
