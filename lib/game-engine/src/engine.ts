@@ -1006,8 +1006,11 @@ export function createInitialState(
   for (const iso3 of countryIso3sForFactories) {
     const playerId = playerAssignments[iso3];
     if (!playerId) {
-      // Major powers get their specific factories; others get a level-1 weapon factory
-      militaryFactories[iso3] = MAJOR_POWER_FACTORIES[iso3] ?? { weapon_factory: 1 };
+      // Major powers get their specific starting factories; others start with none
+      // and must build factories themselves (same rule as the human player).
+      if (MAJOR_POWER_FACTORIES[iso3]) {
+        militaryFactories[iso3] = MAJOR_POWER_FACTORIES[iso3];
+      }
     }
   }
 
