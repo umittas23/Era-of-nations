@@ -845,11 +845,9 @@ function drawArmyToken(
   /** Current rAF time for animation (e.g. performance.now()). Used by naval bob animation. */
   frameTime = 0,
 ) {
-  // Show ship icon when army is purely naval OR when it's a mixed army
-  // (land units + landing ships) currently located in a sea zone.
-  const naval = isNavalArmy(army) || (
-    (army.composition.landing_ship ?? 0) > 0 && isSeaZone(army.provinceId)
-  );
+  // Show ship icon when army is purely naval OR when it contains any landing
+  // ships — regardless of whether the army is currently on land or at sea.
+  const naval = isNavalArmy(army) || (army.composition.landing_ship ?? 0) > 0;
 
   // ── Naval fleet: dedicated ship silhouette rendering ─────────────────────
   if (naval) {
