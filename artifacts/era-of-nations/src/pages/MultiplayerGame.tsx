@@ -2818,7 +2818,6 @@ export default function MultiplayerGame() {
         targetIso3,
         playerId,
       });
-      toast({ title: `🚶 Geçiş İzni Talebi Gönderildi`, description: `${targetName} ülkesinden geçiş izni istendi.` });
       return;
     }
     const delta = ACTION_DELTA[action];
@@ -2936,8 +2935,6 @@ export default function MultiplayerGame() {
           // fromIso3 = the country that made the request; myCountryIso3 = granting country
           gameChannelRef.current?.send({ type: "acceptBorderPass", iso3: myCountryIso3, requesterIso3: fromIso3, playerId });
           gameChannelRef.current?.send({ type: "markNotificationsRead", ids: [notifId], playerId });
-          const fromName = (state.countryOverrides as Record<string, {name?:string}>|undefined)?.[fromIso3]?.name ?? fromIso3;
-          toast({ title: `✅ Geçiş İzni Verildi`, description: `${fromName} ordularınızın topraklarınızdan geçişine izin verdiniz.` });
         }}
         onRejectBorderPass={(notifId, fromIso3) => {
           // fromIso3 = the country that made the request; myCountryIso3 = rejecting country

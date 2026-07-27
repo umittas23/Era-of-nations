@@ -826,19 +826,9 @@ export default function Game() {
 
     if (action === "border_pass") {
       const granted = requestBorderPassFrom(iso3);
-      if (granted) {
-        toast({
-          title: t.diplomacyToast.border_pass_granted.title(name),
-          description: t.diplomacyToast.border_pass_granted.desc,
-        });
-      } else {
+      if (!granted) {
         const currentTarget = targetRelationsRef.current[iso3] ?? relations[iso3] ?? 0;
         targetRelationsRef.current = { ...targetRelationsRef.current, [iso3]: Math.max(-100, currentTarget - 2) };
-        toast({
-          title: t.diplomacyToast.border_pass_denied.title(name),
-          description: t.diplomacyToast.border_pass_denied.desc,
-          variant: "destructive",
-        });
       }
       return;
     }
