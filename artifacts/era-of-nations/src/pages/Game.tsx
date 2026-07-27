@@ -132,15 +132,13 @@ export default function Game() {
   const acceptTradeOfferAction          = useSinglePlayerStore((s) => s.acceptTradeOfferAction);
   const rejectTradeOfferAction          = useSinglePlayerStore((s) => s.rejectTradeOfferAction);
   const counterTradeOfferAction         = useSinglePlayerStore((s) => s.counterTradeOfferAction);
-  const bilateralMilitaryTradeAction    = useSinglePlayerStore((s) => s.bilateralMilitaryTradeAction);
+  const proposeMilitaryTradeOfferAction = useSinglePlayerStore((s) => s.proposeMilitaryTradeOfferAction);
+  const counterMilitaryTradeOfferAction = useSinglePlayerStore((s) => s.counterMilitaryTradeOfferAction);
   const launchMissileAction            = useSinglePlayerStore((s) => s.launchMissileAction);
   const buildArsenalAction             = useSinglePlayerStore((s) => s.buildArsenalAction);
   const buildPortAction                = useSinglePlayerStore((s) => s.buildPortAction);
   const enqueueMissileProductionAction = useSinglePlayerStore((s) => s.enqueueMissileProductionAction);
   const cancelMissileProductionAction  = useSinglePlayerStore((s) => s.cancelMissileProductionAction);
-  const postMilitaryListingAction      = useSinglePlayerStore((s) => s.postMilitaryListingAction);
-  const cancelMilitaryListingAction    = useSinglePlayerStore((s) => s.cancelMilitaryListingAction);
-  const buyMilitaryListingAction       = useSinglePlayerStore((s) => s.buyMilitaryListingAction);
   const proposeAlliance                = useSinglePlayerStore((s) => s.proposeAlliance);
   const breakAllianceWith              = useSinglePlayerStore((s) => s.breakAllianceWith);
   const callAllyToWarAction            = useSinglePlayerStore((s) => s.callAllyToWarAction);
@@ -932,7 +930,8 @@ export default function Game() {
         onRenameCountry={renameCountry}
         onChangeFlag={setCountryFlagOverride}
         ecoDetails={ecoDetails}
-        onOpenMarket={() => setShowMilitaryMarket(true)}
+         onOpenMarket={() => setShowMilitaryMarket(true)}
+         pendingTradeOffers={(state.tradeOffers ?? []).filter((o) => o.toIso3 === playerCountryIso3 && o.status === "pending").length}
         onOpenMilitary={() => setShowMilitaryInventory(true)}
         onOpenNaval={() => setShowNavalPanel(true)}
         notifications={state.gameNotifications ?? []}
@@ -1132,14 +1131,15 @@ export default function Game() {
             playerIso3={playerCountryIso3}
             state={state}
             onClose={() => setShowMilitaryMarket(false)}
-            onPostListing={(itemType, qty, price) => postMilitaryListingAction(itemType, qty, price)}
-            onCancelListing={(id) => cancelMilitaryListingAction(id)}
-            onBuyListing={(id, qty) => buyMilitaryListingAction(id, qty)}
             incomingOffers={(state.tradeOffers ?? []).filter((o) => o.toIso3 === playerCountryIso3)}
             outgoingPending={(state.tradeOffers ?? []).filter((o) => o.fromIso3 === playerCountryIso3 && o.status === "pending")}
             onAcceptOffer={(id) => acceptTradeOfferAction(id)}
             onRejectOffer={(id) => rejectTradeOfferAction(id)}
             onCounterOffer={(offer) => { setCounterOfferTarget(offer); setTradeTarget(offer.fromIso3); }}
+             onCounterMilitaryOffer={(offer, itemType, quantity, pricePerUnit) => {
+               const id = counterMilitaryTradeOfferAction(offer.id, itemType, quantity, pricePerUnit);
+               if (!id) toast({ title: "Karşı teklif gönderilemedi", description: "Stok veya altın koşulları uygun değil.", variant: "destructive" });
+             }}
           />
         )}
 
@@ -1174,12 +1174,14 @@ export default function Game() {
                 ? { ok: true }
                 : { ok: false, reason: "Teklif oluşturulamadı" }
             }
-            onMilitaryBuy={(itemType, quantity, pricePerUnit) =>
-              bilateralMilitaryTradeAction(playerCountryIso3, foreignPanel.iso3, itemType, quantity, pricePerUnit)
-            }
-            onMilitarySell={(itemType, quantity, pricePerUnit) =>
-              bilateralMilitaryTradeAction(foreignPanel.iso3, playerCountryIso3, itemType, quantity, pricePerUnit)
-            }
+             onMilitaryBuy={(itemType, quantity, pricePerUnit) => ({
+               ok: !!proposeMilitaryTradeOfferAction(foreignPanel.iso3, itemType, quantity, pricePerUnit, "buy"),
+               reason: "Teklif oluşturulamadı",
+             })}
+             onMilitarySell={(itemType, quantity, pricePerUnit) => ({
+               ok: !!proposeMilitaryTradeOfferAction(foreignPanel.iso3, itemType, quantity, pricePerUnit, "sell"),
+               reason: "Teklif oluşturulamadı",
+             })}
           />
         )}
 

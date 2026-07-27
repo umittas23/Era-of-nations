@@ -40,6 +40,8 @@ import {
   acceptTradeOffer,
   rejectTradeOffer,
   counterTradeOffer,
+  proposeMilitaryTradeOffer,
+  counterMilitaryTradeOffer,
   launchMissile,
   buildArsenal,
   buildPortAtProvince,
@@ -240,6 +242,8 @@ interface SinglePlayerStore {
   rejectTradeOfferAction: (offerId: string) => void;
   /** Reject the original offer and create a counter-offer (toIso3 is taken from original.fromIso3). Returns new offer id. */
   counterTradeOfferAction: (originalOfferId: string, sellOil: number, goldReceived: number, buyOil: number, goldPaid: number) => string;
+  proposeMilitaryTradeOfferAction: (targetIso3: string, itemType: MilitaryMarketItemType, quantity: number, pricePerUnit: number, direction: "buy" | "sell") => string;
+  counterMilitaryTradeOfferAction: (originalOfferId: string, itemType: MilitaryMarketItemType, quantity: number, pricePerUnit: number) => string;
   /** Post a military equipment listing on the global market. */
   postMilitaryListingAction: (itemType: MilitaryMarketItemType, quantity: number, pricePerUnit: number) => { ok: boolean; reason?: string };
   /** Cancel your own listing and get items back. */
@@ -885,6 +889,33 @@ export const useSinglePlayerStore = create<SinglePlayerStore>((set, get) => ({
     if (!state || !playerCountryIso3) return "";
     const id = counterTradeOffer(state, originalOfferId, playerCountryIso3, sellOil, goldReceived, buyOil, goldPaid);
     set({ state: refreshState(state) });
+    return id;
+  },
+
+  proposeMilitaryTradeOfferAction: (targetIso3, itemType, quantity, pricePerUnit, direction) => {
+    const { state, playerCountryIso3 } = get();
+    if (!state || !playerCountryIso3) return "";
+    const sellerIso3 = direction === "sell" ? playerCountryIso3 : targetIso3;
+    const buyerIso3 = direction === "buy" ? playerCountryIso3 : targetIso3;
+    const id = proposeMilitaryTradeOffer(
+      state,
+      playerCountryIso3,
+      targetIso3,
+      sellerIso3,
+      buyerIso3,
+      itemType,
+      quantity,
+      pricePerUnit,
+    );
+    if (id) set({ state: refreshState(state) });
+    return id;
+  },
+
+  counterMilitaryTradeOfferAction: (originalOfferId, itemType, quantity, pricePerUnit) => {
+    const { state, playerCountryIso3 } = get();
+    if (!state || !playerCountryIso3) return "";
+    const id = counterMilitaryTradeOffer(state, originalOfferId, playerCountryIso3, itemType, quantity, pricePerUnit);
+    if (id) set({ state: refreshState(state) });
     return id;
   },
 

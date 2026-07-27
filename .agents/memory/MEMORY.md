@@ -19,3 +19,4 @@
 - [Missile System Architecture](missile-system-arch.md) — three missile types in lib/game-engine/src/missiles.ts; missileImpactsRef plain-ref pattern for canvas explosion animation; MP host handles launchMissile action then immediately commitState + broadcasts.
 - [Alliance offer semantics](alliance-offer-semantics.md) — sending a proposal creates a pending offer; active alliance status requires explicit recipient acceptance.
 - [Religion & Sect System](religion-system.md) — static lib/game-engine/src/religions.ts; engine applies +8/+15 bonus at init; displayed in ForeignCountryPanel BilgiTab + CountryInfoPanel.
+- [Unified trade inbox](trade-inbox-architecture.md) — military equipment and oil proposals share one response inbox in both single and multiplayer.

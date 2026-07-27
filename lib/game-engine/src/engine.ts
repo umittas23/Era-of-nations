@@ -486,6 +486,15 @@ export interface TradeOffer {
   createdTick: number;
   status: "pending" | "accepted" | "rejected";
   respondedTick?: number;
+  /** Offer category. Missing on old saves means an oil offer. */
+  kind?: "oil" | "military";
+  /** Military offer payload. The seller and buyer are explicit because the
+   * proposer can either be the buyer or the seller. */
+  militarySellerIso3?: string;
+  militaryBuyerIso3?: string;
+  militaryItemType?: MilitaryMarketItemType;
+  militaryQuantity?: number;
+  militaryPricePerUnit?: number;
 }
 
 export interface NewGameOptions {
@@ -1128,7 +1137,7 @@ export function proposeTradeOffer(
 ): string {
   if (!state.tradeOffers) state.tradeOffers = [];
   const id = `to_${state.tick}_${fromIso3}_${Math.random().toString(36).slice(2, 6)}`;
-  state.tradeOffers.push({ id, fromIso3, toIso3, sellOil, goldReceived, buyOil, goldPaid, createdTick: state.tick, status: "pending" });
+  state.tradeOffers.push({ id, fromIso3, toIso3, sellOil, goldReceived, buyOil, goldPaid, createdTick: state.tick, status: "pending", kind: "oil" });
   return id;
 }
 
@@ -1136,6 +1145,21 @@ export function proposeTradeOffer(
 export function acceptTradeOffer(state: GameState, offerId: string): { ok: boolean; reason?: string } {
   const offer = state.tradeOffers?.find((o) => o.id === offerId && o.status === "pending");
   if (!offer) return { ok: false, reason: "Teklif bulunamadı" };
+  if (offer.kind === "military") {
+    if (!offer.militarySellerIso3 || !offer.militaryBuyerIso3 || !offer.militaryItemType) {
+      return { ok: false, reason: "Geçersiz askeri teklif" };
+    }
+    const result = bilateralMilitaryTrade(
+      state,
+      offer.militaryBuyerIso3,
+      offer.militarySellerIso3,
+      offer.militaryItemType,
+      offer.militaryQuantity ?? 0,
+      offer.militaryPricePerUnit ?? 0,
+    );
+    if (result.ok) { offer.status = "accepted"; offer.respondedTick = state.tick; }
+    return result;
+  }
   const result = tradeOil(state, offer.fromIso3, offer.toIso3, offer.sellOil, offer.goldReceived, offer.buyOil, offer.goldPaid);
   if (result.ok) { offer.status = "accepted"; offer.respondedTick = state.tick; }
   return result;
@@ -1172,6 +1196,71 @@ export function bilateralMilitaryTrade(
   state.treasury[sellerIso3] = (state.treasury[sellerIso3] ?? 0) + totalCost;
   grantMarketItems(state, buyerIso3, itemType, quantity);
   return { ok: true };
+}
+
+/** Create a pending military equipment offer. Nothing is transferred until
+ * the recipient accepts, so both sides can reject or counter the proposal. */
+export function proposeMilitaryTradeOffer(
+  state: GameState,
+  fromIso3: string,
+  toIso3: string,
+  sellerIso3: string,
+  buyerIso3: string,
+  itemType: MilitaryMarketItemType,
+  quantity: number,
+  pricePerUnit: number,
+): string {
+  if (fromIso3 === toIso3 || quantity <= 0 || pricePerUnit < 0) return "";
+  if (sellerIso3 !== fromIso3 && sellerIso3 !== toIso3) return "";
+  if (buyerIso3 !== fromIso3 && buyerIso3 !== toIso3) return "";
+  if (sellerIso3 === buyerIso3) return "";
+  if (countryMarketStock(state, sellerIso3, itemType) < quantity) return "";
+  if ((state.treasury?.[buyerIso3] ?? 0) < Math.round(quantity * pricePerUnit)) return "";
+  if (!state.tradeOffers) state.tradeOffers = [];
+  const id = `mo_${state.tick}_${fromIso3}_${Math.random().toString(36).slice(2, 6)}`;
+  state.tradeOffers.push({
+    id,
+    fromIso3,
+    toIso3,
+    sellOil: 0,
+    goldReceived: 0,
+    buyOil: 0,
+    goldPaid: 0,
+    createdTick: state.tick,
+    status: "pending",
+    kind: "military",
+    militarySellerIso3: sellerIso3,
+    militaryBuyerIso3: buyerIso3,
+    militaryItemType: itemType,
+    militaryQuantity: quantity,
+    militaryPricePerUnit: pricePerUnit,
+  });
+  return id;
+}
+
+/** Reject a military offer and create a new offer with the sides reversed. */
+export function counterMilitaryTradeOffer(
+  state: GameState,
+  originalOfferId: string,
+  counterFromIso3: string,
+  itemType: MilitaryMarketItemType,
+  quantity: number,
+  pricePerUnit: number,
+): string {
+  const original = state.tradeOffers?.find((o) => o.id === originalOfferId && o.kind === "military");
+  if (!original || !original.militarySellerIso3 || !original.militaryBuyerIso3) return "";
+  if (original.toIso3 !== counterFromIso3) return "";
+  rejectTradeOffer(state, originalOfferId);
+  return proposeMilitaryTradeOffer(
+    state,
+    counterFromIso3,
+    original.fromIso3,
+    original.militarySellerIso3,
+    original.militaryBuyerIso3,
+    itemType,
+    quantity,
+    pricePerUnit,
+  );
 }
 
 /**
@@ -1224,6 +1313,24 @@ export function tickTradeOffers(state: GameState): void {
     // 15-tick "deliberation" delay (~15 seconds at 1x speed)
     if (now - offer.createdTick < 15) continue;
 
+    if (offer.kind === "military") {
+      const quantity = offer.militaryQuantity ?? 0;
+      const price = offer.militaryPricePerUnit ?? 0;
+      const itemType = offer.militaryItemType;
+      const seller = offer.militarySellerIso3;
+      const buyer = offer.militaryBuyerIso3;
+      const accepted = !!itemType && !!seller && !!buyer &&
+        countryMarketStock(state, seller, itemType) >= quantity &&
+        (state.treasury?.[buyer] ?? 0) >= Math.round(quantity * price) &&
+        price >= 0;
+      const result = accepted
+        ? bilateralMilitaryTrade(state, buyer!, seller!, itemType!, quantity, price)
+        : { ok: false as const };
+      offer.status = result.ok ? "accepted" : "rejected";
+      offer.respondedTick = now;
+      continue;
+    }
+
     const oilUnits = offer.sellOil + offer.buyOil;
     const goldUnits = offer.goldReceived + offer.goldPaid;
     const rate = oilUnits > 0 ? goldUnits / oilUnits : 0;
@@ -1264,10 +1371,9 @@ export function tickTradeOffers(state: GameState): void {
     }
   }
 
-  // AI occasionally posts military market listings (every 120 ticks) so players
-  // can buy weapons/tanks/aircraft from AI countries via the trade panel.
+  // AI occasionally sends military equipment offers (every 120 ticks), so
+  // weapons, tanks and aircraft arrive in the same inbox as oil offers.
   if (now > 0 && now % 120 === 0) {
-    if (!state.militaryMarket) state.militaryMarket = [];
     const MILITARY_SELL_ITEMS: MilitaryMarketItemType[] = ["weapon", "tanks", "armored_vehicle", "aircraft", "attack_helicopter"];
     const DEFAULT_PRICES: Record<MilitaryMarketItemType, number> = {
       weapon: 2, tanks: 4, armored_vehicle: 3, attack_helicopter: 10, aircraft: 14,
@@ -1277,23 +1383,28 @@ export function tickTradeOffers(state: GameState): void {
       .filter(([, ctrl]) => ctrl?.type !== "player")
       .map(([iso3]) => iso3);
 
-    // Cycle through a subset of AI countries each period so the market stays varied
+    // Cycle through a subset of AI countries each period so the offers stay varied.
     const startIdx = ((now / 120) | 0) % Math.max(1, aiCountries.length);
     const batch = aiCountries.slice(startIdx, startIdx + 4).concat(aiCountries.slice(0, Math.max(0, startIdx + 4 - aiCountries.length)));
 
-    for (const aiIso3 of batch) {
-      // Pick a random military item this AI has surplus of
+    for (const [playerIso3] of Object.entries(state.countries).filter(([, ctrl]) => ctrl?.type === "player")) {
+      const aiIso3 = batch.find((candidate) => countryMarketStock(
+        state,
+        candidate,
+        MILITARY_SELL_ITEMS[(((now / 120) | 0) ^ candidate.charCodeAt(0)) % MILITARY_SELL_ITEMS.length]!,
+      ) >= 5);
+      if (!aiIso3) continue;
       const slotSeed = ((now / 120) | 0) ^ aiIso3.charCodeAt(0) ^ (aiIso3.charCodeAt(1) ?? 0);
       const itemType = MILITARY_SELL_ITEMS[slotSeed % MILITARY_SELL_ITEMS.length]!;
       const stock = countryMarketStock(state, aiIso3, itemType);
-      if (stock < 5) continue;
-      // Already has a listing for this item?
-      const alreadyListed = state.militaryMarket.some((l) => l.sellerIso3 === aiIso3 && l.itemType === itemType);
-      if (alreadyListed) continue;
       const sellQty = Math.min(Math.floor(stock * 0.25), 40);
-      if (sellQty <= 0) continue;
       const price = Math.round(DEFAULT_PRICES[itemType] * (0.8 + ((slotSeed % 5) * 0.1)));
-      postMilitaryListing(state, aiIso3, itemType, sellQty, price);
+      const hasPending = state.tradeOffers.some(
+        (offer) => offer.fromIso3 === aiIso3 && offer.toIso3 === playerIso3 && offer.kind === "military" && offer.status === "pending",
+      );
+      if (!hasPending && sellQty > 0) {
+        proposeMilitaryTradeOffer(state, aiIso3, playerIso3, aiIso3, playerIso3, itemType, sellQty, price);
+      }
     }
   }
 }

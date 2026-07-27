@@ -59,6 +59,8 @@ interface GameHeaderProps {
   onChangeFlag?: (flagId: string | null) => void;
   /** Opens the military market modal */
   onOpenMarket?: () => void;
+  /** Number of unread trade offers for the red inbox dot. */
+  pendingTradeOffers?: number;
   /** Opens the military inventory modal */
   onOpenMilitary?: () => void;
   /** Opens the naval management panel */
@@ -94,7 +96,7 @@ export function GameHeader({
   onTogglePaused, onSetSpeed, onExit, exitLabel,
   canSave, onSave, onLoadSlot, onDeleteSlot, loadSaveList,
   playerColor, onPlayerColorChange, chat, playersConfig, canControlSpeed = true,
-  countryOverride, onRenameCountry, onChangeFlag, ecoDetails, onOpenMarket, onOpenMilitary, onOpenNaval,
+  countryOverride, onRenameCountry, onChangeFlag, ecoDetails, onOpenMarket, pendingTradeOffers = 0, onOpenMilitary, onOpenNaval,
   notifications, allCountryOverrides, onAcceptAlliance, onRejectAlliance, onAcceptAllyCall, onRejectAllyCall, onMarkNotificationsRead,
 }: GameHeaderProps) {
   const { t } = useLanguage();
@@ -157,14 +159,22 @@ export function GameHeader({
               <div className="w-px h-5 bg-border/50" />
               <button
                 onClick={onOpenMarket}
-                className="flex items-center gap-1 hover:opacity-80 transition-opacity cursor-pointer"
-                title="Askeri Ticaret Pazarı"
+                className="relative flex items-center gap-1 hover:opacity-80 transition-opacity cursor-pointer"
+                title="Ticaret"
               >
                 <ShoppingCart className="w-3 h-3 text-amber-400" />
                 <div>
-                  <p className="text-[11px] font-mono font-bold text-foreground leading-tight">Pazar</p>
-                  <p className="text-[8px] text-muted-foreground leading-tight">ticaret</p>
+                  <p className="text-[11px] font-mono font-bold text-foreground leading-tight">Ticaret</p>
+                  <p className="text-[8px] text-muted-foreground leading-tight">teklifler</p>
                 </div>
+                {pendingTradeOffers > 0 && (
+                  <span
+                    aria-label={`${pendingTradeOffers} yeni teklif`}
+                    className="absolute -right-1 -top-1 min-w-[11px] h-[11px] rounded-full bg-red-500 border border-red-200/70 text-[7px] leading-[10px] text-white text-center font-bold shadow-[0_0_8px_rgba(239,68,68,0.8)]"
+                  >
+                    {pendingTradeOffers > 9 ? "9+" : pendingTradeOffers}
+                  </span>
+                )}
               </button>
             </>
           )}

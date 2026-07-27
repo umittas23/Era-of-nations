@@ -46,14 +46,12 @@ import {
   enqueueMissileProduction as engineEnqueueMissileProduction,
   cancelMissileProduction as engineCancelMissileProduction,
   proposeTradeOffer as engineProposeTradeOffer,
+  proposeMilitaryTradeOffer as engineProposeMilitaryTradeOffer,
   acceptTradeOffer as engineAcceptTradeOffer,
   rejectTradeOffer as engineRejectTradeOffer,
   counterTradeOffer as engineCounterTradeOffer,
+  counterMilitaryTradeOffer as engineCounterMilitaryTradeOffer,
   tickTradeOffers as engineTickTradeOffers,
-  postMilitaryListing as enginePostMilitaryListing,
-  cancelMilitaryListing as engineCancelMilitaryListing,
-  buyMilitaryListing as engineBuyMilitaryListing,
-  bilateralMilitaryTrade as engineBilateralMilitaryTrade,
   proposeAllianceToAI as engineProposeAlliance,
   tickAIAllianceOfferResponses as engineTickAIAllianceOfferResponses,
   respondToAllianceOffer as engineRespondToAllianceOffer,
@@ -1477,24 +1475,64 @@ export default function MultiplayerGame() {
         engineProposeTradeOffer(current, requester.country_iso3, msg.targetIso3, msg.sellOil, msg.goldReceived, msg.buyOil, msg.goldPaid);
         commitState();
         gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
+      } else if (msg.type === "proposeMilitaryTradeOffer") {
+        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
+        if (!requester?.country_iso3) return;
+        const sellerIso3 = msg.direction === "sell" ? requester.country_iso3 : msg.targetIso3;
+        const buyerIso3 = msg.direction === "buy" ? requester.country_iso3 : msg.targetIso3;
+        engineProposeMilitaryTradeOffer(
+          current,
+          requester.country_iso3,
+          msg.targetIso3,
+          sellerIso3,
+          buyerIso3,
+          msg.itemType as MilitaryMarketItemType,
+          msg.quantity,
+          msg.pricePerUnit,
+        );
+        commitState();
+        gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
       } else if (msg.type === "acceptTradeOffer") {
         const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
         if (!requester?.country_iso3) return;
+        const offer = current.tradeOffers?.find((item) => item.id === msg.offerId && item.status === "pending");
+        if (!offer || offer.toIso3 !== requester.country_iso3) return;
         engineAcceptTradeOffer(current, msg.offerId);
         commitState();
         gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
       } else if (msg.type === "rejectTradeOffer") {
         const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
         if (!requester?.country_iso3) return;
+        const offer = current.tradeOffers?.find((item) => item.id === msg.offerId && item.status === "pending");
+        if (!offer || offer.toIso3 !== requester.country_iso3) return;
         engineRejectTradeOffer(current, msg.offerId);
         commitState();
         gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
       } else if (msg.type === "counterTradeOffer") {
         const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
         if (!requester?.country_iso3) return;
+        const offer = current.tradeOffers?.find((item) => item.id === msg.originalOfferId && item.status === "pending");
+        if (!offer || offer.toIso3 !== requester.country_iso3) return;
         engineCounterTradeOffer(current, msg.originalOfferId, requester.country_iso3, msg.sellOil, msg.goldReceived, msg.buyOil, msg.goldPaid);
         commitState();
         gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
+      } else if (msg.type === "counterMilitaryTradeOffer") {
+        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
+        if (!requester?.country_iso3) return;
+        const original = current.tradeOffers?.find((offer) => offer.id === msg.originalOfferId);
+        if (!original || original.kind !== "military" || original.toIso3 !== requester.country_iso3) return;
+        const counterId = engineCounterMilitaryTradeOffer(
+          current,
+          msg.originalOfferId,
+          requester.country_iso3,
+          msg.itemType as MilitaryMarketItemType,
+          msg.quantity,
+          msg.pricePerUnit,
+        );
+        if (counterId) {
+          commitState();
+          gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
+        }
       } else if (msg.type === "buildArsenal") {
         const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
         if (!requester?.country_iso3) return;
@@ -1517,35 +1555,6 @@ export default function MultiplayerGame() {
         const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
         if (!requester?.country_iso3) return;
         engineCancelMissileProduction(current, requester.country_iso3, msg.itemId);
-        commitState();
-        gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
-      } else if (msg.type === "postMilitaryListing") {
-        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
-        if (!requester?.country_iso3) return;
-        enginePostMilitaryListing(current, requester.country_iso3, msg.itemType as MilitaryMarketItemType, msg.quantity, msg.pricePerUnit);
-        commitState();
-        gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
-      } else if (msg.type === "cancelMilitaryListing") {
-        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
-        if (!requester?.country_iso3) return;
-        engineCancelMilitaryListing(current, requester.country_iso3, msg.listingId);
-        commitState();
-        gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
-      } else if (msg.type === "buyMilitaryListing") {
-        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
-        if (!requester?.country_iso3) return;
-        engineBuyMilitaryListing(current, requester.country_iso3, msg.listingId, msg.quantity);
-        commitState();
-        gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
-      } else if (msg.type === "bilateralMilitaryTrade") {
-        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
-        if (!requester?.country_iso3) return;
-        const playerIso3 = requester.country_iso3;
-        if (msg.direction === "buy") {
-          engineBilateralMilitaryTrade(current, playerIso3, msg.targetIso3, msg.itemType as MilitaryMarketItemType, msg.quantity, msg.pricePerUnit);
-        } else {
-          engineBilateralMilitaryTrade(current, msg.targetIso3, playerIso3, msg.itemType as MilitaryMarketItemType, msg.quantity, msg.pricePerUnit);
-        }
         commitState();
         gameChannelRef.current?.send({ type: "state", state: current, dayOffset: dayOffsetRef.current });
       } else if (msg.type === "makePeace") {
@@ -2817,6 +2826,7 @@ export default function MultiplayerGame() {
         onChangeFlag={handleChangeFlag}
         ecoDetails={ecoDetails}
         onOpenMarket={() => setShowMilitaryMarket(true)}
+         pendingTradeOffers={(state.tradeOffers ?? []).filter((o) => o.toIso3 === myCountryIso3 && o.status === "pending").length}
         onOpenMilitary={() => setShowMilitaryInventory(true)}
         onOpenNaval={() => setShowNavalPanel(true)}
         notifications={(state.gameNotifications ?? []).filter((notification) => {
@@ -2984,18 +2994,6 @@ export default function MultiplayerGame() {
             playerIso3={myCountryIso3}
             state={state}
             onClose={() => setShowMilitaryMarket(false)}
-            onPostListing={(itemType, quantity, pricePerUnit) => {
-              gameChannelRef.current?.send({ type: "postMilitaryListing", itemType, quantity, pricePerUnit, playerId });
-              return { ok: true };
-            }}
-            onCancelListing={(listingId) => {
-              gameChannelRef.current?.send({ type: "cancelMilitaryListing", listingId, playerId });
-              return { ok: true };
-            }}
-            onBuyListing={(listingId, quantity) => {
-              gameChannelRef.current?.send({ type: "buyMilitaryListing", listingId, quantity, playerId });
-              return { ok: true };
-            }}
             incomingOffers={(state.tradeOffers ?? []).filter((o) => o.toIso3 === myCountryIso3)}
             outgoingPending={(state.tradeOffers ?? []).filter((o) => o.fromIso3 === myCountryIso3 && o.status === "pending")}
             onAcceptOffer={(offerId) => {
@@ -3005,6 +3003,16 @@ export default function MultiplayerGame() {
               gameChannelRef.current?.send({ type: "rejectTradeOffer", offerId, playerId });
             }}
             onCounterOffer={(offer) => { setCounterOfferTarget(offer); setTradeTarget(offer.fromIso3); }}
+             onCounterMilitaryOffer={(offer, itemType, quantity, pricePerUnit) => {
+               gameChannelRef.current?.send({
+                 type: "counterMilitaryTradeOffer",
+                 originalOfferId: offer.id,
+                 itemType,
+                 quantity,
+                 pricePerUnit,
+                 playerId,
+               });
+             }}
           />
         )}
 
@@ -3067,8 +3075,8 @@ export default function MultiplayerGame() {
               return { ok: true };
             }}
             onMilitaryBuy={(itemType, quantity, pricePerUnit) => {
-              gameChannelRef.current?.send({
-                type: "bilateralMilitaryTrade",
+               gameChannelRef.current?.send({
+                 type: "proposeMilitaryTradeOffer",
                 targetIso3: foreignPanel.iso3,
                 itemType,
                 quantity,
@@ -3080,7 +3088,7 @@ export default function MultiplayerGame() {
             }}
             onMilitarySell={(itemType, quantity, pricePerUnit) => {
               gameChannelRef.current?.send({
-                type: "bilateralMilitaryTrade",
+                 type: "proposeMilitaryTradeOffer",
                 targetIso3: foreignPanel.iso3,
                 itemType,
                 quantity,
