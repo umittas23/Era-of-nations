@@ -1845,12 +1845,12 @@ export function GameMap({
   }, [countryLabels, transform, k, viewParams]);
 
   const provinceLabels = useMemo(() => {
-    if (!showProvinceLabels) return [] as { x: number; y: number; name: string }[];
+    if (!showProvinceLabels) return [] as { id: string; x: number; y: number; name: string }[];
     const csl = viewParams.cssScale;
     const wCharW = (PRV_FONT_PX * 0.56) / (k * csl);
     const wLineH = (PRV_FONT_PX * 1.8)  / (k * csl);
 
-    const placed: { x: number; y: number; name: string }[] = [];
+    const placed: { id: string; x: number; y: number; name: string }[] = [];
     const candidates = provinceCentroids
       .filter((p) => p.name && p.area * k * k >= PROV_MIN_AREA)
       .sort((a, b) => b.area - a.area);
@@ -1861,7 +1861,7 @@ export function GameMap({
         const phw = (p.name.length * wCharW) / 2 + wCharW;
         return Math.abs(c.x - p.x) < hw + phw && Math.abs(c.y - p.y) < wLineH;
       });
-      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name });
+      if (!overlaps) placed.push({ id: c.id, x: c.x, y: c.y, name: c.name });
     }
     return placed;
   }, [showProvinceLabels, provinceCentroids, k, viewParams.cssScale]);
@@ -2922,19 +2922,29 @@ export function GameMap({
           ctx.shadowBlur = 0;
         }
 
-        // ── Province labels — engraved black style ──────────────────────
+        // ── Province labels — clipped black text (stays inside province) ─
         if (snap.visibleProvinceLabels.length > 0 && d3K >= PROV_LBL_ZOOM) {
-          ctx.font    = `600 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
-          ctx.shadowBlur = 0;
           for (const p of snap.visibleProvinceLabels) {
+            const provD = snap.featureCollection?.provincePathStrings.get(p.id);
             const sx = d3Xw + letterboxX + p.x * d3K * cssScale;
             const sy = d3Y  + letterboxY + p.y * d3K * cssScale;
             const label = p.name.toUpperCase();
-            // Engraved effect: light highlight offset then dark text on top
-            ctx.fillStyle = "rgba(255,255,255,0.55)";
-            ctx.fillText(label, sx + 0.6, sy + 0.6);
-            ctx.fillStyle = "rgba(0,0,0,0.82)";
+            ctx.save();
+            if (provD) {
+              // Switch to world-space transform so the province path clips correctly
+              ctx.setTransform(
+                d3K * cssScale * dpr, 0, 0, d3K * cssScale * dpr,
+                (d3Xw + letterboxX) * dpr, (d3Y + letterboxY) * dpr,
+              );
+              ctx.clip(getP2D(`pv-${p.id}`, provD));
+              // Back to DPR-only for screen-space text rendering
+              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            ctx.font      = `600 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
+            ctx.fillStyle = "#000000";
+            ctx.shadowBlur = 0;
             ctx.fillText(label, sx, sy);
+            ctx.restore();
           }
         }
       }
