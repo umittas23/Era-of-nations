@@ -2928,40 +2928,33 @@ export function GameMap({
       for (const wOff of dynWrapOffs) {
         const d3Xw = d3X + wOff * WIDTH * d3K * cssScale;
 
-        // ── Country labels — fitted, clipped, letter-spaced ─────────────
+        // ── Country labels — fitted, no clip (clip caused cut-off on irregular shapes) ──
         if (snap.visibleCountryLabels.length > 0) {
           const scale = d3K * cssScale;
           for (const p of snap.visibleCountryLabels) {
             const label   = p.name.toUpperCase();
             const sx      = d3Xw + letterboxX + p.x * scale;
             const sy      = d3Y  + letterboxY + p.y * scale;
-            // Fit font size so the label sits comfortably inside the country.
-            // Also cap by zoom so labels are small from far and grow as you zoom in.
             const screenW    = p.bw * scale;
             const screenH    = p.bh * scale;
             const fitW       = p.vertical ? screenH : screenW;
             const fitH       = p.vertical ? screenW : screenH;
-            const letterGap  = 2;
-            const byWidth    = (fitW * 0.55) / Math.max(1, label.length * 0.58 + (label.length - 1) * letterGap / 14);
-            const byHeight   = fitH * 0.22;
-            const byZoom     = d3K * 5.5; // scales linearly with zoom; ~small at world view, ~20px at zoom 3.6
+            // No letter-spacing at small zoom — it widens the text and causes overflow.
+            const letterGap  = d3K >= 3 ? 2 : 0;
+            // byWidth: text must fit horizontally inside bounding box (tight factor 0.42)
+            const byWidth    = (fitW * 0.42) / Math.max(1, label.length * 0.60);
+            // byHeight: at most ~18% of the bounding box height
+            const byHeight   = fitH * 0.18;
+            // byZoom: linear cap so far-zoom labels stay small and readable
+            const byZoom     = d3K * 7;
             const fontSize   = Math.min(byWidth, byHeight, byZoom, 20);
             if (fontSize < 5) continue;
 
-            const cntEntry = snap.countryFillLayer.find((c) => c.iso3 === p.iso3);
             ctx.save();
-            // Clip to country boundary so label never overflows
-            if (cntEntry?.d) {
-              ctx.setTransform(scale * dpr, 0, 0, scale * dpr,
-                (d3Xw + letterboxX) * dpr, (d3Y + letterboxY) * dpr);
-              ctx.clip(getP2D(`cf-${p.iso3}`, cntEntry.d));
-              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            }
             ctx.font          = `700 ${fontSize.toFixed(1)}px 'Cinzel', Georgia, 'Palatino Linotype', serif`;
             ctx.letterSpacing = `${letterGap}px`;
-            // Engraved black: dark stroke underneath + pure black fill
-            ctx.strokeStyle   = "rgba(0,0,0,0.45)";
-            ctx.lineWidth     = Math.max(1.2, fontSize * 0.15);
+            ctx.strokeStyle   = "rgba(0,0,0,0.50)";
+            ctx.lineWidth     = Math.max(1.2, fontSize * 0.18);
             ctx.lineJoin      = "round";
             ctx.shadowColor   = "rgba(0,0,0,0)";
             ctx.shadowBlur    = 0;
