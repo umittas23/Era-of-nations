@@ -1809,13 +1809,12 @@ export function GameMap({
   // World-space font width = CSS-px font width / (k * cssScale).
 
   const countryLabels = useMemo(() => {
-    if (!showCountryLabels) return [] as { x: number; y: number; name: string }[];
+    if (!showCountryLabels) return [] as { iso3: string; x: number; y: number; name: string; bw: number; bh: number }[];
     const csl = viewParams.cssScale;
-    // World-space half-width/height of a label at this zoom
     const wCharW = (CNT_FONT_PX * 0.58) / (k * csl);
     const wLineH = (CNT_FONT_PX * 1.8)  / (k * csl);
 
-    const placed: { x: number; y: number; name: string }[] = [];
+    const placed: { iso3: string; x: number; y: number; name: string; bw: number; bh: number }[] = [];
     const candidates = countryCentroids
       .filter((c) => (countryAreas.get(c.iso3) ?? 0) * k * k >= COUNTRY_MIN_AREA)
       .sort((a, b) => b.area - a.area);
@@ -1826,7 +1825,7 @@ export function GameMap({
         const phw = (p.name.length * wCharW) / 2 + wCharW;
         return Math.abs(c.x - p.x) < hw + phw && Math.abs(c.y - p.y) < wLineH;
       });
-      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name });
+      if (!overlaps) placed.push({ iso3: c.iso3, x: c.x, y: c.y, name: c.name, bw: c.bw, bh: c.bh });
     }
     return placed;
   }, [showCountryLabels, countryCentroids, countryAreas, k, viewParams.cssScale]);
@@ -2904,22 +2903,42 @@ export function GameMap({
       for (const wOff of dynWrapOffs) {
         const d3Xw = d3X + wOff * WIDTH * d3K * cssScale;
 
-        // ── Country labels ──────────────────────────────────────────────
+        // ── Country labels — clipped, rotated by country orientation ───
         if (snap.visibleCountryLabels.length > 0) {
-          ctx.font        = `700 ${CNT_FONT_PX}px 'Cinzel', Georgia, 'Palatino Linotype', serif`;
-          ctx.strokeStyle = "#0a1208";
-          ctx.lineWidth   = 2.5;
-          ctx.shadowColor = "#0a1208";
-          ctx.shadowBlur  = 3;
+          const scale = d3K * cssScale;
           for (const p of snap.visibleCountryLabels) {
-            const sx = d3Xw + letterboxX + p.x * d3K * cssScale;
-            const sy = d3Y  + letterboxY + p.y * d3K * cssScale;
-            const label = p.name.toUpperCase();
-            ctx.strokeText(label, sx, sy);
-            ctx.fillStyle = "#f5e8c0";
-            ctx.fillText(label, sx, sy);
+            const label    = p.name.toUpperCase();
+            const sx       = d3Xw + letterboxX + p.x * scale;
+            const sy       = d3Y  + letterboxY + p.y * scale;
+            const vertical = p.bh > p.bw * 1.3; // taller than wide → rotate
+            const cntEntry = snap.countryFillLayer.find((c) => c.iso3 === p.iso3);
+            ctx.save();
+            // Clip to country geometry
+            if (cntEntry?.d) {
+              ctx.setTransform(scale * dpr, 0, 0, scale * dpr,
+                (d3Xw + letterboxX) * dpr, (d3Y + letterboxY) * dpr);
+              ctx.clip(getP2D(`cf-${p.iso3}`, cntEntry.d));
+              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            ctx.font        = `700 ${CNT_FONT_PX}px 'Cinzel', Georgia, 'Palatino Linotype', serif`;
+            ctx.strokeStyle = "#0a1208";
+            ctx.lineWidth   = 2.5;
+            ctx.shadowColor = "#0a1208";
+            ctx.shadowBlur  = 3;
+            if (vertical) {
+              ctx.translate(sx, sy);
+              ctx.rotate(-Math.PI / 2);
+              ctx.strokeText(label, 0, 0);
+              ctx.fillStyle = "#f5e8c0";
+              ctx.fillText(label, 0, 0);
+            } else {
+              ctx.strokeText(label, sx, sy);
+              ctx.fillStyle = "#f5e8c0";
+              ctx.fillText(label, sx, sy);
+            }
+            ctx.shadowBlur = 0;
+            ctx.restore();
           }
-          ctx.shadowBlur = 0;
         }
 
         // ── Province labels ──────────────────────────────────────────────
