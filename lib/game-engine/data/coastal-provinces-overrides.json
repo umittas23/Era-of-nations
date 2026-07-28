@@ -1,0 +1,15 @@
+{
+  "_comment": "Manual overrides for coastal province detection. Add province IDs to 'add' to force-mark as coastal, or to 'remove' to force-mark as inland. Edit this file to correct any future mistakes.",
+  "add": [
+    "FRA-38",
+    "FRA-21",
+    "FRA-96",
+    "FRA-59"
+  ],
+  "remove": [
+    "FRA-37",
+    "FRA-48",
+    "FRA-33",
+    "FRA-8"
+  ]
+}

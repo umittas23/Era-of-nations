@@ -5,6 +5,7 @@ import provincePopulationsData from "../data/province-populations.json";
 import seaZonesData from "../data/sea-zones.json";
 import provinceSeaZonesData from "../data/province-sea-zones.json";
 import coastalProvincesData from "../data/coastal-provinces.json";
+import coastalOverridesData from "../data/coastal-provinces-overrides.json";
 
 export interface ProvinceStatic {
   id: string;
@@ -72,8 +73,15 @@ export function getSeaZonesForProvince(provinceId: string): SeaZone[] {
  * Pre-computed set of provinces that directly border the ocean.
  * Generated from TopoJSON arc analysis: a province with at least one arc
  * not shared with any land neighbor has an ocean-facing boundary.
+ * Manual corrections are applied from coastal-provinces-overrides.json.
  */
-const COASTAL_PROVINCE_SET: Set<string> = new Set(coastalProvincesData as string[]);
+const _overrides = coastalOverridesData as { add: string[]; remove: string[] };
+const COASTAL_PROVINCE_SET: Set<string> = (() => {
+  const s = new Set(coastalProvincesData as string[]);
+  for (const id of _overrides.add) s.add(id);
+  for (const id of _overrides.remove) s.delete(id);
+  return s;
+})();
 
 /**
  * Returns true if the given province can host a port (Liman) building.
