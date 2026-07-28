@@ -2922,22 +2922,20 @@ export function GameMap({
           ctx.shadowBlur = 0;
         }
 
-        // ── Province labels — gated by real-time d3K, not stale snapshot ──
+        // ── Province labels — engraved black style ──────────────────────
         if (snap.visibleProvinceLabels.length > 0 && d3K >= PROV_LBL_ZOOM) {
-          ctx.font        = `600 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
-          ctx.strokeStyle = "rgba(0,0,0,0.85)";
-          ctx.lineWidth   = 1.8;
-          ctx.shadowColor = "#0a1208";
-          ctx.shadowBlur  = 2.5;
+          ctx.font    = `600 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
+          ctx.shadowBlur = 0;
           for (const p of snap.visibleProvinceLabels) {
             const sx = d3Xw + letterboxX + p.x * d3K * cssScale;
             const sy = d3Y  + letterboxY + p.y * d3K * cssScale;
             const label = p.name.toUpperCase();
-            ctx.strokeText(label, sx, sy);
-            ctx.fillStyle = "#e8d9b0";
+            // Engraved effect: light highlight offset then dark text on top
+            ctx.fillStyle = "rgba(255,255,255,0.55)";
+            ctx.fillText(label, sx + 0.6, sy + 0.6);
+            ctx.fillStyle = "rgba(0,0,0,0.82)";
             ctx.fillText(label, sx, sy);
           }
-          ctx.shadowBlur = 0;
         }
       }
     }
