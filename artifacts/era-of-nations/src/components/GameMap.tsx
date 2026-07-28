@@ -1338,27 +1338,72 @@ export function GameMap({
 
   const provinceGrid = useMemo(() => new ProvinceGrid(WIDTH, HEIGHT, featureBounds), [featureBounds]);
 
+  // ── Polygon orientation angles (PCA on projected exterior ring) ──────────
+  // Used to tilt labels along the longest axis of each polygon, AoH-style.
+  // Clamped to ±30° so text never renders uncomfortably steep.
+  const featureAngles = useMemo(() => {
+    const angles = new Map<string, number>();
+    if (!featureCollection) return angles;
+    for (const f of featureCollection.features) {
+      const geom = f.geometry as { type: string; coordinates: unknown };
+      let ring: [number, number][] = [];
+      if (geom.type === "Polygon") {
+        ring = ((geom.coordinates as [number, number][][])[0]) ?? [];
+      } else if (geom.type === "MultiPolygon") {
+        const polys = geom.coordinates as [number, number][][][];
+        ring = polys.reduce<[number, number][]>(
+          (best, poly) => ((poly[0]?.length ?? 0) > best.length ? poly[0]! : best), []);
+      }
+      if (ring.length < 3) continue;
+      // Sample up to 64 vertices for speed
+      const step = Math.max(1, Math.floor(ring.length / 64));
+      const pts: [number, number][] = [];
+      for (let i = 0; i < ring.length; i += step) {
+        const p = projection(ring[i]!);
+        if (p && !Number.isNaN(p[0])) pts.push(p);
+      }
+      if (pts.length < 3) continue;
+      // PCA covariance
+      const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+      const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+      let cxx = 0, cxy = 0, cyy = 0;
+      for (const [px, py] of pts) {
+        const dx = px - cx, dy = py - cy;
+        cxx += dx * dx; cxy += dx * dy; cyy += dy * dy;
+      }
+      const raw = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
+      angles.set(f.properties.id, Math.max(-Math.PI / 6, Math.min(Math.PI / 6, raw)));
+    }
+    return angles;
+  }, [featureCollection, projection]);
+
   // ── Country / province centroids for labels ──────────────────────────────
   const { countryAreas, countryCentroids } = useMemo(() => {
     const areas = new Map<string, number>();
-    const acc = new Map<string, { totalArea: number; wx: number; wy: number; name: string }>();
-    if (!featureCollection) return { countryAreas: areas, countryCentroids: [] as { iso3: string; name: string; x: number; y: number; area: number }[] };
+    const acc = new Map<string, { totalArea: number; wx: number; wy: number; name: string; bestArea: number; angle: number }>();
+    if (!featureCollection) return { countryAreas: areas, countryCentroids: [] as { iso3: string; name: string; x: number; y: number; area: number; angle: number }[] };
     for (const f of featureCollection.features) {
       const iso3 = f.properties.adm0_a3;
       const area = featureAreas.get(f.properties.id) ?? 0;
       const c = pathGen.centroid(f.geometry as GeoPermissibleObjects);
       if (Number.isNaN(c[0]) || area === 0) continue;
+      const ang = featureAngles.get(f.properties.id) ?? 0;
       const e = acc.get(iso3);
-      if (e) { e.totalArea += area; e.wx += c[0] * area; e.wy += c[1] * area; }
-      else acc.set(iso3, { totalArea: area, wx: c[0] * area, wy: c[1] * area, name: countryDisplayName(iso3, f.properties.admin) });
+      if (e) {
+        e.totalArea += area; e.wx += c[0] * area; e.wy += c[1] * area;
+        if (area > e.bestArea) { e.bestArea = area; e.angle = ang; }
+      } else {
+        acc.set(iso3, { totalArea: area, wx: c[0] * area, wy: c[1] * area,
+          name: countryDisplayName(iso3, f.properties.admin), bestArea: area, angle: ang });
+      }
       areas.set(iso3, (areas.get(iso3) ?? 0) + area);
     }
     const centroids = [];
     for (const [iso3, v] of acc)
       if (v.totalArea > 0)
-        centroids.push({ iso3, name: v.name, x: v.wx / v.totalArea, y: v.wy / v.totalArea, area: v.totalArea });
+        centroids.push({ iso3, name: v.name, x: v.wx / v.totalArea, y: v.wy / v.totalArea, area: v.totalArea, angle: v.angle });
     return { countryAreas: areas, countryCentroids: centroids };
-  }, [featureCollection, pathGen, featureAreas]);
+  }, [featureCollection, pathGen, featureAreas, featureAngles]);
 
   const provinceCentroids = useMemo(() => {
     if (!featureCollection) return [];
@@ -1371,9 +1416,10 @@ export function GameMap({
       // army tokens from the canvas. Only skip if the centroid itself is NaN.
       const c = pathGen.centroid(f.geometry as GeoPermissibleObjects);
       if (Number.isNaN(c[0])) return [];
-      return [{ id: pid, name: f.properties.name || f.properties.name_local || "", x: c[0], y: c[1], area }];
+      const angle = featureAngles.get(pid) ?? 0;
+      return [{ id: pid, name: f.properties.name || f.properties.name_local || "", x: c[0], y: c[1], area, angle }];
     });
-  }, [featureCollection, pathGen, featureAreas]);
+  }, [featureCollection, pathGen, featureAreas, featureAngles]);
 
   const provinceCentroidMap = useMemo(() => {
     const m = new Map<string, { x: number; y: number }>();
@@ -1761,7 +1807,7 @@ export function GameMap({
     const { cssScale: csl, letterboxX: lbx, letterboxY: lby, containerW: cW, containerH: cH } = viewParams;
     const CHAR_RATIO = 0.60; // Montserrat caps width-to-height ratio
 
-    type Entry = { x: number; y: number; name: string; iso3: string; fontSize: number; sx: number; sy: number };
+    type Entry = { x: number; y: number; name: string; iso3: string; fontSize: number; angle: number; sx: number; sy: number };
     const placed: Entry[] = [];
 
     const candidates = countryCentroids.slice().sort((a, b) => b.area - a.area);
@@ -1769,24 +1815,20 @@ export function GameMap({
     for (const c of candidates) {
       const sx = tx + lbx + c.x * k * csl;
       const sy = ty + lby + c.y * k * csl;
-      // Generous viewport pad so labels near edges aren't culled
       if (sx < -250 || sx > cW + 250 || sy < -60 || sy > cH + 60) continue;
 
-      // Auto font size: proportional to polygon's screen diameter divided by name length
-      const screenR = Math.sqrt(c.area) * k * csl;  // approx screen "radius" in px
+      const screenR = Math.sqrt(c.area) * k * csl;
       const raw = (screenR * 1.6) / (c.name.length * CHAR_RATIO);
       const fontSize = Math.max(CNT_FONT_MIN, Math.min(CNT_FONT_MAX, raw));
-      // Skip labels too small to read at current zoom
       if (fontSize <= CNT_FONT_MIN && c.area * k * k < COUNTRY_MIN_AREA) continue;
 
-      // Screen-space collision with per-label bounding box
       const hw = (c.name.length * fontSize * CHAR_RATIO) / 2 + fontSize * 0.5;
       const hh = fontSize * 1.4;
       const overlaps = placed.some((p) => {
         const phw = (p.name.length * p.fontSize * CHAR_RATIO) / 2 + p.fontSize * 0.5;
         return Math.abs(sx - p.sx) < hw + phw && Math.abs(sy - p.sy) < hh + p.fontSize * 1.4;
       });
-      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name, iso3: c.iso3, fontSize, sx, sy });
+      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name, iso3: c.iso3, fontSize, angle: c.angle, sx, sy });
     }
     return placed;
   }, [showCountryLabels, countryCentroids, transform, k, viewParams]);
@@ -1797,7 +1839,7 @@ export function GameMap({
     const { cssScale: csl, letterboxX: lbx, letterboxY: lby, containerW: cW, containerH: cH } = viewParams;
     const CHAR_RATIO = 0.58;
 
-    type Entry = { x: number; y: number; name: string; fontSize: number; sx: number; sy: number };
+    type Entry = { x: number; y: number; name: string; fontSize: number; angle: number; sx: number; sy: number };
     const placed: Entry[] = [];
 
     const candidates = provinceCentroids
@@ -1820,7 +1862,7 @@ export function GameMap({
         const phw = (p.name.length * p.fontSize * CHAR_RATIO) / 2 + p.fontSize * 0.5;
         return Math.abs(sx - p.sx) < hw + phw && Math.abs(sy - p.sy) < hh + p.fontSize * 1.4;
       });
-      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name, fontSize, sx, sy });
+      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name, fontSize, angle: c.angle, sx, sy });
     }
     return placed;
   }, [showProvinceLabels, provinceCentroids, transform, k, viewParams]);
@@ -2855,8 +2897,9 @@ export function GameMap({
 
     } // end world-wrap copy loop
 
-    // ── Labels — screen-space, per-label auto-sized font ─────────────────
-    // setTransform(dpr) → draw in CSS px → physical = CSS * dpr. No clamping.
+    // ── Labels — AoH style: dark fill, cream halo, angled along polygon axis ─
+    // Each label is drawn in its own save/translate/rotate/restore block so
+    // ctx.rotate() pivots exactly around the label centroid.
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -2867,44 +2910,46 @@ export function GameMap({
       for (const wOff of dynWrapOffs) {
         const d3Xw = d3X + wOff * WIDTH * d3K * cssScale;
 
-        // ── Country labels ──────────────────────────────────────────────
+        // ── Country labels (only shown when province labels are hidden) ──
         for (const p of snap.visibleCountryLabels) {
           const sx = d3Xw + letterboxX + p.x * d3K * cssScale;
           const sy = d3Y  + letterboxY + p.y * d3K * cssScale;
           const fs = p.fontSize;
-          const label = p.name.toUpperCase();
-          ctx.font = `800 ${fs}px 'Montserrat', 'Cinzel', Georgia, serif`;
-          if ("letterSpacing" in ctx) (ctx as CtxLS).letterSpacing = `${Math.max(0.5, fs * 0.08)}px`;
-          // Soft dark outline for readability over any map colour
-          ctx.strokeStyle = "rgba(10,18,8,0.82)";
-          ctx.lineWidth = Math.max(1.5, fs * 0.22);
-          ctx.shadowColor = "rgba(0,0,0,0.55)";
-          ctx.shadowBlur = Math.max(2, fs * 0.4);
-          ctx.strokeText(label, sx, sy);
-          ctx.shadowBlur = 0;
-          ctx.fillStyle = "#f0e6c0";
-          ctx.fillText(label, sx, sy);
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(p.angle);
+          ctx.font = `700 ${fs}px 'Cinzel', 'Georgia', 'Times New Roman', serif`;
+          if ("letterSpacing" in ctx) (ctx as CtxLS).letterSpacing = `${Math.max(0.4, fs * 0.09)}px`;
+          // Cream halo outline → dark AoH fill
+          ctx.lineWidth = Math.max(2.0, fs * 0.30);
+          ctx.strokeStyle = "rgba(225,210,175,0.65)";
+          ctx.strokeText(p.name.toUpperCase(), 0, 0);
+          ctx.fillStyle = "rgba(12,7,3,0.82)";
+          ctx.fillText(p.name.toUpperCase(), 0, 0);
+          ctx.restore();
         }
         if ("letterSpacing" in ctx) (ctx as CtxLS).letterSpacing = "0px";
 
-        // ── Province labels ─────────────────────────────────────────────
+        // ── Province labels (only shown when country labels are hidden) ──
         for (const p of snap.visibleProvinceLabels) {
           const sx = d3Xw + letterboxX + p.x * d3K * cssScale;
           const sy = d3Y  + letterboxY + p.y * d3K * cssScale;
           const fs = p.fontSize;
-          ctx.font = `600 ${fs}px 'Montserrat', 'Cinzel', Georgia, serif`;
-          ctx.strokeStyle = "rgba(8,14,6,0.78)";
-          ctx.lineWidth = Math.max(1, fs * 0.20);
-          ctx.shadowColor = "rgba(0,0,0,0.45)";
-          ctx.shadowBlur = Math.max(1.5, fs * 0.35);
-          ctx.strokeText(p.name.toUpperCase(), sx, sy);
-          ctx.shadowBlur = 0;
-          ctx.fillStyle = "#ddd0a8";
-          ctx.fillText(p.name.toUpperCase(), sx, sy);
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(p.angle);
+          ctx.font = `600 ${fs}px 'Cinzel', 'Georgia', serif`;
+          if ("letterSpacing" in ctx) (ctx as CtxLS).letterSpacing = `${Math.max(0.3, fs * 0.07)}px`;
+          ctx.lineWidth = Math.max(1.5, fs * 0.26);
+          ctx.strokeStyle = "rgba(215,200,165,0.60)";
+          ctx.strokeText(p.name.toUpperCase(), 0, 0);
+          ctx.fillStyle = "rgba(15,9,4,0.80)";
+          ctx.fillText(p.name.toUpperCase(), 0, 0);
+          ctx.restore();
         }
+        if ("letterSpacing" in ctx) (ctx as CtxLS).letterSpacing = "0px";
       }
     }
-    ctx.shadowBlur = 0;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }, [getP2D]); // eslint-disable-line react-hooks/exhaustive-deps
