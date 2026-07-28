@@ -2935,15 +2935,17 @@ export function GameMap({
             const label   = p.name.toUpperCase();
             const sx      = d3Xw + letterboxX + p.x * scale;
             const sy      = d3Y  + letterboxY + p.y * scale;
-            // Fit font size so the label sits comfortably inside the country
-            const screenW = p.bw * scale;
-            const screenH = p.bh * scale;
-            const fitW    = p.vertical ? screenH : screenW;
-            const fitH    = p.vertical ? screenW : screenH;
-            const letterGap = 2;
-            const byWidth   = (fitW * 0.55) / Math.max(1, label.length * 0.58 + (label.length - 1) * letterGap / 14);
-            const byHeight  = fitH * 0.22;
-            const fontSize  = Math.min(byWidth, byHeight, 20);
+            // Fit font size so the label sits comfortably inside the country.
+            // Also cap by zoom so labels are small from far and grow as you zoom in.
+            const screenW    = p.bw * scale;
+            const screenH    = p.bh * scale;
+            const fitW       = p.vertical ? screenH : screenW;
+            const fitH       = p.vertical ? screenW : screenH;
+            const letterGap  = 2;
+            const byWidth    = (fitW * 0.55) / Math.max(1, label.length * 0.58 + (label.length - 1) * letterGap / 14);
+            const byHeight   = fitH * 0.22;
+            const byZoom     = d3K * 5.5; // scales linearly with zoom; ~small at world view, ~20px at zoom 3.6
+            const fontSize   = Math.min(byWidth, byHeight, byZoom, 20);
             if (fontSize < 5) continue;
 
             const cntEntry = snap.countryFillLayer.find((c) => c.iso3 === p.iso3);
@@ -2967,11 +2969,11 @@ export function GameMap({
               ctx.translate(sx, sy);
               ctx.rotate(-Math.PI / 2);
               ctx.strokeText(label, 0, 0);
-              ctx.fillStyle = "#000000";
+              ctx.fillStyle = "#f5e8c0";
               ctx.fillText(label, 0, 0);
             } else {
               ctx.strokeText(label, sx, sy);
-              ctx.fillStyle = "#000000";
+              ctx.fillStyle = "#f5e8c0";
               ctx.fillText(label, sx, sy);
             }
             ctx.letterSpacing = "0px";
