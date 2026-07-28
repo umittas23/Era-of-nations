@@ -2017,9 +2017,10 @@ export function GameMap({
     oceanGrad.addColorStop(0.72, SEA_COLOR_MID);
     oceanGrad.addColorStop(1,    SEA_COLOR_BOTTOM);
     ctx.fillStyle = oceanGrad;
+    // Cache ocean mask — fullLandPath is very large; rebuilding every frame causes pan stutter.
     const oceanMask = new Path2D();
-    if (snap.spherePath)    oceanMask.addPath(new Path2D(snap.spherePath));
-    if (snap.featureCollection.fullLandPath) oceanMask.addPath(new Path2D(snap.featureCollection.fullLandPath));
+    if (snap.spherePath)    oceanMask.addPath(getP2D("sphere-mask", snap.spherePath));
+    if (snap.featureCollection.fullLandPath) oceanMask.addPath(getP2D("fullland-mask", snap.featureCollection.fullLandPath));
     ctx.fill(oceanMask, "evenodd");
 
     // ── Sea zone name labels ─────────────────────────────────────────────
@@ -2207,8 +2208,9 @@ export function GameMap({
     const ctx = canvas.getContext("2d")!;
     const { cssScale, letterboxX, letterboxY } = getViewInfo();
     const { x: d3X, y: d3Y, k: d3K } = d3TransformRef.current;
-    // Game-object size scale: clamped so tokens/missiles/lines stop shrinking past zoom 5.
-    const szK = Math.min(d3K, 5.0);
+    // Game-object size scale: clamped so tokens/missiles/lines stop shrinking past zoom 10.
+    // Cap at 10 so armies/ships remain readable when deeply zoomed in without growing too large.
+    const szK = Math.min(d3K, 10.0);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -3155,15 +3157,17 @@ export function GameMap({
         // Store raw d3 transform (CSS px) for canvas drawing math
         d3TransformRef.current = { x: event.transform.x, y: event.transform.y, k: kk };
         latest = { x: tx, y: ty, k: kk };
-        // Immediate canvas redraw — no React round-trip so it feels instant
-        drawBase();
+        // Throttle drawBase to one rAF per zoom burst — prevents pan stutter on
+        // slow devices where drawBase (country fills + borders) is expensive.
         if (rafId == null) {
           rafId = requestAnimationFrame((now) => {
             rafId = null;
+            drawBase();
             const budget = frameBudgetRef.current;
-            if (budget > 0 && now - lastCommit < budget) return;
-            lastCommit = now;
-            setTransform(latest);
+            if (budget <= 0 || now - lastCommit >= budget) {
+              lastCommit = now;
+              setTransform(latest);
+            }
           });
         }
       });
