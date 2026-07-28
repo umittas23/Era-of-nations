@@ -655,14 +655,14 @@ const PROV_LBL_ZOOM     = SOLID_ZOOM; // province labels appear exactly when pro
 const CNT_FONT_PX   = 11;
 const PRV_FONT_PX   = 8;
 // area × k² filter.  Memory note: invariant across coordinate-system changes.
-const COUNTRY_MIN_AREA = 800; // default: only medium/large countries show labels
+const COUNTRY_MIN_AREA = 60; // show all but the tiniest countries at medium zoom
 const PROV_MIN_AREA    = 150;
 
 // Per-country label area overrides (overrides COUNTRY_MIN_AREA for specific iso3)
 const COUNTRY_MIN_AREA_OVERRIDES: Record<string, number> = {
-  ESH: 2500, // Western Sahara only shows when zoomed closer
-  MKD: 200,  // Macedonia visible at normal zoom
-  ALB: 200,  // Albania visible at normal zoom
+  ESH: 300, // Western Sahara only shows when zoomed closer
+  MKD: 60,  // Macedonia visible at normal zoom
+  ALB: 60,  // Albania visible at normal zoom
 };
 
 // Manual centroid overrides (world-space px) — fixes countries whose provinces
@@ -1844,10 +1844,10 @@ export function GameMap({
       .sort((a, b) => b.area - a.area);
 
     for (const c of candidates) {
-      const hw = (c.name.length * wCharW) / 2 + wCharW;
+      const hw = (c.name.length * wCharW) / 2;
       const overlaps = placed.some((p) => {
-        const phw = (p.name.length * wCharW) / 2 + wCharW;
-        return Math.abs(c.x - p.x) < hw + phw && Math.abs(c.y - p.y) < wLineH;
+        const phw = (p.name.length * wCharW) / 2;
+        return Math.abs(c.x - p.x) < hw + phw && Math.abs(c.y - p.y) < wLineH * 0.8;
       });
       const vertical = COUNTRY_FORCE_VERTICAL.has(c.iso3) || c.bh > c.bw * 1.5;
       if (!overlaps) placed.push({ iso3: c.iso3, x: c.x, y: c.y, name: c.name, vertical, bw: c.bw, bh: c.bh });
