@@ -57,6 +57,8 @@ import {
   tickTradeOffers as engineTickTradeOffers,
   proposeAllianceToAI as engineProposeAlliance,
   tickAIAllianceOfferResponses as engineTickAIAllianceOfferResponses,
+  tickAIMilitaryFactoryConstruction as engineTickAIMilitaryFactoryConstruction,
+  tickAIPortConstruction as engineTickAIPortConstruction,
   respondToAllianceOffer as engineRespondToAllianceOffer,
   markNotificationsRead as engineMarkNotificationsRead,
   callAllyToWar as engineCallAllyToWar,
@@ -1857,6 +1859,15 @@ export default function MultiplayerGame() {
             tickTreasury(econState);
             tickOil(econState);
             engineTickTradeOffers(econState);
+            // These are called by tickState in single-player (skipAI=false) but
+            // skipped in the multiplayer staggered-AI path (skipAI=true).
+            // Adding them here ensures bots build shipyards and ports over time,
+            // giving them the prerequisites to recruit naval units — matching
+            // single-player behaviour.  Both functions have built-in per-country
+            // staggering (every 300 / 250 ticks) so calling them every game tick
+            // is safe and does not cause redundant work.
+            engineTickAIMilitaryFactoryConstruction(econState);
+            engineTickAIPortConstruction(econState);
           }, 0);
 
           // Reset AI batch cycle so all 10 batches run in the coming second.
