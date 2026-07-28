@@ -669,11 +669,11 @@ const COUNTRY_MIN_AREA_OVERRIDES: Record<string, number> = {
 // include overseas territories that skew the area-weighted centroid.
 // Coordinates: x = (lon+180)/360*3000, y = (90-lat)/180*1500
 const COUNTRY_CENTROID_OVERRIDES: Record<string, { x: number; y: number }> = {
-  FRA: { x: 1517, y: 367 }, // metropolitan France (~2°E 46°N), was wrongly set to Turkey coords
-  HRV: { x: 1640, y: 348 }, // Croatia — crescent shape skews centroid; move label up to Slavonia
-  NOR: { x: 1590, y: 258 }, // Norway — move label south toward Oslo (~10°E 59°N), forced vertical
+  FRA: { x: 1517, y: 367 }, // metropolitan France (~2°E 46°N)
+  HRV: { x: 1633, y: 365 }, // Croatia — crescent shape; y=365 = ~45.5°N (valid Slavonia area)
+  NOR: { x: 1590, y: 208 }, // Norway — middle of country (~10°E 65°N), forced vertical
   USA: { x: 683,  y: 425 }, // continental US center (~98°W 39°N), excludes Alaska/Hawaii skew
-  CAN: { x: 708,  y: 250 }, // central Canada (~95°W 60°N)
+  CAN: { x: 720,  y: 258 }, // central Canada (~93°W 59°N)
 };
 
 // Per-country map label name overrides (only affects the map label, not UI panels)
@@ -682,7 +682,7 @@ const COUNTRY_LABEL_NAME_OVERRIDES: Record<string, string> = {
 };
 
 // Countries whose label is always rendered vertically (tall/narrow shapes)
-const COUNTRY_FORCE_VERTICAL = new Set(["ALB", "ESH", "PRT", "ARM", "NOR", "GBR"]);
+const COUNTRY_FORCE_VERTICAL = new Set(["ALB", "ESH", "PRT", "NOR", "GBR"]);
 
 // River/lake fades: k values are in 3000×1500 coordinate space.
 // Same physical zoom = 1/3 the old k → keep the old literal values.
@@ -2942,7 +2942,7 @@ export function GameMap({
         if (snap.visibleCountryLabels.length > 0) {
           const scale = d3K * cssScale;
           for (const p of snap.visibleCountryLabels) {
-            const label   = p.name.toUpperCase();
+            const label   = p.name.toLocaleUpperCase('en-US');
             const sx      = d3Xw + letterboxX + p.x * scale;
             const sy      = d3Y  + letterboxY + p.y * scale;
             const screenW    = p.bw * scale;
