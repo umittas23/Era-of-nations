@@ -654,12 +654,12 @@ const HEIGHT = 1500;
 // User explicitly asked for no province lines at world zoom.
 const SOLID_ZOOM = 4.0;
 // ── Label thresholds ─────────────────────────────────────────────────────────
-// Strict LOD — only ONE layer visible at a time:
-//   k < 0.4       → nothing
-//   0.4 ≤ k < 2.5 → country labels only  (world / continent / zoomed-out)
-//   k ≥ 2.5       → province labels only  (centerOnIso3 minimum is k=2.5)
+// Strict LOD — province labels appear with province borders (SOLID_ZOOM):
+//   k < 0.4          → nothing
+//   0.4 ≤ k < SOLID_ZOOM → country labels only
+//   k ≥ SOLID_ZOOM   → province borders + province labels  (very close)
 const CNT_LBL_MIN_ZOOM  = 0.4;
-const PROV_LBL_ZOOM     = 2.5;
+const PROV_LBL_ZOOM     = SOLID_ZOOM; // province labels appear exactly when province borders do
 // Font sizes in CSS px (fixed — same visual size at every zoom level).
 const CNT_FONT_PX   = 11;
 const PRV_FONT_PX   = 8;
