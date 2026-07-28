@@ -2922,31 +2922,22 @@ export function GameMap({
           ctx.shadowBlur = 0;
         }
 
-        // ── Province labels — engraved black (cartographic style) ───────
+        // ── Province labels ──────────────────────────────────────────────
         if (snap.visibleProvinceLabels.length > 0 && d3K >= PROV_LBL_ZOOM) {
-          const scale = d3K * cssScale;
+          ctx.font        = `600 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
+          ctx.strokeStyle = "rgba(0,0,0,0.85)";
+          ctx.lineWidth   = 1.8;
+          ctx.shadowColor = "#0a1208";
+          ctx.shadowBlur  = 2.5;
           for (const p of snap.visibleProvinceLabels) {
-            const provD = snap.featureCollection?.provincePathStrings.get(p.id);
-            const sx = d3Xw + letterboxX + p.x * scale;
-            const sy = d3Y  + letterboxY + p.y * scale;
+            const sx = d3Xw + letterboxX + p.x * d3K * cssScale;
+            const sy = d3Y  + letterboxY + p.y * d3K * cssScale;
             const label = p.name.toUpperCase();
-            ctx.save();
-            if (provD) {
-              ctx.setTransform(scale * dpr, 0, 0, scale * dpr,
-                (d3Xw + letterboxX) * dpr, (d3Y + letterboxY) * dpr);
-              ctx.clip(getP2D(`pv-${p.id}`, provD));
-              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            }
-            // AoH3 style: spaced caps, pure black, no stroke/shadow
-            // Font scales with zoom but is capped; clip prevents overflow.
-            const fontSize = Math.min(PRV_FONT_PX * (d3K / PROV_LBL_ZOOM), 24);
-            ctx.font          = `800 ${fontSize.toFixed(1)}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
-            ctx.letterSpacing = "2px";
-            ctx.fillStyle     = "#000000";
+            ctx.strokeText(label, sx, sy);
+            ctx.fillStyle = "#e8d9b0";
             ctx.fillText(label, sx, sy);
-            ctx.letterSpacing = "0px";
-            ctx.restore();
           }
+          ctx.shadowBlur = 0;
         }
       }
     }
