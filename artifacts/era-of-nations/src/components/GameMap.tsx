@@ -12,7 +12,7 @@
  *                       Redrawn every animation frame (rAF loop).
  *                       pointer-events: none so events fall through to base canvas.
  *
- *   pickingCanvas  z=-- Hidden off-screen canvas sized at world resolution (1000×500).
+ *   pickingCanvas  z=-- Hidden off-screen canvas sized at world resolution (3000×1500).
  *                       Each province filled with a unique RGB color encoding its
  *                       array index → O(1) province identification on any mouse event
  *                       by reading a single pixel.
@@ -1304,7 +1304,7 @@ export function GameMap({
     return m;
   }, [featureCollection, pathGen]);
 
-  const provinceGrid = useMemo(() => new ProvinceGrid(1000, 500, featureBounds), [featureBounds]);
+  const provinceGrid = useMemo(() => new ProvinceGrid(WIDTH, HEIGHT, featureBounds), [featureBounds]);
 
   // ── Country / province centroids for labels ──────────────────────────────
   const { countryAreas, countryCentroids } = useMemo(() => {
