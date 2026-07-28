@@ -656,10 +656,10 @@ const SOLID_ZOOM = 4.0;
 // ── Label thresholds ─────────────────────────────────────────────────────────
 // Strict LOD — only ONE layer visible at a time:
 //   k < 0.4       → nothing
-//   0.4 ≤ k < 1.5 → country labels only  (world / zoomed-out overview)
-//   k ≥ 1.5       → province labels only  (centerOnIso3 lands at k≈2.5-4, always in this range)
+//   0.4 ≤ k < 2.5 → country labels only  (world / continent / zoomed-out)
+//   k ≥ 2.5       → province labels only  (centerOnIso3 minimum is k=2.5)
 const CNT_LBL_MIN_ZOOM  = 0.4;
-const PROV_LBL_ZOOM     = 1.5;
+const PROV_LBL_ZOOM     = 2.5;
 // Font sizes in CSS px (fixed — same visual size at every zoom level).
 const CNT_FONT_PX   = 11;
 const PRV_FONT_PX   = 8;
