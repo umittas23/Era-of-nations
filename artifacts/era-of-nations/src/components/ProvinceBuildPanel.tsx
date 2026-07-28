@@ -13,6 +13,7 @@ import {
   OIL_PROVINCES,
   OIL_WELL_BASE_COST,
   PROVINCES_BY_ID,
+  isCoastalProvince,
   type EconomyBuildingType,
   type GameState,
 } from "@workspace/game-engine";
@@ -49,6 +50,7 @@ export function ProvinceBuildPanel({ provinceId, playerCountryIso3, state, actio
   const staticProv  = PROVINCES_BY_ID.get(provinceId);
   const provinceName = staticProv?.name ?? provinceId;
   const isOilProvince = OIL_PROVINCES.has(provinceId);
+  const isCoastal = isCoastalProvince(provinceId);
 
   const treasury    = state.treasury?.[playerCountryIso3] ?? 0;
   const ecoBuilds   = (state.economyBuildings?.[playerCountryIso3] ?? {}) as Partial<Record<EconomyBuildingType, number>>;
@@ -129,17 +131,20 @@ export function ProvinceBuildPanel({ provinceId, playerCountryIso3, state, actio
                 const lvl  = ecoBuilds[type] ?? 0;
                 const cost = economyBuildingCostForLevel(type, lvl);
                 const inQ  = ecoQueue.some((q) => q.buildingType === type);
+                // Port requires a coastal province
+                const notCoastal = type === "port" && !isCoastal;
                 return (
                   <BuildItem
                     key={type}
                     icon={ECO_ICONS[type]}
                     label={def.labelTr}
-                    description={def.descriptionTr}
+                    description={notCoastal ? "Yalnızca kıyı illerine inşa edilebilir" : def.descriptionTr}
                     level={lvl}
                     cost={cost}
-                    canAfford={treasury >= cost}
+                    canAfford={!notCoastal && treasury >= cost}
                     inQueue={inQ}
                     accent="amber"
+                    disabledReason={notCoastal ? "Kıyı ili değil" : undefined}
                     onBuild={() => buildEco(type)}
                   />
                 );
@@ -159,16 +164,18 @@ export function ProvinceBuildPanel({ provinceId, playerCountryIso3, state, actio
 }
 
 function BuildItem({
-  icon, label, description, level, cost, canAfford, inQueue, accent, onBuild,
+  icon, label, description, level, cost, canAfford, inQueue, accent, disabledReason, onBuild,
 }: {
   icon: React.ReactNode; label: string; description: string;
   level: number; cost: number; canAfford: boolean; inQueue: boolean;
   accent: "blue" | "amber";
+  disabledReason?: string;
   onBuild: () => void;
 }) {
   const accentColor  = accent === "blue" ? "text-blue-400"  : "text-amber-400";
   const borderColor  = accent === "blue" ? "border-blue-600/30 hover:border-blue-500/50" : "border-amber-600/30 hover:border-amber-500/50";
   const disabledCls  = "disabled:opacity-40 disabled:cursor-not-allowed";
+  const isDisabled   = !canAfford || inQueue || !!disabledReason;
 
   return (
     <div className="flex items-center gap-2 px-3 py-2 rounded border border-white/8 bg-white/3 hover:bg-white/5 transition-colors">
@@ -179,12 +186,12 @@ function BuildItem({
       </div>
       <span className="text-[9px] text-zinc-600 font-mono shrink-0">Sv.{level}</span>
       <button
-        disabled={!canAfford || inQueue}
+        disabled={isDisabled}
         onClick={onBuild}
         className={`text-[9px] px-2 py-1 rounded border ${accentColor} ${borderColor} ${disabledCls} whitespace-nowrap shrink-0 transition-colors`}
-        title={canAfford ? `Maliyet: ${cost}₺` : "Yetersiz hazine"}
+        title={disabledReason ?? (canAfford ? `Maliyet: ${cost}₺` : "Yetersiz hazine")}
       >
-        {inQueue ? "Kuyrukta" : `${fmt(cost)}₺`}
+        {inQueue ? "Kuyrukta" : disabledReason ? disabledReason : `${fmt(cost)}₺`}
       </button>
     </div>
   );
