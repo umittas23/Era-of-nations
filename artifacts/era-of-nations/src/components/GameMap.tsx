@@ -192,15 +192,13 @@ function pointInSeaPolygon(wx: number, wy: number, pts: [number, number][]): boo
 // ── Province merge map ────────────────────────────────────────────────────────
 
 const SLIVER_THRESH = 5e-6;
-// Overload threshold disabled (set very high) — all admin1 provinces from
-// Natural Earth are shown as-is.  Only tiny island nations / micro-states
-// are still capped by SMALL_COUNTRY_MAX_PROVS so e.g. Aruba doesn't render
-// with 0 internal borders.
+// All auto-merge logic disabled — every Natural Earth admin1 province is
+// shown as-is.  FORCED_MERGES below still handles specific problem cases.
 const OVERLOAD_THRESHOLD = 9999;
 const AREA_PER_PROV = 1.5e-4;
 const MIN_PROV_AFTER_MERGE = 3;
-const SMALL_COUNTRY_AREA_THRESH = 1.4e-3;
-const SMALL_COUNTRY_MAX_PROVS = 5;
+const SMALL_COUNTRY_AREA_THRESH = 0; // disabled — small countries keep all provinces
+const SMALL_COUNTRY_MAX_PROVS = 9999; // disabled
 const MIN_PROVINCE_MERGE = 3;
 
 type RawGeometry = {
@@ -443,7 +441,7 @@ const FORCED_MERGES: [string, string][] = [
   ["EGY-4",  "EGY-5"],  // Al Qalyubiyah → Ash Sharqiyah
   ["EGY-0",  "EGY-2"],  // Al Gharbiyah → Al Minufiyah
 ];
-const FORCED_MERGES_VERSION = "v5-full";
+const FORCED_MERGES_VERSION = "v6-nosmall";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -2990,7 +2988,7 @@ export function GameMap({
     let lastCommit = 0;
 
     const zb: ZoomBehavior<HTMLDivElement, unknown> = zoom<HTMLDivElement, unknown>()
-      .scaleExtent([1, 150])
+      .scaleExtent([1, 600])
       // World wrap: x is unbounded (horizontal infinite scroll); y stays clamped
       .translateExtent([[-Infinity, 0], [Infinity, HEIGHT]])
       .filter((event: Event) => {
