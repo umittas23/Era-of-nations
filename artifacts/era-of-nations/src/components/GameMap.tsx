@@ -655,8 +655,24 @@ const PROV_LBL_ZOOM     = SOLID_ZOOM; // province labels appear exactly when pro
 const CNT_FONT_PX   = 11;
 const PRV_FONT_PX   = 8;
 // area × k² filter.  Memory note: invariant across coordinate-system changes.
-const COUNTRY_MIN_AREA = 800; // only medium/large countries show labels at world zoom
+const COUNTRY_MIN_AREA = 800; // default: only medium/large countries show labels
 const PROV_MIN_AREA    = 150;
+
+// Per-country label area overrides (overrides COUNTRY_MIN_AREA for specific iso3)
+const COUNTRY_MIN_AREA_OVERRIDES: Record<string, number> = {
+  ESH: 2500, // Western Sahara only shows when zoomed closer
+  MKD: 200,  // Macedonia visible at normal zoom
+  ALB: 200,  // Albania visible at normal zoom
+};
+
+// Manual centroid overrides (world-space px) — fixes countries whose provinces
+// include overseas territories that skew the area-weighted centroid.
+const COUNTRY_CENTROID_OVERRIDES: Record<string, { x: number; y: number }> = {
+  FRA: { x: 1825, y: 440 }, // metropolitan France (excludes Guyane, Réunion, etc.)
+};
+
+// Countries whose label is always rendered vertically (tall/narrow shapes)
+const COUNTRY_FORCE_VERTICAL = new Set(["ALB", "ESH"]);
 
 // River/lake fades: k values are in 3000×1500 coordinate space.
 // Same physical zoom = 1/3 the old k → keep the old literal values.
@@ -1392,10 +1408,15 @@ export function GameMap({
       areas.set(iso3, (areas.get(iso3) ?? 0) + area);
     }
     const centroids = [];
-    for (const [iso3, v] of acc)
-      if (v.totalArea > 0)
-        centroids.push({ iso3, name: v.name, x: v.wx / v.totalArea, y: v.wy / v.totalArea,
+    for (const [iso3, v] of acc) {
+      if (v.totalArea > 0) {
+        const ovr = COUNTRY_CENTROID_OVERRIDES[iso3];
+        centroids.push({ iso3, name: v.name,
+          x: ovr ? ovr.x : v.wx / v.totalArea,
+          y: ovr ? ovr.y : v.wy / v.totalArea,
           area: v.totalArea, angle: v.angle, bw: v.bx1 - v.bx0, bh: v.by1 - v.by0 });
+      }
+    }
     return { countryAreas: areas, countryCentroids: centroids };
   }, [featureCollection, pathGen, featureAreas, featureAngles, featureBounds]);
 
@@ -1809,14 +1830,17 @@ export function GameMap({
   // World-space font width = CSS-px font width / (k * cssScale).
 
   const countryLabels = useMemo(() => {
-    if (!showCountryLabels) return [] as { x: number; y: number; name: string }[];
+    if (!showCountryLabels) return [] as { iso3: string; x: number; y: number; name: string; vertical: boolean }[];
     const csl = viewParams.cssScale;
     const wCharW = (CNT_FONT_PX * 0.58) / (k * csl);
     const wLineH = (CNT_FONT_PX * 1.8)  / (k * csl);
 
-    const placed: { x: number; y: number; name: string }[] = [];
+    const placed: { iso3: string; x: number; y: number; name: string; vertical: boolean }[] = [];
     const candidates = countryCentroids
-      .filter((c) => (countryAreas.get(c.iso3) ?? 0) * k * k >= COUNTRY_MIN_AREA)
+      .filter((c) => {
+        const minArea = COUNTRY_MIN_AREA_OVERRIDES[c.iso3] ?? COUNTRY_MIN_AREA;
+        return (countryAreas.get(c.iso3) ?? 0) * k * k >= minArea;
+      })
       .sort((a, b) => b.area - a.area);
 
     for (const c of candidates) {
@@ -1825,7 +1849,8 @@ export function GameMap({
         const phw = (p.name.length * wCharW) / 2 + wCharW;
         return Math.abs(c.x - p.x) < hw + phw && Math.abs(c.y - p.y) < wLineH;
       });
-      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name });
+      const vertical = COUNTRY_FORCE_VERTICAL.has(c.iso3) || c.bh > c.bw * 1.5;
+      if (!overlaps) placed.push({ iso3: c.iso3, x: c.x, y: c.y, name: c.name, vertical });
     }
     return placed;
   }, [showCountryLabels, countryCentroids, countryAreas, k, viewParams.cssScale]);
@@ -2911,12 +2936,22 @@ export function GameMap({
           ctx.shadowColor = "#0a1208";
           ctx.shadowBlur  = 3;
           for (const p of snap.visibleCountryLabels) {
-            const sx = d3Xw + letterboxX + p.x * d3K * cssScale;
-            const sy = d3Y  + letterboxY + p.y * d3K * cssScale;
+            const sx    = d3Xw + letterboxX + p.x * d3K * cssScale;
+            const sy    = d3Y  + letterboxY + p.y * d3K * cssScale;
             const label = p.name.toUpperCase();
-            ctx.strokeText(label, sx, sy);
-            ctx.fillStyle = "#f5e8c0";
-            ctx.fillText(label, sx, sy);
+            if (p.vertical) {
+              ctx.save();
+              ctx.translate(sx, sy);
+              ctx.rotate(-Math.PI / 2);
+              ctx.strokeText(label, 0, 0);
+              ctx.fillStyle = "#f5e8c0";
+              ctx.fillText(label, 0, 0);
+              ctx.restore();
+            } else {
+              ctx.strokeText(label, sx, sy);
+              ctx.fillStyle = "#f5e8c0";
+              ctx.fillText(label, sx, sy);
+            }
           }
           ctx.shadowBlur = 0;
         }
