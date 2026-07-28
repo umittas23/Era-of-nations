@@ -655,12 +655,11 @@ const HEIGHT = 1500;
 const SOLID_ZOOM = 4.0;
 // ── Label thresholds ─────────────────────────────────────────────────────────
 // Strict LOD — only ONE layer visible at a time:
-//   k < 0.4     → nothing
-//   0.4 ≤ k < 1.0 → country labels only  (world overview)
-//   k ≥ 1.0     → province labels only  (game default zoom after centerOnIso3 = k≈1.0)
-// Debug confirmed: centerOnIso3 lands at k=1.0. Province labels must fire at k=1.0.
+//   k < 0.4       → nothing
+//   0.4 ≤ k < 1.5 → country labels only  (world / zoomed-out overview)
+//   k ≥ 1.5       → province labels only  (centerOnIso3 lands at k≈2.5-4, always in this range)
 const CNT_LBL_MIN_ZOOM  = 0.4;
-const PROV_LBL_ZOOM     = 1.0;
+const PROV_LBL_ZOOM     = 1.5;
 // Font sizes in CSS px (fixed — same visual size at every zoom level).
 const CNT_FONT_PX   = 11;
 const PRV_FONT_PX   = 8;
