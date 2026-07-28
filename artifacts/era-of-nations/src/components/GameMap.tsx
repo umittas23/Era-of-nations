@@ -1835,7 +1835,7 @@ export function GameMap({
     const wCharW = (CNT_FONT_PX * 0.58) / (k * csl);
     const wLineH = (CNT_FONT_PX * 1.8)  / (k * csl);
 
-    const placed: { iso3: string; x: number; y: number; name: string; vertical: boolean }[] = [];
+    const placed: { iso3: string; x: number; y: number; name: string; vertical: boolean; bw: number; bh: number }[] = [];
     const candidates = countryCentroids
       .filter((c) => {
         const minArea = COUNTRY_MIN_AREA_OVERRIDES[c.iso3] ?? COUNTRY_MIN_AREA;
@@ -1850,7 +1850,7 @@ export function GameMap({
         return Math.abs(c.x - p.x) < hw + phw && Math.abs(c.y - p.y) < wLineH;
       });
       const vertical = COUNTRY_FORCE_VERTICAL.has(c.iso3) || c.bh > c.bw * 1.5;
-      if (!overlaps) placed.push({ iso3: c.iso3, x: c.x, y: c.y, name: c.name, vertical });
+      if (!overlaps) placed.push({ iso3: c.iso3, x: c.x, y: c.y, name: c.name, vertical, bw: c.bw, bh: c.bh });
     }
     return placed;
   }, [showCountryLabels, countryCentroids, countryAreas, k, viewParams.cssScale]);
@@ -2928,32 +2928,56 @@ export function GameMap({
       for (const wOff of dynWrapOffs) {
         const d3Xw = d3X + wOff * WIDTH * d3K * cssScale;
 
-        // ── Country labels ──────────────────────────────────────────────
+        // ── Country labels — fitted, clipped, letter-spaced ─────────────
         if (snap.visibleCountryLabels.length > 0) {
-          ctx.font        = `700 ${CNT_FONT_PX}px 'Cinzel', Georgia, 'Palatino Linotype', serif`;
-          ctx.strokeStyle = "#0a1208";
-          ctx.lineWidth   = 2.5;
-          ctx.shadowColor = "#0a1208";
-          ctx.shadowBlur  = 3;
+          const scale = d3K * cssScale;
           for (const p of snap.visibleCountryLabels) {
-            const sx    = d3Xw + letterboxX + p.x * d3K * cssScale;
-            const sy    = d3Y  + letterboxY + p.y * d3K * cssScale;
-            const label = p.name.toUpperCase();
+            const label   = p.name.toUpperCase();
+            const sx      = d3Xw + letterboxX + p.x * scale;
+            const sy      = d3Y  + letterboxY + p.y * scale;
+            // Fit font size into the country's screen-space bounding box
+            const screenW = p.bw * scale;
+            const screenH = p.bh * scale;
+            const fitW    = p.vertical ? screenH : screenW;
+            const fitH    = p.vertical ? screenW : screenH;
+            // letter-spacing adds ~2px per char gap; account for it in width calc
+            const letterGap = 2;
+            const byWidth   = (fitW * 0.80) / Math.max(1, label.length * 0.58 + (label.length - 1) * letterGap / 14);
+            const byHeight  = fitH * 0.40;
+            const fontSize  = Math.min(byWidth, byHeight, 36);
+            if (fontSize < 5) continue;
+
+            const cntEntry = snap.countryFillLayer.find((c) => c.iso3 === p.iso3);
+            ctx.save();
+            // Clip to country boundary so label never overflows
+            if (cntEntry?.d) {
+              ctx.setTransform(scale * dpr, 0, 0, scale * dpr,
+                (d3Xw + letterboxX) * dpr, (d3Y + letterboxY) * dpr);
+              ctx.clip(getP2D(`cf-${p.iso3}`, cntEntry.d));
+              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            ctx.font          = `700 ${fontSize.toFixed(1)}px 'Cinzel', Georgia, 'Palatino Linotype', serif`;
+            ctx.letterSpacing = `${letterGap}px`;
+            ctx.strokeStyle   = "#0a1208";
+            ctx.lineWidth     = Math.max(1.5, fontSize * 0.18);
+            ctx.lineJoin      = "round";
+            ctx.shadowColor   = "#0a1208";
+            ctx.shadowBlur    = Math.max(2, fontSize * 0.25);
             if (p.vertical) {
-              ctx.save();
               ctx.translate(sx, sy);
               ctx.rotate(-Math.PI / 2);
               ctx.strokeText(label, 0, 0);
               ctx.fillStyle = "#f5e8c0";
               ctx.fillText(label, 0, 0);
-              ctx.restore();
             } else {
               ctx.strokeText(label, sx, sy);
               ctx.fillStyle = "#f5e8c0";
               ctx.fillText(label, sx, sy);
             }
+            ctx.shadowBlur    = 0;
+            ctx.letterSpacing = "0px";
+            ctx.restore();
           }
-          ctx.shadowBlur = 0;
         }
 
         // ── Province labels ──────────────────────────────────────────────
