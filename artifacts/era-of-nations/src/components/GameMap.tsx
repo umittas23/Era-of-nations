@@ -2937,15 +2937,13 @@ export function GameMap({
               ctx.clip(getP2D(`pv-${p.id}`, provD));
               ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             }
-            ctx.font = `700 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
-            // Engraved effect: white highlight top-left, deep shadow bottom-right, crisp black fill
-            ctx.fillStyle = "rgba(255,255,255,0.45)";
-            ctx.fillText(label, sx - 0.5, sy - 0.5);
-            ctx.fillStyle = "rgba(255,255,255,0.20)";
-            ctx.fillText(label, sx - 1,   sy - 1);
-            ctx.fillStyle = "rgba(0,0,0,0.30)";
-            ctx.fillText(label, sx + 0.8, sy + 0.8);
-            ctx.fillStyle = "#111111";
+            ctx.font        = `900 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
+            ctx.lineJoin    = "round";
+            // Engraved: hairline dark stroke gives edge definition, no white
+            ctx.strokeStyle = "rgba(0,0,0,0.55)";
+            ctx.lineWidth   = 2.2;
+            ctx.strokeText(label, sx, sy);
+            ctx.fillStyle   = "#000000";
             ctx.fillText(label, sx, sy);
             ctx.restore();
           }
