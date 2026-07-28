@@ -2935,16 +2935,15 @@ export function GameMap({
             const label   = p.name.toUpperCase();
             const sx      = d3Xw + letterboxX + p.x * scale;
             const sy      = d3Y  + letterboxY + p.y * scale;
-            // Fit font size into the country's screen-space bounding box
+            // Fit font size so the label sits comfortably inside the country
             const screenW = p.bw * scale;
             const screenH = p.bh * scale;
             const fitW    = p.vertical ? screenH : screenW;
             const fitH    = p.vertical ? screenW : screenH;
-            // letter-spacing adds ~2px per char gap; account for it in width calc
             const letterGap = 2;
-            const byWidth   = (fitW * 0.80) / Math.max(1, label.length * 0.58 + (label.length - 1) * letterGap / 14);
-            const byHeight  = fitH * 0.40;
-            const fontSize  = Math.min(byWidth, byHeight, 36);
+            const byWidth   = (fitW * 0.55) / Math.max(1, label.length * 0.58 + (label.length - 1) * letterGap / 14);
+            const byHeight  = fitH * 0.22;
+            const fontSize  = Math.min(byWidth, byHeight, 20);
             if (fontSize < 5) continue;
 
             const cntEntry = snap.countryFillLayer.find((c) => c.iso3 === p.iso3);
@@ -2958,23 +2957,23 @@ export function GameMap({
             }
             ctx.font          = `700 ${fontSize.toFixed(1)}px 'Cinzel', Georgia, 'Palatino Linotype', serif`;
             ctx.letterSpacing = `${letterGap}px`;
-            ctx.strokeStyle   = "#0a1208";
-            ctx.lineWidth     = Math.max(1.5, fontSize * 0.18);
+            // Engraved black: dark stroke underneath + pure black fill
+            ctx.strokeStyle   = "rgba(0,0,0,0.45)";
+            ctx.lineWidth     = Math.max(1.2, fontSize * 0.15);
             ctx.lineJoin      = "round";
-            ctx.shadowColor   = "#0a1208";
-            ctx.shadowBlur    = Math.max(2, fontSize * 0.25);
+            ctx.shadowColor   = "rgba(0,0,0,0)";
+            ctx.shadowBlur    = 0;
             if (p.vertical) {
               ctx.translate(sx, sy);
               ctx.rotate(-Math.PI / 2);
               ctx.strokeText(label, 0, 0);
-              ctx.fillStyle = "#f5e8c0";
+              ctx.fillStyle = "#000000";
               ctx.fillText(label, 0, 0);
             } else {
               ctx.strokeText(label, sx, sy);
-              ctx.fillStyle = "#f5e8c0";
+              ctx.fillStyle = "#000000";
               ctx.fillText(label, sx, sy);
             }
-            ctx.shadowBlur    = 0;
             ctx.letterSpacing = "0px";
             ctx.restore();
           }
