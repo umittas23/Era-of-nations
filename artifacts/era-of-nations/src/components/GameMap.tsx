@@ -667,12 +667,22 @@ const COUNTRY_MIN_AREA_OVERRIDES: Record<string, number> = {
 
 // Manual centroid overrides (world-space px) — fixes countries whose provinces
 // include overseas territories that skew the area-weighted centroid.
+// Coordinates: x = (lon+180)/360*3000, y = (90-lat)/180*1500
 const COUNTRY_CENTROID_OVERRIDES: Record<string, { x: number; y: number }> = {
-  FRA: { x: 1825, y: 440 }, // metropolitan France (excludes Guyane, Réunion, etc.)
+  FRA: { x: 1517, y: 367 }, // metropolitan France (~2°E 46°N), was wrongly set to Turkey coords
+  HRV: { x: 1640, y: 348 }, // Croatia — crescent shape skews centroid; move label up to Slavonia
+  NOR: { x: 1590, y: 258 }, // Norway — move label south toward Oslo (~10°E 59°N), forced vertical
+  USA: { x: 683,  y: 425 }, // continental US center (~98°W 39°N), excludes Alaska/Hawaii skew
+  CAN: { x: 708,  y: 250 }, // central Canada (~95°W 60°N)
+};
+
+// Per-country map label name overrides (only affects the map label, not UI panels)
+const COUNTRY_LABEL_NAME_OVERRIDES: Record<string, string> = {
+  USA: "Amerika", // shorten "Amerika Birleşik Devletleri" to fit on map
 };
 
 // Countries whose label is always rendered vertically (tall/narrow shapes)
-const COUNTRY_FORCE_VERTICAL = new Set(["ALB", "ESH"]);
+const COUNTRY_FORCE_VERTICAL = new Set(["ALB", "ESH", "PRT", "ARM", "NOR", "GBR"]);
 
 // River/lake fades: k values are in 3000×1500 coordinate space.
 // Same physical zoom = 1/3 the old k → keep the old literal values.
@@ -1411,7 +1421,7 @@ export function GameMap({
     for (const [iso3, v] of acc) {
       if (v.totalArea > 0) {
         const ovr = COUNTRY_CENTROID_OVERRIDES[iso3];
-        centroids.push({ iso3, name: v.name,
+        centroids.push({ iso3, name: COUNTRY_LABEL_NAME_OVERRIDES[iso3] ?? v.name,
           x: ovr ? ovr.x : v.wx / v.totalArea,
           y: ovr ? ovr.y : v.wy / v.totalArea,
           area: v.totalArea, angle: v.angle, bw: v.bx1 - v.bx0, bh: v.by1 - v.by0 });
