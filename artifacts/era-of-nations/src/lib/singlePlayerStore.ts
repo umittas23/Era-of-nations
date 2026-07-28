@@ -725,7 +725,30 @@ export const useSinglePlayerStore = create<SinglePlayerStore>((set, get) => ({
     if (result.ok) {
       // Buffer the order so it survives the next in-flight worker tick result.
       const army = state.armies?.[armyId];
-      if (army) pendingPlayerOrders[armyId] = { ...army.order } as import("@workspace/game-engine").ArmyOrder;
+      if (army) {
+        pendingPlayerOrders[armyId] = { ...army.order } as import("@workspace/game-engine").ArmyOrder;
+        // Immediately refresh the departure record so GameMap recaptures the
+        // army's current VISUAL position (from armyDisplayRef) as the new
+        // animation origin on the very next rAF frame.
+        //
+        // Without this, the old depOrigin (captured at the START of the current
+        // province step, typically the province centroid) is reused together with
+        // the updated liveStep (≈ 0.7) and the new target direction — producing a
+        // snap to a completely different position (teleportation).
+        //
+        // By setting a fresh stepStartWallTime ≈ now we force the origin capture
+        // branch in drawDynamic:
+        //   depOrigin.stepStartWallTime !== dep.stepStartWallTime  →  true
+        //   prevDisplay = armyDisplayRef.current.get(id)           →  current pos P
+        //   liveStep = (frameNow - perfStepStart) / stepDurationMs ≈ 0
+        //   tx = P.x + (newTarget.x - P.x) * 0 = P.x             →  stays at P ✓
+        if (army.order.type === "move") {
+          const speed = armyEffectiveSpeed(army);
+          const { tickDurationMs } = get();
+          const stepDurationMs = speed > 0 ? tickDurationMs / speed : tickDurationMs;
+          spDeparturesRef.current.set(armyId, { stepStartWallTime: Date.now(), stepDurationMs });
+        }
+      }
       set({ state: refreshState(state) });
     }
     return result;
