@@ -654,18 +654,16 @@ const HEIGHT = 1500;
 // User explicitly asked for no province lines at world zoom.
 const SOLID_ZOOM = 4.0;
 // ── Label thresholds ─────────────────────────────────────────────────────────
-// Country labels: k=0.6 → k=1.5. Province labels: k≥1.5.
+// Country labels: k=0.6 → k=1.4.  Province labels: k≥1.4.
 const CNT_LBL_MIN_ZOOM  = 0.6;
-const PROV_LBL_ZOOM     = 1.5;
-// ── Font size limits (CSS px) ────────────────────────────────────────────────
-const CNT_FONT_MIN  = 7;
-const CNT_FONT_MAX  = 13;
-const PRV_FONT_MIN  = 5;
-const PRV_FONT_MAX  = 10;
-// ── Minimum screen footprint to show a label (CSS px) ───────────────────────
-// Labels are skipped when the polygon is too small on screen.
-const CNT_MIN_SCREEN_W  = 40;  // country bounding-box width in CSS px
-const PRV_MIN_SCREEN_W  = 12;  // province bounding-box width in CSS px
+const PROV_LBL_ZOOM     = 1.4;
+// Font sizes in CSS px (fixed — not multiplied by k, not by csl).
+// They always render the same size on screen so they stay readable.
+const CNT_FONT_PX   = 11;  // country label px
+const PRV_FONT_PX   = 9;   // province label px
+// Area × k² filters — keeps tiny polygons label-free at world view
+const COUNTRY_MIN_AREA = 150;
+const PROV_MIN_AREA    = 60;
 
 // River/lake fades: k values are in 3000×1500 coordinate space.
 // Same physical zoom = 1/3 the old k → keep the old literal values.
@@ -1805,83 +1803,70 @@ export function GameMap({
   const lakeMinorOpacity  = fadeIn(k, LAKE_MINOR_FADE_START,  LAKE_MINOR_FADE_END);
 
   // ── Screen-space label placement ─────────────────────────────────────────
-  // Font size is derived from the polygon's actual screen width (bw * k * csl),
-  // NOT from sqrt(area). This guarantees text never overflows the boundary.
-  // A label is discarded if:
-  //   • the polygon is too small on screen (< MIN_SCREEN_W px wide)
-  //   • the computed text width still exceeds 88% of the polygon width
-  //   • it overlaps an already-placed label's bounding box
-  // Candidates are sorted largest-first so big countries always win placement.
+  // Labels are placed in world-coord space (overlap check) then drawn in CSS-px
+  // screen space (avoids canvas font-size clamping at high zoom).
+  // Font size is FIXED in CSS px — same visual size at every zoom level.
+  // Overlap boxes use the fixed font metrics so the spacing is consistent.
   const visibleCountryLabels = useMemo(() => {
     if (!showCountryLabels) return [];
     const { x: tx, y: ty } = transform;
     const { cssScale: csl, letterboxX: lbx, letterboxY: lby, containerW: cW, containerH: cH } = viewParams;
-    const CHAR_RATIO = 0.58; // Cinzel caps width-to-height
 
-    type Entry = { x: number; y: number; name: string; iso3: string; fontSize: number; angle: number; sx: number; sy: number; tw: number };
+    const charW = CNT_FONT_PX * 0.58; // Cinzel cap width ratio
+    const lineH = CNT_FONT_PX * 1.6;
+
+    type Entry = { x: number; y: number; name: string };
     const placed: Entry[] = [];
 
-    const candidates = countryCentroids.slice().sort((a, b) => b.area - a.area);
+    const candidates = countryCentroids
+      .filter((c) => (countryAreas.get(c.iso3) ?? 0) * k * k >= COUNTRY_MIN_AREA)
+      .sort((a, b) => b.area - a.area);
 
     for (const c of candidates) {
-      const screenW = c.bw * k * csl; // polygon screen width in CSS px
-      if (screenW < CNT_MIN_SCREEN_W) continue; // too tiny → skip entirely
-
       const sx = tx + lbx + c.x * k * csl;
       const sy = ty + lby + c.y * k * csl;
-      if (sx < -screenW || sx > cW + screenW || sy < -30 || sy > cH + 30) continue;
+      if (sx < -200 || sx > cW + 200 || sy < -30 || sy > cH + 30) continue;
 
-      // Font size: fit name into 78% of polygon width
-      const raw = (screenW * 0.78) / (c.name.length * CHAR_RATIO);
-      const fontSize = Math.max(CNT_FONT_MIN, Math.min(CNT_FONT_MAX, raw));
-
-      // Overflow guard: text wider than 88% of polygon → skip
-      const tw = c.name.length * fontSize * CHAR_RATIO;
-      if (tw > screenW * 0.88) continue;
-
-      const th = fontSize * 1.6;
-      const overlaps = placed.some((p) =>
-        Math.abs(sx - p.sx) < (tw + p.tw) * 0.5 + 4 &&
-        Math.abs(sy - p.sy) < th * 0.5 + p.fontSize * 0.9
-      );
-      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name, iso3: c.iso3, fontSize, angle: c.angle, sx, sy, tw });
+      const hw = (c.name.length * charW) / 2 + charW;
+      const overlaps = placed.some((p) => {
+        const phw = (p.name.length * charW) / 2 + charW;
+        const psx = tx + lbx + p.x * k * csl;
+        const psy = ty + lby + p.y * k * csl;
+        return Math.abs(sx - psx) < hw + phw && Math.abs(sy - psy) < lineH;
+      });
+      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name });
     }
     return placed;
-  }, [showCountryLabels, countryCentroids, transform, k, viewParams]);
+  }, [showCountryLabels, countryCentroids, countryAreas, transform, k, viewParams]);
 
   const visibleProvinceLabels = useMemo(() => {
     if (!showProvinceLabels) return [];
     const { x: tx, y: ty } = transform;
     const { cssScale: csl, letterboxX: lbx, letterboxY: lby, containerW: cW, containerH: cH } = viewParams;
-    const CHAR_RATIO = 0.56;
 
-    type Entry = { x: number; y: number; name: string; fontSize: number; angle: number; sx: number; sy: number; tw: number };
+    const charW = PRV_FONT_PX * 0.56;
+    const lineH = PRV_FONT_PX * 1.6;
+
+    type Entry = { x: number; y: number; name: string };
     const placed: Entry[] = [];
 
     const candidates = provinceCentroids
-      .filter((p) => p.name && p.bw > 0)
+      .filter((p) => p.name && p.area * k * k >= PROV_MIN_AREA)
       .sort((a, b) => b.area - a.area);
 
     for (const c of candidates) {
-      const screenW = c.bw * k * csl;
-      if (screenW < PRV_MIN_SCREEN_W) continue;
-
       const sx = tx + lbx + c.x * k * csl;
       const sy = ty + lby + c.y * k * csl;
-      if (sx < -screenW || sx > cW + screenW || sy < -20 || sy > cH + 20) continue;
+      if (sx < -120 || sx > cW + 120 || sy < -20 || sy > cH + 20) continue;
 
-      const raw = (screenW * 0.72) / (c.name.length * CHAR_RATIO);
-      const fontSize = Math.max(PRV_FONT_MIN, Math.min(PRV_FONT_MAX, raw));
-
-      const tw = c.name.length * fontSize * CHAR_RATIO;
-      if (tw > screenW * 0.88) continue;
-
-      const th = fontSize * 1.6;
-      const overlaps = placed.some((p) =>
-        Math.abs(sx - p.sx) < (tw + p.tw) * 0.5 + 3 &&
-        Math.abs(sy - p.sy) < th * 0.5 + p.fontSize * 0.9
-      );
-      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name, fontSize, angle: c.angle, sx, sy, tw });
+      const hw = (c.name.length * charW) / 2 + charW;
+      const overlaps = placed.some((p) => {
+        const phw = (p.name.length * charW) / 2 + charW;
+        const psx = tx + lbx + p.x * k * csl;
+        const psy = ty + lby + p.y * k * csl;
+        return Math.abs(sx - psx) < hw + phw && Math.abs(sy - psy) < lineH;
+      });
+      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name });
     }
     return placed;
   }, [showProvinceLabels, provinceCentroids, transform, k, viewParams]);
@@ -2916,57 +2901,53 @@ export function GameMap({
 
     } // end world-wrap copy loop
 
-    // ── Labels — AoH style: dark fill, cream halo, angled along polygon axis ─
-    // Each label is drawn in its own save/translate/rotate/restore block so
-    // ctx.rotate() pivots exactly around the label centroid.
+    // ── Labels — screen-space, original Cinzel style ─────────────────────
+    // Reset to DPR-only transform so font sizes are in CSS px (no clamping).
+    // World coords are converted to CSS px manually per label.
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.textAlign = "center";
+    ctx.textAlign    = "center";
     ctx.textBaseline = "middle";
-    ctx.lineJoin = "round";
-    type CtxLS = CanvasRenderingContext2D & { letterSpacing: string };
+    ctx.lineJoin     = "round";
 
     if (snap.visibleCountryLabels.length > 0 || snap.visibleProvinceLabels.length > 0) {
       for (const wOff of dynWrapOffs) {
         const d3Xw = d3X + wOff * WIDTH * d3K * cssScale;
 
-        // ── Country labels (only shown when province labels are hidden) ──
-        for (const p of snap.visibleCountryLabels) {
-          const sx = d3Xw + letterboxX + p.x * d3K * cssScale;
-          const sy = d3Y  + letterboxY + p.y * d3K * cssScale;
-          const fs = p.fontSize;
-          ctx.save();
-          ctx.translate(sx, sy);
-          ctx.rotate(p.angle);
-          ctx.font = `700 ${fs}px 'Cinzel', 'Georgia', 'Times New Roman', serif`;
-          if ("letterSpacing" in ctx) (ctx as CtxLS).letterSpacing = `${Math.max(0.4, fs * 0.09)}px`;
-          // Cream halo outline → dark AoH fill
-          ctx.lineWidth = Math.max(2.0, fs * 0.30);
-          ctx.strokeStyle = "rgba(225,210,175,0.65)";
-          ctx.strokeText(p.name.toUpperCase(), 0, 0);
-          ctx.fillStyle = "rgba(12,7,3,0.82)";
-          ctx.fillText(p.name.toUpperCase(), 0, 0);
-          ctx.restore();
+        // ── Country labels ──────────────────────────────────────────────
+        if (snap.visibleCountryLabels.length > 0) {
+          ctx.font        = `700 ${CNT_FONT_PX}px 'Cinzel', Georgia, 'Palatino Linotype', serif`;
+          ctx.strokeStyle = "#0a1208";
+          ctx.lineWidth   = 2.5;
+          ctx.shadowColor = "#0a1208";
+          ctx.shadowBlur  = 3;
+          for (const p of snap.visibleCountryLabels) {
+            const sx = d3Xw + letterboxX + p.x * d3K * cssScale;
+            const sy = d3Y  + letterboxY + p.y * d3K * cssScale;
+            const label = p.name.toUpperCase();
+            ctx.strokeText(label, sx, sy);
+            ctx.fillStyle = "#f5e8c0";
+            ctx.fillText(label, sx, sy);
+          }
+          ctx.shadowBlur = 0;
         }
-        if ("letterSpacing" in ctx) (ctx as CtxLS).letterSpacing = "0px";
 
-        // ── Province labels (only shown when country labels are hidden) ──
-        for (const p of snap.visibleProvinceLabels) {
-          const sx = d3Xw + letterboxX + p.x * d3K * cssScale;
-          const sy = d3Y  + letterboxY + p.y * d3K * cssScale;
-          const fs = p.fontSize;
-          ctx.save();
-          ctx.translate(sx, sy);
-          ctx.rotate(p.angle);
-          ctx.font = `600 ${fs}px 'Cinzel', 'Georgia', serif`;
-          if ("letterSpacing" in ctx) (ctx as CtxLS).letterSpacing = `${Math.max(0.3, fs * 0.07)}px`;
-          ctx.lineWidth = Math.max(1.5, fs * 0.26);
-          ctx.strokeStyle = "rgba(215,200,165,0.60)";
-          ctx.strokeText(p.name.toUpperCase(), 0, 0);
-          ctx.fillStyle = "rgba(15,9,4,0.80)";
-          ctx.fillText(p.name.toUpperCase(), 0, 0);
-          ctx.restore();
+        // ── Province labels ─────────────────────────────────────────────
+        if (snap.visibleProvinceLabels.length > 0) {
+          ctx.font        = `600 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
+          ctx.strokeStyle = "rgba(0,0,0,0.85)";
+          ctx.lineWidth   = 1.8;
+          ctx.shadowColor = "#0a1208";
+          ctx.shadowBlur  = 2.5;
+          for (const p of snap.visibleProvinceLabels) {
+            const sx = d3Xw + letterboxX + p.x * d3K * cssScale;
+            const sy = d3Y  + letterboxY + p.y * d3K * cssScale;
+            const label = p.name.toUpperCase();
+            ctx.strokeText(label, sx, sy);
+            ctx.fillStyle = "#e8d9b0";
+            ctx.fillText(label, sx, sy);
+          }
+          ctx.shadowBlur = 0;
         }
-        if ("letterSpacing" in ctx) (ctx as CtxLS).letterSpacing = "0px";
       }
     }
 
