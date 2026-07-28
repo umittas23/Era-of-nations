@@ -670,7 +670,7 @@ const COUNTRY_MIN_AREA_OVERRIDES: Record<string, number> = {
 // Coordinates: x = (lon+180)/360*3000, y = (90-lat)/180*1500
 const COUNTRY_CENTROID_OVERRIDES: Record<string, { x: number; y: number }> = {
   FRA: { x: 1517, y: 367 }, // metropolitan France (~2°E 46°N)
-  HRV: { x: 1637, y: 376 }, // Croatia — y=376 = ~45.1°N (Zagreb/Slavonia, clearly inside Croatia)
+  HRV: { x: 1637, y: 370 }, // Croatia — y=370 = ~45.6°N (northern Croatia, slightly up)
   NOR: { x: 1590, y: 208 }, // Norway — middle of country (~10°E 65°N), forced vertical
   USA: { x: 683,  y: 425 }, // continental US center (~98°W 39°N), excludes Alaska/Hawaii skew
   CAN: { x: 720,  y: 258 }, // central Canada (~93°W 59°N)
