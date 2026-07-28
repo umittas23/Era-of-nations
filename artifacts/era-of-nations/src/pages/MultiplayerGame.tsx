@@ -1840,14 +1840,18 @@ export default function MultiplayerGame() {
           if (now - lastTickTime > tickMs * 2) lastTickTime = now - tickMs;
           lastTickTime += tickMs;
 
-          // Core tick: military / buildings / research / relation drift.
-          // skipEconomy: population + treasury deferred to setTimeout(0).
-          // skipAI: AI run in staggered 100ms batches (see below).
-          // skipMovement: army movement on its own 5 Hz cadence.
-          tickState(current, { skipMovement: true, skipEconomy: true, skipAI: true });
-          // Alliance offers are resolved separately because multiplayer
-          // intentionally skips the monolithic AI tick above.
-          engineTickAIAllianceOfferResponses(current);
+          try {
+            // Core tick: military / buildings / research / relation drift.
+            // skipEconomy: population + treasury deferred to setTimeout(0).
+            // skipAI: AI run in staggered 100ms batches (see below).
+            // skipMovement: army movement on its own 5 Hz cadence.
+            tickState(current, { skipMovement: true, skipEconomy: true, skipAI: true });
+            // Alliance offers are resolved separately because multiplayer
+            // intentionally skips the monolithic AI tick above.
+            engineTickAIAllianceOfferResponses(current);
+          } catch (tickErr) {
+            console.error("[MP host] tickState error (loop continues):", tickErr);
+          }
 
           // ── Deferred economy (task-slice #1) ──────────────────────────
           // tickProvincePopulation + tickTreasury are O(4000) but don't
@@ -1855,19 +1859,27 @@ export default function MultiplayerGame() {
           // macrotask lets the browser paint the current frame first.
           const econState = current; // stable ref — state is mutated in-place
           setTimeout(() => {
-            tickProvincePopulation(econState);
-            tickTreasury(econState);
-            tickOil(econState);
-            engineTickTradeOffers(econState);
-            // These are called by tickState in single-player (skipAI=false) but
-            // skipped in the multiplayer staggered-AI path (skipAI=true).
-            // Adding them here ensures bots build shipyards and ports over time,
-            // giving them the prerequisites to recruit naval units — matching
-            // single-player behaviour.  Both functions have built-in per-country
-            // staggering (every 300 / 250 ticks) so calling them every game tick
-            // is safe and does not cause redundant work.
-            engineTickAIMilitaryFactoryConstruction(econState);
-            engineTickAIPortConstruction(econState);
+            try {
+              tickProvincePopulation(econState);
+              tickTreasury(econState);
+              tickOil(econState);
+              engineTickTradeOffers(econState);
+              // These are called by tickState in single-player (skipAI=false) but
+              // skipped in the multiplayer staggered-AI path (skipAI=true).
+              // Adding them here ensures bots build shipyards and ports over time,
+              // giving them the prerequisites to recruit naval units — matching
+              // single-player behaviour.  Both functions have built-in per-country
+              // staggering (every 300 / 250 ticks) so calling them every game tick
+              // is safe and does not cause redundant work.
+              engineTickAIMilitaryFactoryConstruction(econState);
+              engineTickAIPortConstruction(econState);
+              // Safety cap: tradeOffers should not grow unboundedly
+              if (econState.tradeOffers && econState.tradeOffers.length > 200) {
+                econState.tradeOffers = econState.tradeOffers.slice(-200);
+              }
+            } catch (econErr) {
+              console.error("[MP host] economy tick error (loop continues):", econErr);
+            }
           }, 0);
 
           // Reset AI batch cycle so all 10 batches run in the coming second.
@@ -1905,7 +1917,11 @@ export default function MultiplayerGame() {
       if (current && !current.paused && aiBatchIndex < AI_BATCHES) {
         if (now - lastAIBatchTime >= AI_BATCH_MS) {
           lastAIBatchTime = now;
-          tickAIBatch(current, aiBatchIndex, AI_BATCHES);
+          try {
+            tickAIBatch(current, aiBatchIndex, AI_BATCHES);
+          } catch (aiErr) {
+            console.error("[MP host] AI batch error (loop continues):", aiErr);
+          }
           aiBatchIndex++;
           sendCoordRef.current.pendingSend = true; // AI may have changed province ownership / armies
         }
@@ -1923,7 +1939,12 @@ export default function MultiplayerGame() {
             const a = current.armies[id];
             if (a && a.order.type === "move") prevProvinces[id] = a.provinceId;
           }
-          const moved = advanceArmyMovement(current, current.speed * dtSec);
+          let moved = false;
+          try {
+          moved = advanceArmyMovement(current, current.speed * dtSec);
+          } catch (moveErr) {
+            console.error("[MP host] army movement error (loop continues):", moveErr);
+          }
           if (moved) {
             // Broadcast ARMY_MOVE_COMMAND for each army that advanced to the next
             // province this tick. Non-host clients use these to reset their local
