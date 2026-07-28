@@ -1,6 +1,7 @@
 - [GameMap Canvas Architecture](gamemap-canvas-arch.md) — three-canvas layered renderer replacing SVG; picking buffer for O(1) hover.
 - [World Wrap Architecture](world-wrap-arch.md) — infinite horizontal scroll: visibleWrapOffsets loop in drawBase+drawDynamic; simulation guard wOff===first; wrap-aware hit-tests; translateExtent x=±Infinity.
 - [Grand Strategy Visual System](grand-strategy-visual.md) — drawBase pipeline order; landRelief on medium+high; per-province FNV hash shade; two-pass borders (glow+crisp); palette in mapPalette.ts.
+- [Map Scale & Province Visibility](map-scale-province-vis.md) — WIDTH/HEIGHT=3×; all zoom thresholds ×3; SOLID_ZOOM=4 hides provinces at world view; scaleExtent min=0.34.
 - [game-engine package setup](game-engine-setup.md) — lib/game-engine uses src exports, no build step; tsc project refs show TS6305 but Vite runs fine.
 - [Percentage-height flex + canvas collapse](percentage-height-flex-canvas.md) — width/height:100% child of a flex-1 area can silently resolve to 0 height; use absolute inset:0 instead.
 - [MP network architecture](mp-network-arch.md) — delta/full split across two Firebase paths; tick rate decoupled from 10 Hz send cap; AI staggered across countries.

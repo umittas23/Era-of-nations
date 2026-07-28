@@ -441,7 +441,7 @@ const FORCED_MERGES: [string, string][] = [
   ["EGY-4",  "EGY-5"],  // Al Qalyubiyah → Ash Sharqiyah
   ["EGY-0",  "EGY-2"],  // Al Gharbiyah → Al Minufiyah
 ];
-const FORCED_MERGES_VERSION = "v6-nosmall";
+const FORCED_MERGES_VERSION = "v7-3x";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -644,19 +644,21 @@ function loadWaterData(pathGen: GeoPath): Promise<WaterData> {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const WIDTH = 1000;
-const HEIGHT = 500;
-// Show province borders from zoom ≥ 1.0 (world zoom) so all country
-// subdivisions are always visible when the map is not fully zoomed out.
-const SOLID_ZOOM = 1.0;
-const PROV_LBL_ZOOM = 5.0;
-const COUNTRY_MIN_AREA = 180;
-const PROV_MIN_AREA = 150;
+// Map is rendered at 3× world scale (3000×1500) so provinces feel large and
+// detailed. scaleExtent minimum is 0.34 so you can still zoom out to see
+// the full globe. All zoom thresholds below are ×3 vs the old 1000×500 base.
+const WIDTH = 3000;
+const HEIGHT = 1500;
+// Province borders only show when zoomed in ≥ 4× (hides them at world view)
+const SOLID_ZOOM = 4.0;
+const PROV_LBL_ZOOM = 15.0;
+const COUNTRY_MIN_AREA = 1620;  // ×9 (area scales quadratically)
+const PROV_MIN_AREA    = 1350;  // ×9
 
-const RIVER_MAJOR_FADE_START = 1.3; const RIVER_MAJOR_FADE_END = 2.4;
-const RIVER_MINOR_FADE_START = 2.8; const RIVER_MINOR_FADE_END = 4.6;
-const LAKE_MAJOR_FADE_START = 0;    const LAKE_MAJOR_FADE_END = 0.6;
-const LAKE_MINOR_FADE_START = 1.6;  const LAKE_MINOR_FADE_END = 3.0;
+const RIVER_MAJOR_FADE_START = 3.9; const RIVER_MAJOR_FADE_END = 7.2;
+const RIVER_MINOR_FADE_START = 8.4; const RIVER_MINOR_FADE_END = 13.8;
+const LAKE_MAJOR_FADE_START  = 0;   const LAKE_MAJOR_FADE_END  = 1.8;
+const LAKE_MINOR_FADE_START  = 4.8; const LAKE_MINOR_FADE_END  = 9.0;
 
 function fadeIn(k: number, start: number, end: number): number {
   if (end <= start) return k >= end ? 1 : 0;
@@ -1887,11 +1889,11 @@ export function GameMap({
     // Drawn AFTER the ocean fill but BEFORE country fills so any coastal text
     // overflow is naturally covered by the country province paths above — no
     // expensive canvas clip or Path2D reconstruction needed.
-    if (d3K >= 1.5 && snap.provinceCentroidMap.size > 0) {
+    if (d3K >= 4.5 && snap.provinceCentroidMap.size > 0) {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const szFontSz = Math.min(8.5, 6.5 / d3K);
-      const szAlpha  = Math.min(1, (d3K - 1.5) / 0.5) * 0.72;
+      const szFontSz = Math.min(8.5, 19.5 / d3K);
+      const szAlpha  = Math.min(1, (d3K - 4.5) / 1.5) * 0.72;
       ctx.globalAlpha = szAlpha;
       ctx.font = `italic 600 ${szFontSz}px 'Cinzel', Georgia, serif`;
       ctx.strokeStyle = "rgba(2,10,22,0.88)";
@@ -1921,8 +1923,8 @@ export function GameMap({
     // Subtle deterministic shade per province breaks the "solid flat fill"
     // look at medium/high zoom without changing the country colour identity.
     // Only visible when zoom >= 1.5; amplitude scales with zoom.
-    if (d3K >= 1.5 && snap.featureCollection.provincePathStrings.size > 0) {
-      const amp = Math.min(0.12, (d3K - 1.5) * 0.025); // 0..0.12 opacity
+    if (d3K >= 4.5 && snap.featureCollection.provincePathStrings.size > 0) {
+      const amp = Math.min(0.12, (d3K - 4.5) * 0.025); // 0..0.12 opacity
       for (const [pid, d] of snap.featureCollection.provincePathStrings) {
         if (isSeaZone(pid)) continue;
         // Deterministic hash from province ID string
@@ -2363,7 +2365,7 @@ export function GameMap({
     // ── Army tokens + path lines ──────────────────────────────────────────
     // Draw tokens FIRST so path lines render on top of them (tokens appear
     // behind the dashed movement line, not floating above it).
-    if (d3K >= 2.0) {
+    if (d3K >= 6.0) {
       // ── Army tokens (bottom layer) ──────────────────────────────────────
       // World wrap: clear once per frame (first copy) — later copies overwrite
       // entries with their own csx; the click hit-test is wrap-aware so any
@@ -2374,7 +2376,7 @@ export function GameMap({
       // of zoom level so neutral countries' starting armies are always visible.
       // When fog-of-war is ON only player/enemy armies are shown at low zoom.
       const filteredArmies = snap.fogOfWar
-        ? armyRenderDataRef.current.filter((item) => item.isPlayer || item.isEnemy || d3K >= 4)
+        ? armyRenderDataRef.current.filter((item) => item.isPlayer || item.isEnemy || d3K >= 12)
         : armyRenderDataRef.current;
       for (const item of filteredArmies) {
         drawArmyToken(
@@ -2434,7 +2436,7 @@ export function GameMap({
     }
 
     // ── Battle animations + conquest bars ──────────────────────────────
-    if (d3K >= 1.5) {
+    if (d3K >= 4.5) {
       const frameNow2 = performance.now();
       const pulse = 0.75 + 0.25 * Math.sin(frameNow2 / 220); // pulsing factor
 
@@ -2706,10 +2708,10 @@ export function GameMap({
         ctx.fill();
 
         // ☢ symbol
-        if (d3K >= 2.5) {
+        if (d3K >= 7.5) {
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.font = `${5.5 / d3K}px sans-serif`;
+          ctx.font = `${16.5 / d3K}px sans-serif`;
           ctx.globalAlpha = 0.65 + 0.25 * pulse2;
           ctx.fillStyle = "#d946ef";
           ctx.fillText("☢", c.x, c.y);
@@ -2758,10 +2760,10 @@ export function GameMap({
         ctx.lineWidth = 0.7 / d3K;
         ctx.beginPath(); ctx.roundRect(bx, by, barW, barH, 1 / d3K); ctx.stroke();
         // Flag emoji / text
-        if (d3K >= 3) {
+        if (d3K >= 9) {
           ctx.textAlign = "center";
           ctx.textBaseline = "bottom";
-          ctx.font = `bold ${3.5 / d3K}px sans-serif`;
+          ctx.font = `bold ${10.5 / d3K}px sans-serif`;
           ctx.fillStyle = "#ffd0d0";
           ctx.fillText("⚑", c.x, by - 0.5 / d3K);
         }
@@ -2988,7 +2990,7 @@ export function GameMap({
     let lastCommit = 0;
 
     const zb: ZoomBehavior<HTMLDivElement, unknown> = zoom<HTMLDivElement, unknown>()
-      .scaleExtent([1, 600])
+      .scaleExtent([0.34, 600])
       // World wrap: x is unbounded (horizontal infinite scroll); y stays clamped
       .translateExtent([[-Infinity, 0], [Infinity, HEIGHT]])
       .filter((event: Event) => {
@@ -3215,7 +3217,7 @@ export function GameMap({
     const spanX = Math.max(...xs) - Math.min(...xs);
     const spanY = Math.max(...ys) - Math.min(...ys);
     const span = Math.max(spanX * (HEIGHT / WIDTH), spanY, 20);
-    const targetK = Math.min(Math.max(WIDTH * 0.40 / (span + 30), 2.5), 12);
+    const targetK = Math.min(Math.max(WIDTH * 0.40 / (span + 90), 7.5), 36);
 
     const rect = containerRef.current.getBoundingClientRect();
     const s = viewBoxScale(rect);
