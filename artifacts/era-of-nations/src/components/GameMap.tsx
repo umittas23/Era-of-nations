@@ -2800,8 +2800,9 @@ export function GameMap({
           ctx.strokeStyle = "#0a1208";
           ctx.lineWidth = 2.4;
           for (const p of snap.visibleCountryLabels) {
-            const sx = (d3Xw + letterboxX + p.x * d3K * cssScale) * dpr;
-            const sy = (d3Y  + letterboxY + p.y * d3K * cssScale) * dpr;
+            // CSS-pixel coords (setTransform(dpr) handles the physical scale)
+            const sx = d3Xw + letterboxX + p.x * d3K * cssScale;
+            const sy = d3Y  + letterboxY + p.y * d3K * cssScale;
             const label = p.name.toUpperCase();
             ctx.strokeText(label, sx, sy);
             ctx.fillStyle = "#f5e8c0";
@@ -2819,8 +2820,8 @@ export function GameMap({
           ctx.strokeStyle = "rgba(0,0,0,0.85)";
           ctx.lineWidth = 1.8;
           for (const p of snap.visibleProvinceLabels) {
-            const sx = (d3Xw + letterboxX + p.x * d3K * cssScale) * dpr;
-            const sy = (d3Y  + letterboxY + p.y * d3K * cssScale) * dpr;
+            const sx = d3Xw + letterboxX + p.x * d3K * cssScale;
+            const sy = d3Y  + letterboxY + p.y * d3K * cssScale;
             ctx.strokeText(p.name.toUpperCase(), sx, sy);
             ctx.fillStyle = "#e8d9b0";
             ctx.fillText(p.name.toUpperCase(), sx, sy);
