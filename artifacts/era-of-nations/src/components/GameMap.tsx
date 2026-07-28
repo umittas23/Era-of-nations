@@ -430,18 +430,9 @@ type WorldFeatures = {
 // Forced province merges — provinces absorbed into their target (no border, geometry merged).
 // Bump this version string whenever the list changes so the module-level cache is invalidated.
 const FORCED_MERGES: [string, string][] = [
-  ["SYR-11", "SYR-12"], // Quneitra → Dar'a
-  ["SYR-14", "SYR-12"], // UNDOF → Dar'a
-  ["JOR-6",  "JOR-5"],  // Ajlun → Irbid
-  ["JOR-7",  "JOR-5"],  // Jarash → Irbid
-  ["EGY-16", "EGY-12"], // Bani Suwayf → Al Fayyum
-  ["EGY-13", "EGY-11"], // Al Iskandariyah → Al Buhayrah
-  ["EGY-8",  "EGY-1"],  // Bur Sa`id → Al Isma`iliyah
-  ["EGY-9",  "EGY-7"],  // Dumyat → Ad Daqahliyah
-  ["EGY-4",  "EGY-5"],  // Al Qalyubiyah → Ash Sharqiyah
-  ["EGY-0",  "EGY-2"],  // Al Gharbiyah → Al Minufiyah
+  // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v8-fixed";
+const FORCED_MERGES_VERSION = "v9-no-merges";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -652,7 +643,7 @@ const HEIGHT = 1500;
 // Province borders only show when zoomed in ≥ 4× (hides them at world view)
 // Province borders hidden when d3K < SOLID_ZOOM (far view = country-only).
 // User explicitly asked for no province lines at world zoom.
-const SOLID_ZOOM = 15.0;
+const SOLID_ZOOM = 17.0;
 // ── Label thresholds ─────────────────────────────────────────────────────────
 // Strict LOD — province labels appear with province borders (SOLID_ZOOM):
 //   k < 0.4          → nothing
