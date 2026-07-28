@@ -3713,63 +3713,122 @@ export function tickAIBuildingConstruction(state: GameState): void {
 
 // ── AI Domestic Military Factory Construction ─────────────────────────────
 /**
- * Have AI countries with sufficient treasury build military factories in their
- * OWN territory. Staggered so that each AI country evaluates once every 300
- * ticks. AI ülkeler artık silah satın almak yerine kendi ülkelerinde fabrika
- * kurarak üretim yapar.
+ * AI ülkeler kendi topraklarında askeri fabrika inşa eder.
+ * - Her ülke 40 tick'te bir değerlendirilir (≈40 gün).
+ * - Aynı anda yalnızca 1 fabrika kuyruğa alınabilir (ihtiyaç esasına göre).
+ * - Fabrika seçimi ülkenin büyüklüğüne, savaş durumuna ve kıyı erişimine göre yapılır.
+ * - Her fabrika için gerçek maliyet treasury'den düşülür.
  */
 export function tickAIMilitaryFactoryConstruction(state: GameState): void {
   if (!state.treasury) return;
   const now = state.tick;
-  if (now < 50) return; // Stabilisation period (kısaltıldı: 150 → 50)
+  if (now < 10) return; // Kısa stabilizasyon (10 gün)
 
   for (const iso3 in state.countries) {
     if (state.countries[iso3]?.type === 'player') continue;
 
-    // Stagger: her ülke 100 tick'lik pencere içinde farklı bir slotta çalışır (300 → 100)
-    const hash = (iso3.charCodeAt(0) * 11 + (iso3.charCodeAt(1) ?? 1) * 17 + (iso3.charCodeAt(2) ?? 1) * 7) % 100;
-    if ((now + hash) % 100 !== 0) continue;
+    // Stagger: her ülke 40 tick'lik pencerede farklı bir slotta değerlendirilir
+    const hash = (iso3.charCodeAt(0) * 11 + (iso3.charCodeAt(1) ?? 1) * 17 + (iso3.charCodeAt(2) ?? 1) * 7) % 40;
+    if ((now + hash) % 40 !== 0) continue;
 
-    let treasury = state.treasury[iso3] ?? 0;
-    if (treasury < 50) continue; // Eşik düşürüldü: 100 → 50
+    const treasury = state.treasury[iso3] ?? 0;
+    if (treasury < 20) continue; // Minimum bütçe eşiği
 
-    // Aynı anda en fazla 2 fabrika kuyruğuna alınabilir (1 → 2)
+    // Aynı anda yalnızca 1 fabrika kuyruğa alınabilir
     const inQueue = (state.factoryQueue ?? []).filter((q) => q.countryIso3 === iso3).length;
-    if (inQueue >= 2) continue;
+    if (inQueue >= 1) continue;
 
     const existingFactories = state.militaryFactories?.[iso3] ?? {};
-
-    // Öncelik sırası: önce silah, sonra hava/deniz, ardından zırhlı/heli/füze
-    const FACTORY_BUILD_ORDER: FactoryType[] = [
-      'weapon_factory', 'aircraft_factory', 'shipyard', 'tank_factory',
-      'armored_vehicle_factory', 'helicopter_factory', 'missile_factory',
-    ];
-
     const MAX_FACTORY_LEVEL = 3;
 
-    // Aynı döngüde kuyruktaki fabrikaları "hayali tamamlanmış" say
-    // (aynı tipten ikincisini engellemek için)
+    // ── İhtiyaç bazlı öncelik listesi ────────────────────────────────────
+    // Ülkenin ekonomik gücü, savaş durumu ve kıyı erişimi temel alınır.
+    const startingBudget = STARTING_TREASURY[iso3] ?? 350;
+    const isLargeCountry  = startingBudget >= 1000; // Büyük/güçlü ülke
+    const isMediumCountry = startingBudget >= 500;  // Orta büyüklükte ülke
+    const atWar = (state.warsByCountry?.[iso3] ?? []).length > 0;
+    const isCoastal = getCoastalSeaZones(iso3).length > 0;
+
+    // Öncelik sırasını ihtiyaca göre oluştur
+    const priorityOrder: FactoryType[] = [];
+
+    // 1. Temel silah fabrikası: her ülkenin önceliği
+    if ((existingFactories.weapon_factory ?? 0) < MAX_FACTORY_LEVEL) {
+      priorityOrder.push('weapon_factory');
+    }
+
+    // 2. Savaştaki ülkeler zırhlı araç veya tank fabrikasına öncelik verir
+    if (atWar) {
+      if ((existingFactories.armored_vehicle_factory ?? 0) < MAX_FACTORY_LEVEL) {
+        priorityOrder.push('armored_vehicle_factory');
+      }
+      if ((existingFactories.tank_factory ?? 0) < MAX_FACTORY_LEVEL) {
+        priorityOrder.push('tank_factory');
+      }
+    }
+
+    // 3. Büyük ülkeler: tank, uçak, helikopter fabrikası
+    if (isLargeCountry) {
+      if ((existingFactories.tank_factory ?? 0) < MAX_FACTORY_LEVEL) {
+        priorityOrder.push('tank_factory');
+      }
+      if ((existingFactories.aircraft_factory ?? 0) < MAX_FACTORY_LEVEL) {
+        priorityOrder.push('aircraft_factory');
+      }
+      if ((existingFactories.helicopter_factory ?? 0) < MAX_FACTORY_LEVEL) {
+        priorityOrder.push('helicopter_factory');
+      }
+    }
+
+    // 4. Orta ve büyük kıyı ülkeleri: tersane
+    if (isCoastal && isMediumCountry) {
+      if ((existingFactories.shipyard ?? 0) < MAX_FACTORY_LEVEL) {
+        priorityOrder.push('shipyard');
+      }
+    }
+
+    // 5. Büyük ülkeler: füze fabrikası
+    if (isLargeCountry) {
+      if ((existingFactories.missile_factory ?? 0) < MAX_FACTORY_LEVEL) {
+        priorityOrder.push('missile_factory');
+      }
+    }
+
+    // 6. Orta ülkeler: zırhlı araç ve helikopter
+    if (isMediumCountry) {
+      if ((existingFactories.armored_vehicle_factory ?? 0) < MAX_FACTORY_LEVEL) {
+        priorityOrder.push('armored_vehicle_factory');
+      }
+      if ((existingFactories.helicopter_factory ?? 0) < MAX_FACTORY_LEVEL) {
+        priorityOrder.push('helicopter_factory');
+      }
+    }
+
+    // 7. Küçük ülkelerin de zırhlı araçları olabilir
+    if ((existingFactories.armored_vehicle_factory ?? 0) < MAX_FACTORY_LEVEL) {
+      priorityOrder.push('armored_vehicle_factory');
+    }
+
+    // Halihazırda kuyrukta olanları çıkar
     const alreadyQueued = new Set(
       (state.factoryQueue ?? []).filter((q) => q.countryIso3 === iso3).map((q) => q.factoryType),
     );
 
-    let builtThisCycle = 0;
-    for (const factoryType of FACTORY_BUILD_ORDER) {
-      if (builtThisCycle >= 2 - inQueue) break; // Toplam kuyruğu 2'yi geçme
+    // En uygun fabrikayı seç ve treasury'den düş
+    for (const factoryType of priorityOrder) {
       if (alreadyQueued.has(factoryType)) continue;
 
       const currentLevel = existingFactories[factoryType] ?? 0;
       if (currentLevel >= MAX_FACTORY_LEVEL) continue;
 
       const cost = factoryCostForLevel(factoryType, currentLevel);
-      // Sabit 30 altın tampon bırak (yüzde tampon büyük fabrikalarda çok pahalı oluyordu)
-      if (treasury < cost + 30) continue;
+      // 10 altınlık küçük bir tampon bırak
+      if (treasury < cost + 10) continue;
 
+      // Gerçek maliyet treasury'den düşülür
       if (!spendTreasury(state, iso3, cost)) continue;
       enqueueFactory(state, iso3, factoryType);
-      alreadyQueued.add(factoryType);
-      treasury -= cost;
-      builtThisCycle++;
+      break; // Döngüde tek fabrika: ihtiyaç esası
     }
   }
 }
