@@ -2057,27 +2057,6 @@ export function GameMap({
     }
     if (useMultiply) ctx.globalCompositeOperation = "source-over";
 
-    // ── Per-province brightness variation ────────────────────────────────
-    // Subtle deterministic shade per province breaks the "solid flat fill"
-    // look at medium/high zoom without changing the country colour identity.
-    // Only visible when zoom >= 1.5; amplitude scales with zoom.
-    if (d3K >= 4.5 && snap.featureCollection.provincePathStrings.size > 0) {
-      const amp = Math.min(0.12, (d3K - 4.5) * 0.025); // 0..0.12 opacity
-      for (const [pid, d] of snap.featureCollection.provincePathStrings) {
-        if (isSeaZone(pid)) continue;
-        // Deterministic hash from province ID string
-        let h = 2166136261;
-        for (let i = 0; i < pid.length; i++) h = Math.imul(h ^ pid.charCodeAt(i), 16777619) >>> 0;
-        const sign = (h & 1) === 0 ? 1 : -1;
-        const mag  = amp * (0.3 + (h % 7) / 10); // 0.3..1.0 × amp
-        if (mag < 0.01) continue;
-        ctx.fillStyle = sign > 0
-          ? `rgba(255,250,230,${mag.toFixed(3)})`  // warm lighten
-          : `rgba(0,0,8,${mag.toFixed(3)})`;       // dark shadow
-        ctx.fill(getP2D(`pv-${pid}`, d));
-      }
-    }
-
     // ── Occupation stripes overlay (red diagonal hatching) ───────────────
     // Perf: build ONE union Path2D for all occupied provinces, then draw the
     // stripe lines a single time through that clip — O(stripes) instead of
