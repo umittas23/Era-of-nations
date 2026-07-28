@@ -441,7 +441,7 @@ const FORCED_MERGES: [string, string][] = [
   ["EGY-4",  "EGY-5"],  // Al Qalyubiyah → Ash Sharqiyah
   ["EGY-0",  "EGY-2"],  // Al Gharbiyah → Al Minufiyah
 ];
-const FORCED_MERGES_VERSION = "v7-3x";
+const FORCED_MERGES_VERSION = "v8-fixed";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -650,15 +650,22 @@ function loadWaterData(pathGen: GeoPath): Promise<WaterData> {
 const WIDTH = 3000;
 const HEIGHT = 1500;
 // Province borders only show when zoomed in ≥ 4× (hides them at world view)
+// Province borders hidden when d3K < SOLID_ZOOM (far view = country-only).
+// User explicitly asked for no province lines at world zoom.
 const SOLID_ZOOM = 4.0;
-const PROV_LBL_ZOOM = 15.0;
-const COUNTRY_MIN_AREA = 1620;  // ×9 (area scales quadratically)
-const PROV_MIN_AREA    = 1350;  // ×9
+// Province labels appear when very zoomed in (after province borders).
+const PROV_LBL_ZOOM = 8.0;
+// Area thresholds: pathGen.area returns world-coord² which scales 9×,
+// but k scales 1/3×, so area*k² is invariant → keep original numbers.
+const COUNTRY_MIN_AREA = 180;
+const PROV_MIN_AREA    = 150;
 
-const RIVER_MAJOR_FADE_START = 3.9; const RIVER_MAJOR_FADE_END = 7.2;
-const RIVER_MINOR_FADE_START = 8.4; const RIVER_MINOR_FADE_END = 13.8;
-const LAKE_MAJOR_FADE_START  = 0;   const LAKE_MAJOR_FADE_END  = 1.8;
-const LAKE_MINOR_FADE_START  = 4.8; const LAKE_MINOR_FADE_END  = 9.0;
+// River/lake fades: k values are in 3000×1500 coordinate space.
+// Same physical zoom = 1/3 the old k → keep the old literal values.
+const RIVER_MAJOR_FADE_START = 1.3; const RIVER_MAJOR_FADE_END = 2.4;
+const RIVER_MINOR_FADE_START = 2.8; const RIVER_MINOR_FADE_END = 4.6;
+const LAKE_MAJOR_FADE_START  = 0;   const LAKE_MAJOR_FADE_END  = 0.6;
+const LAKE_MINOR_FADE_START  = 1.6; const LAKE_MINOR_FADE_END  = 3.0;
 
 function fadeIn(k: number, start: number, end: number): number {
   if (end <= start) return k >= end ? 1 : 0;
@@ -1889,11 +1896,11 @@ export function GameMap({
     // Drawn AFTER the ocean fill but BEFORE country fills so any coastal text
     // overflow is naturally covered by the country province paths above — no
     // expensive canvas clip or Path2D reconstruction needed.
-    if (d3K >= 4.5 && snap.provinceCentroidMap.size > 0) {
+    if (d3K >= 1.5 && snap.provinceCentroidMap.size > 0) {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const szFontSz = Math.min(8.5, 19.5 / d3K);
-      const szAlpha  = Math.min(1, (d3K - 4.5) / 1.5) * 0.72;
+      const szFontSz = Math.min(8.5, 6.5 / d3K);
+      const szAlpha  = Math.min(1, (d3K - 1.5) / 0.5) * 0.72;
       ctx.globalAlpha = szAlpha;
       ctx.font = `italic 600 ${szFontSz}px 'Cinzel', Georgia, serif`;
       ctx.strokeStyle = "rgba(2,10,22,0.88)";
@@ -2365,7 +2372,7 @@ export function GameMap({
     // ── Army tokens + path lines ──────────────────────────────────────────
     // Draw tokens FIRST so path lines render on top of them (tokens appear
     // behind the dashed movement line, not floating above it).
-    if (d3K >= 6.0) {
+    if (d3K >= 2.0) {
       // ── Army tokens (bottom layer) ──────────────────────────────────────
       // World wrap: clear once per frame (first copy) — later copies overwrite
       // entries with their own csx; the click hit-test is wrap-aware so any
@@ -2376,7 +2383,7 @@ export function GameMap({
       // of zoom level so neutral countries' starting armies are always visible.
       // When fog-of-war is ON only player/enemy armies are shown at low zoom.
       const filteredArmies = snap.fogOfWar
-        ? armyRenderDataRef.current.filter((item) => item.isPlayer || item.isEnemy || d3K >= 12)
+        ? armyRenderDataRef.current.filter((item) => item.isPlayer || item.isEnemy || d3K >= 4)
         : armyRenderDataRef.current;
       for (const item of filteredArmies) {
         drawArmyToken(
@@ -2436,7 +2443,7 @@ export function GameMap({
     }
 
     // ── Battle animations + conquest bars ──────────────────────────────
-    if (d3K >= 4.5) {
+    if (d3K >= 1.5) {
       const frameNow2 = performance.now();
       const pulse = 0.75 + 0.25 * Math.sin(frameNow2 / 220); // pulsing factor
 
@@ -2708,10 +2715,10 @@ export function GameMap({
         ctx.fill();
 
         // ☢ symbol
-        if (d3K >= 7.5) {
+        if (d3K >= 2.5) {
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.font = `${16.5 / d3K}px sans-serif`;
+          ctx.font = `${5.5 / d3K}px sans-serif`;
           ctx.globalAlpha = 0.65 + 0.25 * pulse2;
           ctx.fillStyle = "#d946ef";
           ctx.fillText("☢", c.x, c.y);
@@ -2760,10 +2767,10 @@ export function GameMap({
         ctx.lineWidth = 0.7 / d3K;
         ctx.beginPath(); ctx.roundRect(bx, by, barW, barH, 1 / d3K); ctx.stroke();
         // Flag emoji / text
-        if (d3K >= 9) {
+        if (d3K >= 3) {
           ctx.textAlign = "center";
           ctx.textBaseline = "bottom";
-          ctx.font = `bold ${10.5 / d3K}px sans-serif`;
+          ctx.font = `bold ${3.5 / d3K}px sans-serif`;
           ctx.fillStyle = "#ffd0d0";
           ctx.fillText("⚑", c.x, by - 0.5 / d3K);
         }
@@ -3217,7 +3224,7 @@ export function GameMap({
     const spanX = Math.max(...xs) - Math.min(...xs);
     const spanY = Math.max(...ys) - Math.min(...ys);
     const span = Math.max(spanX * (HEIGHT / WIDTH), spanY, 20);
-    const targetK = Math.min(Math.max(WIDTH * 0.40 / (span + 90), 7.5), 36);
+    const targetK = Math.min(Math.max(WIDTH * 0.40 / (span + 90), 2.5), 12);
 
     const rect = containerRef.current.getBoundingClientRect();
     const s = viewBoxScale(rect);
