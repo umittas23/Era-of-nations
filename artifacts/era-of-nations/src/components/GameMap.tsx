@@ -1244,11 +1244,13 @@ export function GameMap({
 
   // ── Throttled React transform state (for memoised culling) ───────────────
   const [transform, setTransform] = useState({ x: 0, y: 0, k: 1 });
-  // cssScale tracks the letterbox scale factor so label collision detection
-  // can compute correct screen-space bounding boxes.
-  const [cssScaleForLabels, setCssScaleForLabels] = useState(
-    () => Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT),
-  );
+  // viewParams tracks the container geometry so screen-space label collision
+  // detection uses the real container size (not the full window).
+  const [viewParams, setViewParams] = useState(() => {
+    const w = window.innerWidth, h = window.innerHeight;
+    const cssScale = Math.min(w / WIDTH, h / HEIGHT);
+    return { cssScale, letterboxX: (w - WIDTH * cssScale) / 2, letterboxY: (h - HEIGHT * cssScale) / 2, containerW: w, containerH: h };
+  });
   const k = transform.k;
 
   // ── Graphics settings ────────────────────────────────────────────────────
@@ -1730,48 +1732,76 @@ export function GameMap({
   // ── Label sets ───────────────────────────────────────────────────────────
   const showCountryLabels  = labelMode !== "none" && k >= CNT_LBL_MIN_ZOOM && k < PROV_LBL_ZOOM;
   const showProvinceLabels = labelMode !== "none" && k >= PROV_LBL_ZOOM;
-  const cntFontSz = 11 / k; const cntStroke = 2.4 / k;
-  const prvFontSz = 8.5 / k; const prvStroke = 1.8 / k;
-
   const riverMajorOpacity = fadeIn(k, RIVER_MAJOR_FADE_START, RIVER_MAJOR_FADE_END);
   const riverMinorOpacity = fadeIn(k, RIVER_MINOR_FADE_START, RIVER_MINOR_FADE_END);
   const lakeMajorOpacity  = fadeIn(k, LAKE_MAJOR_FADE_START,  LAKE_MAJOR_FADE_END);
   const lakeMinorOpacity  = fadeIn(k, LAKE_MINOR_FADE_START,  LAKE_MINOR_FADE_END);
 
-  const countryLabels = useMemo(() => {
+  // ── Screen-space label placement ─────────────────────────────────────────
+  // Collision detection and viewport culling happen entirely in CSS pixels so
+  // the fixed-size font (11 / 8.5 px) is always compared against real screen
+  // distances — no world-unit approximation, no cssScale mismatch.
+  const visibleCountryLabels = useMemo(() => {
     if (!showCountryLabels) return [];
-    // charW/lineH must reflect actual screen pixel size of the fixed 11px font,
-    // converted to world units so collision detection is accurate.
-    // charW (world units) = 11px_per_char / (k * cssScale)
-    const csl = cssScaleForLabels > 0 ? cssScaleForLabels : 0.43;
-    const charW = 11 * 0.62 / (k * csl);
-    const lineH = 11 * 2.2  / (k * csl); // generous vertical spacing
+    const { x: tx, y: ty } = transform;
+    const { cssScale: csl, letterboxX: lbx, letterboxY: lby, containerW: cW, containerH: cH } = viewParams;
+
+    const FONT_PX = 11;
+    const charPx = FONT_PX * 0.68;   // Cinzel caps are wide
+    const lineGapPx = FONT_PX * 2.5; // minimum vertical gap between label centres
+
+    type Entry = { x: number; y: number; name: string; iso3: string; sx: number; sy: number };
+    const placed: Entry[] = [];
+
     const candidates = countryCentroids
       .filter((p) => (countryAreas.get(p.iso3) ?? 0) * k * k >= COUNTRY_MIN_AREA)
       .sort((a, b) => b.area - a.area);
-    return placeLabels(candidates, charW, lineH);
-  }, [showCountryLabels, countryCentroids, countryAreas, k, cssScaleForLabels]);
 
-  const provinceLabels = useMemo(() => {
+    for (const c of candidates) {
+      const sx = tx + lbx + c.x * k * csl;
+      const sy = ty + lby + c.y * k * csl;
+      // Viewport cull with generous padding
+      if (sx < -180 || sx > cW + 180 || sy < -40 || sy > cH + 40) continue;
+      // Screen-space collision: half-width of this label
+      const hw = (c.name.length * charPx) / 2 + charPx;
+      const overlaps = placed.some((p) => {
+        const phw = (p.name.length * charPx) / 2 + charPx;
+        return Math.abs(sx - p.sx) < hw + phw && Math.abs(sy - p.sy) < lineGapPx;
+      });
+      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name, iso3: c.iso3, sx, sy });
+    }
+    return placed;
+  }, [showCountryLabels, countryCentroids, countryAreas, transform, k, viewParams]);
+
+  const visibleProvinceLabels = useMemo(() => {
     if (!showProvinceLabels) return [];
-    const csl = cssScaleForLabels > 0 ? cssScaleForLabels : 0.43;
-    const charW = 8.5 * 0.62 / (k * csl);
-    const lineH = 8.5 * 2.2  / (k * csl);
+    const { x: tx, y: ty } = transform;
+    const { cssScale: csl, letterboxX: lbx, letterboxY: lby, containerW: cW, containerH: cH } = viewParams;
+
+    const FONT_PX = 8.5;
+    const charPx = FONT_PX * 0.68;
+    const lineGapPx = FONT_PX * 2.5;
+
+    type Entry = { x: number; y: number; name: string; sx: number; sy: number };
+    const placed: Entry[] = [];
+
     const candidates = provinceCentroids
       .filter((p) => p.area * k * k >= PROV_MIN_AREA && p.name)
       .sort((a, b) => b.area - a.area);
-    return placeLabels(candidates, charW, lineH);
-  }, [showProvinceLabels, provinceCentroids, k, cssScaleForLabels]);
 
-  const visibleCountryLabels = useMemo(() => {
-    const { x: tx, y: ty } = transform;
-    return culledPoints(countryLabels, tx, ty, k, 0);
-  }, [countryLabels, transform, k]);
-
-  const visibleProvinceLabels = useMemo(() => {
-    const { x: tx, y: ty } = transform;
-    return culledPoints(provinceLabels, tx, ty, k, 0);
-  }, [provinceLabels, transform, k]);
+    for (const c of candidates) {
+      const sx = tx + lbx + c.x * k * csl;
+      const sy = ty + lby + c.y * k * csl;
+      if (sx < -120 || sx > cW + 120 || sy < -30 || sy > cH + 30) continue;
+      const hw = (c.name.length * charPx) / 2 + charPx;
+      const overlaps = placed.some((p) => {
+        const phw = (p.name.length * charPx) / 2 + charPx;
+        return Math.abs(sx - p.sx) < hw + phw && Math.abs(sy - p.sy) < lineGapPx;
+      });
+      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name, sx, sy });
+    }
+    return placed;
+  }, [showProvinceLabels, provinceCentroids, transform, k, viewParams]);
 
   // ── Snapshot of all draw data for canvas functions ───────────────────────
   // Canvas drawing functions run outside React (rAF / zoom event) and always
@@ -1782,7 +1812,7 @@ export function GameMap({
     featureCollection, waterData, countryFillLayer,
     hoveredPid, selectedSourceProvinceId, attackTargetIds,
     armyTargets, visibleArmyPathLines, visibleCountryLabels, visibleProvinceLabels,
-    flags, k, cntFontSz, cntStroke, prvFontSz, prvStroke,
+    flags, k,
     riverMajorOpacity, riverMinorOpacity, lakeMajorOpacity, lakeMinorOpacity,
     selectedArmyId, selectedArmyIds, playerCountryIso3, onArmyClick, onArmyContextMenu,
     spherePath, graticulePath, countrySelectMode,
@@ -1797,7 +1827,7 @@ export function GameMap({
     featureCollection, waterData, countryFillLayer,
     hoveredPid, selectedSourceProvinceId, attackTargetIds,
     armyTargets, visibleArmyPathLines, visibleCountryLabels, visibleProvinceLabels,
-    flags, k, cntFontSz, cntStroke, prvFontSz, prvStroke,
+    flags, k,
     riverMajorOpacity, riverMinorOpacity, lakeMajorOpacity, lakeMinorOpacity,
     selectedArmyId, selectedArmyIds, playerCountryIso3, onArmyClick, onArmyContextMenu,
     spherePath, graticulePath, countrySelectMode,
@@ -1845,8 +1875,15 @@ export function GameMap({
       base.width  = Math.round(w * dpr);  base.height  = Math.round(h * dpr);
       dyn.width   = Math.round(w * dpr);  dyn.height   = Math.round(h * dpr);
     }
-    // Keep label collision scale in sync with container size
-    setCssScaleForLabels(Math.min(w / WIDTH, h / HEIGHT));
+    // Keep view params in sync so screen-space label placement is accurate
+    const cssScale = Math.min(w / WIDTH, h / HEIGHT);
+    setViewParams({
+      cssScale,
+      letterboxX: (w - WIDTH  * cssScale) / 2,
+      letterboxY: (h - HEIGHT * cssScale) / 2,
+      containerW: w,
+      containerH: h,
+    });
   }, []);
 
   // ── Draw base canvas ─────────────────────────────────────────────────────
