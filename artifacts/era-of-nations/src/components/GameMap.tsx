@@ -671,7 +671,7 @@ const COUNTRY_MIN_AREA_OVERRIDES: Record<string, number> = {
 const COUNTRY_CENTROID_OVERRIDES: Record<string, { x: number; y: number }> = {
   FRA: { x: 1517, y: 367 }, // metropolitan France (~2°E 46°N)
   HRV: { x: 1645, y: 372 }, // Croatia — fine-tuned position
-  NOR: { x: 1590, y: 208 }, // Norway — middle of country (~10°E 65°N), forced vertical
+  NOR: { x: 1583, y: 238 }, // Norway — Oppland region (~10°E 61.5°N), horizontal
   USA: { x: 683,  y: 425 }, // continental US center (~98°W 39°N), excludes Alaska/Hawaii skew
   CAN: { x: 720,  y: 258 }, // central Canada (~93°W 59°N)
 };
@@ -682,7 +682,7 @@ const COUNTRY_LABEL_NAME_OVERRIDES: Record<string, string> = {
 };
 
 // Countries whose label is always rendered vertically (tall/narrow shapes)
-const COUNTRY_FORCE_VERTICAL = new Set(["ALB", "ESH", "PRT", "NOR", "GBR"]);
+const COUNTRY_FORCE_VERTICAL = new Set(["ALB", "ESH", "PRT", "GBR"]);
 
 // River/lake fades: k values are in 3000×1500 coordinate space.
 // Same physical zoom = 1/3 the old k → keep the old literal values.
