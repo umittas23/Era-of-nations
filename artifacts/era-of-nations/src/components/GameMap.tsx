@@ -2777,47 +2777,60 @@ export function GameMap({
       }
     }
 
-    // ── Country labels ───────────────────────────────────────────────────
+    } // end world-wrap copy loop
+
+    // ── Labels — drawn in screen-space to avoid Canvas font-size clamping ─
+    // Canvas clamps ctx.font values < 1px to 1px. At high zoom d3K the formula
+    // X/d3K easily falls below 1px, so the clamped font then scales up with the
+    // transform and renders huge / off-position. Fix: reset to DPR-only
+    // transform, convert world coords to screen coords, use fixed pixel sizes.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    if (snap.visibleCountryLabels.length > 0) {
-      if (snap.flags.labelGlow) {
-        ctx.shadowColor = "#0a1208"; ctx.shadowBlur = 3 / d3K;
-      }
-      ctx.font = `700 ${snap.cntFontSz}px 'Cinzel', Georgia, 'Palatino Linotype', serif`;
-      ctx.strokeStyle = "#0a1208";
-      ctx.lineWidth = snap.cntStroke;
-      ctx.lineJoin = "round";
-      for (const p of snap.visibleCountryLabels) {
-        const label = p.name.toUpperCase();
-        ctx.strokeText(label, p.x, p.y);
-        ctx.fillStyle = "#f5e8c0";
-        ctx.fillText(label, p.x, p.y);
-      }
-      ctx.shadowBlur = 0;
-    }
+    ctx.lineJoin = "round";
 
-    // ── Province labels ──────────────────────────────────────────────────
-    if (snap.visibleProvinceLabels.length > 0) {
-      if (snap.flags.labelGlow) {
-        ctx.shadowColor = "#0a1208"; ctx.shadowBlur = 2.5 / d3K;
+    if (snap.visibleCountryLabels.length > 0 || snap.visibleProvinceLabels.length > 0) {
+      for (const wOff of dynWrapOffs) {
+        const d3Xw = d3X + wOff * WIDTH * d3K * cssScale;
+
+        // Country labels
+        if (snap.visibleCountryLabels.length > 0) {
+          if (snap.flags.labelGlow) { ctx.shadowColor = "#0a1208"; ctx.shadowBlur = 3; }
+          ctx.font = `700 11px 'Cinzel', Georgia, 'Palatino Linotype', serif`;
+          ctx.strokeStyle = "#0a1208";
+          ctx.lineWidth = 2.4;
+          for (const p of snap.visibleCountryLabels) {
+            const sx = (d3Xw + letterboxX + p.x * d3K * cssScale) * dpr;
+            const sy = (d3Y  + letterboxY + p.y * d3K * cssScale) * dpr;
+            const label = p.name.toUpperCase();
+            ctx.strokeText(label, sx, sy);
+            ctx.fillStyle = "#f5e8c0";
+            ctx.fillText(label, sx, sy);
+          }
+          ctx.shadowBlur = 0;
+        }
+
+        // Province labels
+        if (snap.visibleProvinceLabels.length > 0) {
+          if (snap.flags.labelGlow) { ctx.shadowColor = "#0a1208"; ctx.shadowBlur = 2.5; }
+          ctx.font = `600 8.5px 'Cinzel', 'Trajan Pro', 'Palatino Linotype', serif`;
+          if ("letterSpacing" in ctx)
+            (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0.07em";
+          ctx.strokeStyle = "rgba(0,0,0,0.85)";
+          ctx.lineWidth = 1.8;
+          for (const p of snap.visibleProvinceLabels) {
+            const sx = (d3Xw + letterboxX + p.x * d3K * cssScale) * dpr;
+            const sy = (d3Y  + letterboxY + p.y * d3K * cssScale) * dpr;
+            ctx.strokeText(p.name.toUpperCase(), sx, sy);
+            ctx.fillStyle = "#e8d9b0";
+            ctx.fillText(p.name.toUpperCase(), sx, sy);
+          }
+          if ("letterSpacing" in ctx)
+            (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
+          ctx.shadowBlur = 0;
+        }
       }
-      // HOI4-style: uppercase small-caps serif with letter tracking
-      ctx.font = `600 ${snap.prvFontSz}px 'Cinzel', 'Trajan Pro', 'Palatino Linotype', serif`;
-      // Letter spacing: supported in Chrome 99+ / Firefox 116+
-      if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${0.07 / d3K}em`;
-      ctx.strokeStyle = "rgba(0,0,0,0.85)";
-      ctx.lineWidth = snap.prvStroke;
-      ctx.lineJoin = "round";
-      for (const p of snap.visibleProvinceLabels) {
-        ctx.strokeText(p.name.toUpperCase(), p.x, p.y);
-        ctx.fillStyle = "#e8d9b0";
-        ctx.fillText(p.name.toUpperCase(), p.x, p.y);
-      }
-      if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
-      ctx.shadowBlur = 0;
     }
-    } // end world-wrap copy loop
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }, [getP2D]); // eslint-disable-line react-hooks/exhaustive-deps
