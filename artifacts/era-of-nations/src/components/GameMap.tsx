@@ -654,16 +654,15 @@ const HEIGHT = 1500;
 // User explicitly asked for no province lines at world zoom.
 const SOLID_ZOOM = 4.0;
 // ── Label thresholds ─────────────────────────────────────────────────────────
-// Country labels: k=0.6 → k=1.4.  Province labels: k≥1.4.
-const CNT_LBL_MIN_ZOOM  = 0.6;
-const PROV_LBL_ZOOM     = 1.4;
-// Font sizes in CSS px (fixed — not multiplied by k, not by csl).
-// They always render the same size on screen so they stay readable.
-const CNT_FONT_PX   = 11;  // country label px
-const PRV_FONT_PX   = 9;   // province label px
-// Area × k² filters — keeps tiny polygons label-free at world view
-const COUNTRY_MIN_AREA = 150;
-const PROV_MIN_AREA    = 60;
+// Country labels: k=0.65 → k=1.2.  Province labels: k≥1.2.
+const CNT_LBL_MIN_ZOOM  = 0.65;
+const PROV_LBL_ZOOM     = 1.2;
+// Font sizes in CSS px (fixed — same visual size at every zoom level).
+const CNT_FONT_PX   = 11;
+const PRV_FONT_PX   = 9;
+// Area × k² filters (world-pixel² × zoom²).  Lower = more labels at world view.
+const COUNTRY_MIN_AREA = 120;
+const PROV_MIN_AREA    = 25;
 
 // River/lake fades: k values are in 3000×1500 coordinate space.
 // Same physical zoom = 1/3 the old k → keep the old literal values.
@@ -1802,74 +1801,82 @@ export function GameMap({
   const lakeMajorOpacity  = fadeIn(k, LAKE_MAJOR_FADE_START,  LAKE_MAJOR_FADE_END);
   const lakeMinorOpacity  = fadeIn(k, LAKE_MINOR_FADE_START,  LAKE_MINOR_FADE_END);
 
-  // ── Screen-space label placement ─────────────────────────────────────────
-  // Labels are placed in world-coord space (overlap check) then drawn in CSS-px
-  // screen space (avoids canvas font-size clamping at high zoom).
-  // Font size is FIXED in CSS px — same visual size at every zoom level.
-  // Overlap boxes use the fixed font metrics so the spacing is consistent.
-  const visibleCountryLabels = useMemo(() => {
-    if (!showCountryLabels) return [];
-    const { x: tx, y: ty } = transform;
-    const { cssScale: csl, letterboxX: lbx, letterboxY: lby, containerW: cW, containerH: cH } = viewParams;
+  // ── Label placement — world-space, zoom-dependent only (NOT pan-dependent) ─
+  // Separating placement from culling is critical:
+  //   • countryLabels / provinceLabels depend on k + viewParams.cssScale only.
+  //     They never depend on tx/ty, so panning does NOT retrigger placement →
+  //     labels stay stable and do NOT drift across the screen.
+  //   • visibleCountryLabels / visibleProvinceLabels depend on transform (tx/ty)
+  //     and just filter by viewport — cheap, runs every pan frame.
+  //
+  // Overlap detection is in world-space units so that the same world positions
+  // that are collision-free at one pan position stay collision-free at another.
+  // World-space font width = CSS-px font width / (k * cssScale).
 
-    const charW = CNT_FONT_PX * 0.58; // Cinzel cap width ratio
-    const lineH = CNT_FONT_PX * 1.6;
+  const countryLabels = useMemo(() => {
+    if (!showCountryLabels) return [] as { x: number; y: number; name: string }[];
+    const csl = viewParams.cssScale;
+    // World-space half-width/height of a label at this zoom
+    const wCharW = (CNT_FONT_PX * 0.58) / (k * csl);
+    const wLineH = (CNT_FONT_PX * 1.8)  / (k * csl);
 
-    type Entry = { x: number; y: number; name: string };
-    const placed: Entry[] = [];
-
+    const placed: { x: number; y: number; name: string }[] = [];
     const candidates = countryCentroids
       .filter((c) => (countryAreas.get(c.iso3) ?? 0) * k * k >= COUNTRY_MIN_AREA)
       .sort((a, b) => b.area - a.area);
 
     for (const c of candidates) {
-      const sx = tx + lbx + c.x * k * csl;
-      const sy = ty + lby + c.y * k * csl;
-      if (sx < -200 || sx > cW + 200 || sy < -30 || sy > cH + 30) continue;
-
-      const hw = (c.name.length * charW) / 2 + charW;
+      const hw = (c.name.length * wCharW) / 2 + wCharW;
       const overlaps = placed.some((p) => {
-        const phw = (p.name.length * charW) / 2 + charW;
-        const psx = tx + lbx + p.x * k * csl;
-        const psy = ty + lby + p.y * k * csl;
-        return Math.abs(sx - psx) < hw + phw && Math.abs(sy - psy) < lineH;
+        const phw = (p.name.length * wCharW) / 2 + wCharW;
+        return Math.abs(c.x - p.x) < hw + phw && Math.abs(c.y - p.y) < wLineH;
       });
       if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name });
     }
     return placed;
-  }, [showCountryLabels, countryCentroids, countryAreas, transform, k, viewParams]);
+  }, [showCountryLabels, countryCentroids, countryAreas, k, viewParams.cssScale]);
 
-  const visibleProvinceLabels = useMemo(() => {
-    if (!showProvinceLabels) return [];
+  const visibleCountryLabels = useMemo(() => {
     const { x: tx, y: ty } = transform;
     const { cssScale: csl, letterboxX: lbx, letterboxY: lby, containerW: cW, containerH: cH } = viewParams;
+    return countryLabels.filter((p) => {
+      const sx = tx + lbx + p.x * k * csl;
+      const sy = ty + lby + p.y * k * csl;
+      return sx > -200 && sx < cW + 200 && sy > -30 && sy < cH + 30;
+    });
+  }, [countryLabels, transform, k, viewParams]);
 
-    const charW = PRV_FONT_PX * 0.56;
-    const lineH = PRV_FONT_PX * 1.6;
+  const provinceLabels = useMemo(() => {
+    if (!showProvinceLabels) return [] as { x: number; y: number; name: string }[];
+    const csl = viewParams.cssScale;
+    const wCharW = (PRV_FONT_PX * 0.56) / (k * csl);
+    const wLineH = (PRV_FONT_PX * 1.8)  / (k * csl);
 
-    type Entry = { x: number; y: number; name: string };
-    const placed: Entry[] = [];
-
+    const placed: { x: number; y: number; name: string }[] = [];
     const candidates = provinceCentroids
       .filter((p) => p.name && p.area * k * k >= PROV_MIN_AREA)
       .sort((a, b) => b.area - a.area);
 
     for (const c of candidates) {
-      const sx = tx + lbx + c.x * k * csl;
-      const sy = ty + lby + c.y * k * csl;
-      if (sx < -120 || sx > cW + 120 || sy < -20 || sy > cH + 20) continue;
-
-      const hw = (c.name.length * charW) / 2 + charW;
+      const hw = (c.name.length * wCharW) / 2 + wCharW;
       const overlaps = placed.some((p) => {
-        const phw = (p.name.length * charW) / 2 + charW;
-        const psx = tx + lbx + p.x * k * csl;
-        const psy = ty + lby + p.y * k * csl;
-        return Math.abs(sx - psx) < hw + phw && Math.abs(sy - psy) < lineH;
+        const phw = (p.name.length * wCharW) / 2 + wCharW;
+        return Math.abs(c.x - p.x) < hw + phw && Math.abs(c.y - p.y) < wLineH;
       });
       if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name });
     }
     return placed;
-  }, [showProvinceLabels, provinceCentroids, transform, k, viewParams]);
+  }, [showProvinceLabels, provinceCentroids, k, viewParams.cssScale]);
+
+  const visibleProvinceLabels = useMemo(() => {
+    const { x: tx, y: ty } = transform;
+    const { cssScale: csl, letterboxX: lbx, letterboxY: lby, containerW: cW, containerH: cH } = viewParams;
+    return provinceLabels.filter((p) => {
+      const sx = tx + lbx + p.x * k * csl;
+      const sy = ty + lby + p.y * k * csl;
+      return sx > -120 && sx < cW + 120 && sy > -20 && sy < cH + 20;
+    });
+  }, [provinceLabels, transform, k, viewParams]);
 
   // ── Snapshot of all draw data for canvas functions ───────────────────────
   // Canvas drawing functions run outside React (rAF / zoom event) and always
