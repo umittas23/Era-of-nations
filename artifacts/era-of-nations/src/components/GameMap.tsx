@@ -2948,8 +2948,8 @@ export function GameMap({
           ctx.shadowBlur = 0;
         }
 
-        // ── Province labels ─────────────────────────────────────────────
-        if (snap.visibleProvinceLabels.length > 0) {
+        // ── Province labels — gated by real-time d3K, not stale snapshot ──
+        if (snap.visibleProvinceLabels.length > 0 && d3K >= PROV_LBL_ZOOM) {
           ctx.font        = `600 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
           ctx.strokeStyle = "rgba(0,0,0,0.85)";
           ctx.lineWidth   = 1.8;
