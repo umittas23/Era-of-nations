@@ -653,20 +653,19 @@ const HEIGHT = 1500;
 // Province borders hidden when d3K < SOLID_ZOOM (far view = country-only).
 // User explicitly asked for no province lines at world zoom.
 const SOLID_ZOOM = 4.0;
-// ── Label zoom thresholds ────────────────────────────────────────────────────
-// Country names visible at nearly all zoom levels (area-based sizing handles clutter).
-const CNT_LBL_MIN_ZOOM  = 0.7;
-// Province names appear once borders are solid and provinces are readable.
-const PROV_LBL_ZOOM     = 4.5;
-// ── Label font size limits (CSS px) ─────────────────────────────────────────
-const CNT_FONT_MIN  = 7;   // smallest rendered country name
-const CNT_FONT_MAX  = 26;  // largest rendered country name
-const PRV_FONT_MIN  = 5;   // smallest province name
-const PRV_FONT_MAX  = 13;  // largest province name
-// Area thresholds: pathGen.area returns world-coord² which scales 9×,
-// but k scales 1/3×, so area*k² is invariant → keep original numbers.
-const COUNTRY_MIN_AREA = 180;
-const PROV_MIN_AREA    = 150;
+// ── Label thresholds ─────────────────────────────────────────────────────────
+// Country labels show from k=0.6. Province labels replace them above k=2.2.
+const CNT_LBL_MIN_ZOOM  = 0.6;
+const PROV_LBL_ZOOM     = 2.2;
+// ── Font size limits (CSS px) ────────────────────────────────────────────────
+const CNT_FONT_MIN  = 7;
+const CNT_FONT_MAX  = 13;
+const PRV_FONT_MIN  = 6;
+const PRV_FONT_MAX  = 10;
+// ── Minimum screen footprint to show a label (CSS px) ───────────────────────
+// Labels are hidden entirely when the polygon is too small on screen.
+const CNT_MIN_SCREEN_W  = 45;  // country must be at least this wide on screen
+const PRV_MIN_SCREEN_W  = 28;  // province must be at least this wide
 
 // River/lake fades: k values are in 3000×1500 coordinate space.
 // Same physical zoom = 1/3 the old k → keep the old literal values.
@@ -1380,30 +1379,34 @@ export function GameMap({
   // ── Country / province centroids for labels ──────────────────────────────
   const { countryAreas, countryCentroids } = useMemo(() => {
     const areas = new Map<string, number>();
-    const acc = new Map<string, { totalArea: number; wx: number; wy: number; name: string; bestArea: number; angle: number }>();
-    if (!featureCollection) return { countryAreas: areas, countryCentroids: [] as { iso3: string; name: string; x: number; y: number; area: number; angle: number }[] };
+    const acc = new Map<string, { totalArea: number; wx: number; wy: number; name: string; bestArea: number; angle: number; bx0: number; by0: number; bx1: number; by1: number }>();
+    if (!featureCollection) return { countryAreas: areas, countryCentroids: [] as { iso3: string; name: string; x: number; y: number; area: number; angle: number; bw: number; bh: number }[] };
     for (const f of featureCollection.features) {
       const iso3 = f.properties.adm0_a3;
       const area = featureAreas.get(f.properties.id) ?? 0;
       const c = pathGen.centroid(f.geometry as GeoPermissibleObjects);
       if (Number.isNaN(c[0]) || area === 0) continue;
       const ang = featureAngles.get(f.properties.id) ?? 0;
+      const b = featureBounds.get(f.properties.id);
       const e = acc.get(iso3);
       if (e) {
         e.totalArea += area; e.wx += c[0] * area; e.wy += c[1] * area;
         if (area > e.bestArea) { e.bestArea = area; e.angle = ang; }
+        if (b) { e.bx0=Math.min(e.bx0,b[0]); e.by0=Math.min(e.by0,b[1]); e.bx1=Math.max(e.bx1,b[2]); e.by1=Math.max(e.by1,b[3]); }
       } else {
         acc.set(iso3, { totalArea: area, wx: c[0] * area, wy: c[1] * area,
-          name: countryDisplayName(iso3, f.properties.admin), bestArea: area, angle: ang });
+          name: countryDisplayName(iso3, f.properties.admin), bestArea: area, angle: ang,
+          bx0: b?.[0]??c[0], by0: b?.[1]??c[1], bx1: b?.[2]??c[0], by1: b?.[3]??c[1] });
       }
       areas.set(iso3, (areas.get(iso3) ?? 0) + area);
     }
     const centroids = [];
     for (const [iso3, v] of acc)
       if (v.totalArea > 0)
-        centroids.push({ iso3, name: v.name, x: v.wx / v.totalArea, y: v.wy / v.totalArea, area: v.totalArea, angle: v.angle });
+        centroids.push({ iso3, name: v.name, x: v.wx / v.totalArea, y: v.wy / v.totalArea,
+          area: v.totalArea, angle: v.angle, bw: v.bx1 - v.bx0, bh: v.by1 - v.by0 });
     return { countryAreas: areas, countryCentroids: centroids };
-  }, [featureCollection, pathGen, featureAreas, featureAngles]);
+  }, [featureCollection, pathGen, featureAreas, featureAngles, featureBounds]);
 
   const provinceCentroids = useMemo(() => {
     if (!featureCollection) return [];
@@ -1417,9 +1420,12 @@ export function GameMap({
       const c = pathGen.centroid(f.geometry as GeoPermissibleObjects);
       if (Number.isNaN(c[0])) return [];
       const angle = featureAngles.get(pid) ?? 0;
-      return [{ id: pid, name: f.properties.name || f.properties.name_local || "", x: c[0], y: c[1], area, angle }];
+      const b = featureBounds.get(pid);
+      const bw = b ? b[2] - b[0] : 0;
+      const bh = b ? b[3] - b[1] : 0;
+      return [{ id: pid, name: f.properties.name || f.properties.name_local || "", x: c[0], y: c[1], area, angle, bw, bh }];
     });
-  }, [featureCollection, pathGen, featureAreas, featureAngles]);
+  }, [featureCollection, pathGen, featureAreas, featureAngles, featureBounds]);
 
   const provinceCentroidMap = useMemo(() => {
     const m = new Map<string, { x: number; y: number }>();
@@ -1798,37 +1804,47 @@ export function GameMap({
   const lakeMajorOpacity  = fadeIn(k, LAKE_MAJOR_FADE_START,  LAKE_MAJOR_FADE_END);
   const lakeMinorOpacity  = fadeIn(k, LAKE_MINOR_FADE_START,  LAKE_MINOR_FADE_END);
 
-  // ── Screen-space label placement with area-based auto font-sizing ────────
-  // Font size = sqrt(screenArea) / (nameLen * charRatio), clamped to [min,max].
-  // Collision boxes use the per-label fontSize so dense regions self-regulate.
+  // ── Screen-space label placement ─────────────────────────────────────────
+  // Font size is derived from the polygon's actual screen width (bw * k * csl),
+  // NOT from sqrt(area). This guarantees text never overflows the boundary.
+  // A label is discarded if:
+  //   • the polygon is too small on screen (< MIN_SCREEN_W px wide)
+  //   • the computed text width still exceeds 88% of the polygon width
+  //   • it overlaps an already-placed label's bounding box
+  // Candidates are sorted largest-first so big countries always win placement.
   const visibleCountryLabels = useMemo(() => {
     if (!showCountryLabels) return [];
     const { x: tx, y: ty } = transform;
     const { cssScale: csl, letterboxX: lbx, letterboxY: lby, containerW: cW, containerH: cH } = viewParams;
-    const CHAR_RATIO = 0.60; // Montserrat caps width-to-height ratio
+    const CHAR_RATIO = 0.58; // Cinzel caps width-to-height
 
-    type Entry = { x: number; y: number; name: string; iso3: string; fontSize: number; angle: number; sx: number; sy: number };
+    type Entry = { x: number; y: number; name: string; iso3: string; fontSize: number; angle: number; sx: number; sy: number; tw: number };
     const placed: Entry[] = [];
 
     const candidates = countryCentroids.slice().sort((a, b) => b.area - a.area);
 
     for (const c of candidates) {
+      const screenW = c.bw * k * csl; // polygon screen width in CSS px
+      if (screenW < CNT_MIN_SCREEN_W) continue; // too tiny → skip entirely
+
       const sx = tx + lbx + c.x * k * csl;
       const sy = ty + lby + c.y * k * csl;
-      if (sx < -250 || sx > cW + 250 || sy < -60 || sy > cH + 60) continue;
+      if (sx < -screenW || sx > cW + screenW || sy < -30 || sy > cH + 30) continue;
 
-      const screenR = Math.sqrt(c.area) * k * csl;
-      const raw = (screenR * 1.6) / (c.name.length * CHAR_RATIO);
+      // Font size: fit name into 78% of polygon width
+      const raw = (screenW * 0.78) / (c.name.length * CHAR_RATIO);
       const fontSize = Math.max(CNT_FONT_MIN, Math.min(CNT_FONT_MAX, raw));
-      if (fontSize <= CNT_FONT_MIN && c.area * k * k < COUNTRY_MIN_AREA) continue;
 
-      const hw = (c.name.length * fontSize * CHAR_RATIO) / 2 + fontSize * 0.5;
-      const hh = fontSize * 1.4;
-      const overlaps = placed.some((p) => {
-        const phw = (p.name.length * p.fontSize * CHAR_RATIO) / 2 + p.fontSize * 0.5;
-        return Math.abs(sx - p.sx) < hw + phw && Math.abs(sy - p.sy) < hh + p.fontSize * 1.4;
-      });
-      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name, iso3: c.iso3, fontSize, angle: c.angle, sx, sy });
+      // Overflow guard: text wider than 88% of polygon → skip
+      const tw = c.name.length * fontSize * CHAR_RATIO;
+      if (tw > screenW * 0.88) continue;
+
+      const th = fontSize * 1.6;
+      const overlaps = placed.some((p) =>
+        Math.abs(sx - p.sx) < (tw + p.tw) * 0.5 + 4 &&
+        Math.abs(sy - p.sy) < th * 0.5 + p.fontSize * 0.9
+      );
+      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name, iso3: c.iso3, fontSize, angle: c.angle, sx, sy, tw });
     }
     return placed;
   }, [showCountryLabels, countryCentroids, transform, k, viewParams]);
@@ -1837,32 +1853,35 @@ export function GameMap({
     if (!showProvinceLabels) return [];
     const { x: tx, y: ty } = transform;
     const { cssScale: csl, letterboxX: lbx, letterboxY: lby, containerW: cW, containerH: cH } = viewParams;
-    const CHAR_RATIO = 0.58;
+    const CHAR_RATIO = 0.56;
 
-    type Entry = { x: number; y: number; name: string; fontSize: number; angle: number; sx: number; sy: number };
+    type Entry = { x: number; y: number; name: string; fontSize: number; angle: number; sx: number; sy: number; tw: number };
     const placed: Entry[] = [];
 
     const candidates = provinceCentroids
-      .filter((p) => p.area * k * k >= PROV_MIN_AREA && p.name)
+      .filter((p) => p.name && p.bw > 0)
       .sort((a, b) => b.area - a.area);
 
     for (const c of candidates) {
+      const screenW = c.bw * k * csl;
+      if (screenW < PRV_MIN_SCREEN_W) continue;
+
       const sx = tx + lbx + c.x * k * csl;
       const sy = ty + lby + c.y * k * csl;
-      if (sx < -150 || sx > cW + 150 || sy < -40 || sy > cH + 40) continue;
+      if (sx < -screenW || sx > cW + screenW || sy < -20 || sy > cH + 20) continue;
 
-      const screenR = Math.sqrt(c.area) * k * csl;
-      const raw = (screenR * 1.4) / (c.name.length * CHAR_RATIO);
+      const raw = (screenW * 0.72) / (c.name.length * CHAR_RATIO);
       const fontSize = Math.max(PRV_FONT_MIN, Math.min(PRV_FONT_MAX, raw));
-      if (fontSize <= PRV_FONT_MIN) continue;
 
-      const hw = (c.name.length * fontSize * CHAR_RATIO) / 2 + fontSize * 0.5;
-      const hh = fontSize * 1.4;
-      const overlaps = placed.some((p) => {
-        const phw = (p.name.length * p.fontSize * CHAR_RATIO) / 2 + p.fontSize * 0.5;
-        return Math.abs(sx - p.sx) < hw + phw && Math.abs(sy - p.sy) < hh + p.fontSize * 1.4;
-      });
-      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name, fontSize, angle: c.angle, sx, sy });
+      const tw = c.name.length * fontSize * CHAR_RATIO;
+      if (tw > screenW * 0.88) continue;
+
+      const th = fontSize * 1.6;
+      const overlaps = placed.some((p) =>
+        Math.abs(sx - p.sx) < (tw + p.tw) * 0.5 + 3 &&
+        Math.abs(sy - p.sy) < th * 0.5 + p.fontSize * 0.9
+      );
+      if (!overlaps) placed.push({ x: c.x, y: c.y, name: c.name, fontSize, angle: c.angle, sx, sy, tw });
     }
     return placed;
   }, [showProvinceLabels, provinceCentroids, transform, k, viewParams]);
