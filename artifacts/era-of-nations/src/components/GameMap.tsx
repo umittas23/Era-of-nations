@@ -47,7 +47,10 @@ import {
   RIVER_COLOR_MAJOR,
   RIVER_COLOR_MINOR,
   COUNTRY_BORDER_COLOR,
+  COUNTRY_BORDER_GLOW_COLOR,
   PROVINCE_BORDER_COLOR,
+  PROVINCE_BORDER_HI_COLOR,
+  GRATICULE_COLOR,
   SEA_ZONE_BORDER_COLOR,
   STROKE_WIDTH,
 } from "@/lib/mapPalette";
@@ -660,6 +663,47 @@ const graticuleGen = geoGraticule();
 
 // ── Helpers (same as SVG version) ────────────────────────────────────────────
 
+// ── World wrap (seamless horizontal scrolling) ───────────────────────────────
+// The world repeats every WIDTH world-units on the x axis. The camera can pan
+// freely; drawing loops render every visible copy of the world so the seam
+// (e.g. Bering Strait) is continuous.
+
+/** True if world-x `px` is inside the camera x-range [x0, x1] on ANY world copy. */
+function xInWrappedRange(px: number, x0: number, x1: number): boolean {
+  const span = x1 - x0;
+  if (span >= WIDTH) return true;
+  return (((px - x0) % WIDTH) + WIDTH) % WIDTH <= span;
+}
+
+/** True if world x-range [bx0, bx1] intersects camera x-range [x0, x1] on ANY world copy. */
+function xRangeWrappedIntersects(bx0: number, bx1: number, x0: number, x1: number): boolean {
+  const span = x1 - x0;
+  if (span >= WIDTH) return true;
+  const start = (((bx0 - x0) % WIDTH) + WIDTH) % WIDTH;
+  return start <= span || start + (bx1 - bx0) >= WIDTH;
+}
+
+/** Integer world-copy offsets whose [n*WIDTH, (n+1)*WIDTH] span is visible in the container. */
+function visibleWrapOffsets(d3X: number, d3K: number, cssScale: number, letterboxX: number, containerW: number): number[] {
+  const period = WIDTH * d3K * cssScale;
+  if (!(period > 0)) return [0];
+  const base = d3X + letterboxX;
+  const first = Math.floor((0 - base) / period) - 1;
+  const last  = Math.ceil((containerW - base) / period) + 1;
+  const offs: number[] = [];
+  for (let n = first; n <= last; n++) {
+    const sx0 = base + n * period;
+    if (sx0 + period > 0 && sx0 < containerW) offs.push(n);
+  }
+  return offs.length ? offs : [0];
+}
+
+/** Shift a CSS-px x coordinate to the world copy nearest the container center. */
+function wrapCssX(csx: number, period: number, containerW: number): number {
+  if (!(period > 0)) return csx;
+  return csx - Math.round((csx - containerW / 2) / period) * period;
+}
+
 function culledFeatures(
   features: GameMapProvinceFeature[],
   bounds: Map<string, [number, number, number, number]>,
@@ -671,7 +715,7 @@ function culledFeatures(
   return features.filter((f) => {
     const b = bounds.get(f.properties.id);
     if (!b) return false;
-    return b[2] >= x0 && b[0] <= x1 && b[3] >= y0 && b[1] <= y1;
+    return xRangeWrappedIntersects(b[0], b[2], x0, x1) && b[3] >= y0 && b[1] <= y1;
   });
 }
 
@@ -684,7 +728,7 @@ function culledPoints<T extends { x: number; y: number }>(pts: T[], tx: number, 
   const pad = 90 / k;
   const x0 = (-tx / k) - dx - pad; const y0 = (-ty / k) - pad;
   const x1 = ((WIDTH - tx) / k) - dx + pad; const y1 = ((HEIGHT - ty) / k) + pad;
-  return pts.filter((p) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1);
+  return pts.filter((p) => xInWrappedRange(p.x, x0, x1) && p.y >= y0 && p.y <= y1);
 }
 
 function placeLabels<T extends { x: number; y: number; name: string }>(candidates: T[], charW: number, lineH: number): T[] {
@@ -1450,7 +1494,7 @@ export function GameMap({
     const pad = 90 / k;
     const x0 = (-tx / k) - pad; const y0 = (-ty / k) - pad;
     const x1 = ((WIDTH - tx) / k) + pad; const y1 = ((HEIGHT - ty) / k) + pad;
-    const within = (x: number, y: number) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    const within = (x: number, y: number) => xInWrappedRange(x, x0, x1) && y >= y0 && y <= y1;
     return armyBaseData.filter((a) =>
       within(a.baseX, a.baseY) || (a.targetX !== null && a.targetY !== null && within(a.targetX, a.targetY)));
   }, [armyBaseData, transform, k]);
@@ -1659,7 +1703,7 @@ export function GameMap({
     const x0 = (-tx / k) - pad; const y0 = (-ty / k) - pad;
     const x1 = ((WIDTH - tx) / k) + pad; const y1 = ((HEIGHT - ty) / k) + pad;
     return armyPathLines.filter((line) =>
-      line.points.some((p) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1));
+      line.points.some((p) => xInWrappedRange(p.x, x0, x1) && p.y >= y0 && p.y <= y1));
   }, [armyPathLines, transform, k]);
 
   // ── Label sets ───────────────────────────────────────────────────────────
@@ -1752,8 +1796,10 @@ export function GameMap({
     const { x: d3X, y: d3Y, k: d3K } = d3TransformRef.current;
     const containerRect = containerRef.current?.getBoundingClientRect();
     if (!containerRect) return null;
-    const worldX = (screenX - containerRect.left - d3X - letterboxX) / (d3K * cssScale);
+    const rawWorldX = (screenX - containerRect.left - d3X - letterboxX) / (d3K * cssScale);
     const worldY = (screenY - containerRect.top  - d3Y - letterboxY) / (d3K * cssScale);
+    // World wrap: normalise x into the base copy [0, WIDTH)
+    const worldX = ((rawWorldX % WIDTH) + WIDTH) % WIDTH;
     return { worldX, worldY };
   }
 
@@ -1795,9 +1841,25 @@ export function GameMap({
     ctx.fillStyle = "#06080f";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Apply world transform
+    // World wrap: draw every visible copy of the world
+    const { containerW } = getViewInfo();
+    const wrapOffs = visibleWrapOffsets(d3X, d3K, cssScale, letterboxX, containerW);
+    for (const wOff of wrapOffs) {
+    // Apply world transform (shifted by wOff world-copies)
     ctx.setTransform(d3K * cssScale * dpr, 0, 0, d3K * cssScale * dpr,
-      (d3X + letterboxX) * dpr, (d3Y + letterboxY) * dpr);
+      (d3X + letterboxX + wOff * WIDTH * d3K * cssScale) * dpr, (d3Y + letterboxY) * dpr);
+
+    // ── Graticule (lat/lon grid) — drawn under everything, fades at low zoom ──
+    if (snap.graticulePath) {
+      const gratAlpha = Math.min(1, Math.max(0, (d3K - 0.8) / 1.2)) * 0.7;
+      if (gratAlpha > 0) {
+        ctx.globalAlpha = gratAlpha;
+        ctx.strokeStyle = GRATICULE_COLOR;
+        ctx.lineWidth = 0.35 / d3K;
+        ctx.stroke(getP2D("graticule", snap.graticulePath));
+        ctx.globalAlpha = 1;
+      }
+    }
 
     // ── Terrain texture ──────────────────────────────────────────────────
     const terrainImg = terrainImgRef.current;
@@ -1808,7 +1870,8 @@ export function GameMap({
     // ── Ocean (evenodd: sphere + all land masks sea area) ────────────────
     const oceanGrad = ctx.createLinearGradient(0, 0, 0, HEIGHT);
     oceanGrad.addColorStop(0,    SEA_COLOR_TOP);
-    oceanGrad.addColorStop(0.45, SEA_COLOR_MID);
+    oceanGrad.addColorStop(0.42, SEA_COLOR_MID);
+    oceanGrad.addColorStop(0.72, SEA_COLOR_MID);
     oceanGrad.addColorStop(1,    SEA_COLOR_BOTTOM);
     ctx.fillStyle = oceanGrad;
     const oceanMask = new Path2D();
@@ -1850,6 +1913,27 @@ export function GameMap({
     }
     if (useMultiply) ctx.globalCompositeOperation = "source-over";
 
+    // ── Per-province brightness variation ────────────────────────────────
+    // Subtle deterministic shade per province breaks the "solid flat fill"
+    // look at medium/high zoom without changing the country colour identity.
+    // Only visible when zoom >= 1.5; amplitude scales with zoom.
+    if (d3K >= 1.5 && snap.featureCollection.provincePathStrings.size > 0) {
+      const amp = Math.min(0.12, (d3K - 1.5) * 0.025); // 0..0.12 opacity
+      for (const [pid, d] of snap.featureCollection.provincePathStrings) {
+        if (isSeaZone(pid)) continue;
+        // Deterministic hash from province ID string
+        let h = 2166136261;
+        for (let i = 0; i < pid.length; i++) h = Math.imul(h ^ pid.charCodeAt(i), 16777619) >>> 0;
+        const sign = (h & 1) === 0 ? 1 : -1;
+        const mag  = amp * (0.3 + (h % 7) / 10); // 0.3..1.0 × amp
+        if (mag < 0.01) continue;
+        ctx.fillStyle = sign > 0
+          ? `rgba(255,250,230,${mag.toFixed(3)})`  // warm lighten
+          : `rgba(0,0,8,${mag.toFixed(3)})`;       // dark shadow
+        ctx.fill(getP2D(`pv-${pid}`, d));
+      }
+    }
+
     // ── Occupation stripes overlay (red diagonal hatching) ───────────────
     // Perf: build ONE union Path2D for all occupied provinces, then draw the
     // stripe lines a single time through that clip — O(stripes) instead of
@@ -1888,12 +1972,18 @@ export function GameMap({
       }
     }
 
-    // ── Province borders (only when zoomed in, never in country-select) ──
+    // ── Province borders — two-pass bevel (shadow + highlight) ─────────
     if (!snap.countrySelectMode && d3K >= SOLID_ZOOM && snap.featureCollection.provinceBorderPath) {
+      const provP2D = getP2D("provborder", snap.featureCollection.provinceBorderPath);
+      ctx.lineJoin = "round"; ctx.lineCap = "round";
+      // Pass 1: dark shadow
       ctx.strokeStyle = PROVINCE_BORDER_COLOR;
       ctx.lineWidth = STROKE_WIDTH.provinceBorder / d3K;
-      ctx.lineJoin = "round";
-      ctx.stroke(getP2D("provborder", snap.featureCollection.provinceBorderPath));
+      ctx.stroke(provP2D);
+      // Pass 2: subtle warm highlight (gives parchment bevel depth)
+      ctx.strokeStyle = PROVINCE_BORDER_HI_COLOR;
+      ctx.lineWidth = STROKE_WIDTH.provinceBorderHi / d3K;
+      ctx.stroke(provP2D);
     }
 
     // ── Lakes ────────────────────────────────────────────────────────────
@@ -1928,12 +2018,18 @@ export function GameMap({
       ctx.globalAlpha = 1;
     }
 
-    // ── Country borders ──────────────────────────────────────────────────
+    // ── Country borders — two-pass: soft glow + crisp dark line ─────────
     if (snap.featureCollection.countryBorderPath) {
+      const cntP2D = getP2D("countryborder", snap.featureCollection.countryBorderPath);
+      ctx.lineJoin = "round"; ctx.lineCap = "round";
+      // Pass 1: wide soft glow (gives parchment atlas depth)
+      ctx.strokeStyle = COUNTRY_BORDER_GLOW_COLOR;
+      ctx.lineWidth = STROKE_WIDTH.countryBorderGlow / d3K;
+      ctx.stroke(cntP2D);
+      // Pass 2: crisp dark anthracite line on top
       ctx.strokeStyle = COUNTRY_BORDER_COLOR;
       ctx.lineWidth = STROKE_WIDTH.countryBorder / d3K;
-      ctx.lineJoin = "round"; ctx.lineCap = "round";
-      ctx.stroke(getP2D("countryborder", snap.featureCollection.countryBorderPath));
+      ctx.stroke(cntP2D);
     }
 
     // ── Coastline ────────────────────────────────────────────────────────
@@ -1951,6 +2047,7 @@ export function GameMap({
     vigGrad.addColorStop(1, "rgba(3,8,18,0.55)");
     ctx.fillStyle = vigGrad;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    } // end world-wrap copy loop
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }, [getP2D, resizeCanvases]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1973,8 +2070,15 @@ export function GameMap({
 
     if (!snap.featureCollection) return;
 
+    // World wrap: draw every visible copy of the world
+    const { containerW: dynContainerW } = getViewInfo();
+    const dynWrapOffs = visibleWrapOffsets(d3X, d3K, cssScale, letterboxX, dynContainerW);
+    for (const wOff of dynWrapOffs) {
+    // d3X shifted by this copy's offset — used both for the canvas transform and
+    // for screen-space hit-bound computation inside token drawing helpers.
+    const d3Xw = d3X + wOff * WIDTH * d3K * cssScale;
     ctx.setTransform(d3K * cssScale * dpr, 0, 0, d3K * cssScale * dpr,
-      (d3X + letterboxX) * dpr, (d3Y + letterboxY) * dpr);
+      (d3Xw + letterboxX) * dpr, (d3Y + letterboxY) * dpr);
 
     // ── Hover highlight ────────────────────────────────────────────────────
     if (snap.hoveredPid) {
@@ -2044,8 +2148,11 @@ export function GameMap({
     //
     // frameNow is declared at this outer scope so it is available to drawArmyToken
     // (ship bob animation) which runs in the sibling block below.
+    //
+    // World wrap: this block mutates refs (lastDrawTimeRef, armyDisplayRef, …) so it
+    // must run exactly ONCE per animation frame — only on the first world copy.
     const frameNow = performance.now();
-    {
+    if (wOff === dynWrapOffs[0]) {
       const rawDelta  = lastDrawTimeRef.current ? frameNow - lastDrawTimeRef.current : 0;
       const deltaMs   = Math.min(rawDelta, 50);
       lastDrawTimeRef.current = frameNow;
@@ -2254,7 +2361,10 @@ export function GameMap({
     // behind the dashed movement line, not floating above it).
     if (d3K >= 2.0) {
       // ── Army tokens (bottom layer) ──────────────────────────────────────
-      armyHitBoundsRef.current.clear();
+      // World wrap: clear once per frame (first copy) — later copies overwrite
+      // entries with their own csx; the click hit-test is wrap-aware so any
+      // copy's csx is a valid representative.
+      if (wOff === dynWrapOffs[0]) armyHitBoundsRef.current.clear();
       const newHitBounds = armyHitBoundsRef.current;
       // When fog-of-war is OFF (single-player default) show all armies regardless
       // of zoom level so neutral countries' starting armies are always visible.
@@ -2268,7 +2378,7 @@ export function GameMap({
           item.isPlayer, item.isEnemy,
           item.army.id === snap.selectedArmyId || !!snap.selectedArmyIds?.includes(item.army.id),
           item.stackIndex, item.stackTotal,
-          newHitBounds, cssScale, d3X, d3Y, d3K, letterboxX, letterboxY,
+          newHitBounds, cssScale, d3Xw, d3Y, d3K, letterboxX, letterboxY,
           frameNow,
         );
       }
@@ -2694,6 +2804,7 @@ export function GameMap({
       if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
       ctx.shadowBlur = 0;
     }
+    } // end world-wrap copy loop
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }, [getP2D]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2839,7 +2950,10 @@ export function GameMap({
     setLiberationPositions(Object.entries(liberationTimers ?? {}).flatMap(([pid, t]) => {
       const c = provinceCentroidMap.get(pid);
       if (!c) return [];
-      return [{ id: pid, progress: t.progress, x: d3X + letterboxX + c.x * d3K * cssScale, y: d3Y + letterboxY + c.y * d3K * cssScale - tokenLiftPx }];
+      const rawCsx = d3X + letterboxX + c.x * d3K * cssScale;
+      const { containerW } = getViewInfo();
+      const csx = wrapCssX(rawCsx, WIDTH * d3K * cssScale, containerW);
+      return [{ id: pid, progress: t.progress, x: csx, y: d3Y + letterboxY + c.y * d3K * cssScale - tokenLiftPx }];
     }));
   }, [liberationTimers, transform, provinceCentroidMap]);
 
@@ -2871,7 +2985,8 @@ export function GameMap({
 
     const zb: ZoomBehavior<HTMLDivElement, unknown> = zoom<HTMLDivElement, unknown>()
       .scaleExtent([1, 150])
-      .translateExtent([[0, 0], [WIDTH, HEIGHT]])
+      // World wrap: x is unbounded (horizontal infinite scroll); y stays clamped
+      .translateExtent([[-Infinity, 0], [Infinity, HEIGHT]])
       .filter((event: Event) => {
         if (qHeldRef.current) return false;
         return !(event as MouseEvent).ctrlKey && !(event as MouseEvent).button;
@@ -2954,7 +3069,8 @@ export function GameMap({
         const pid = f.properties.id as string;
         const c = centMap.get(pid);
         if (!c) continue;
-        if (c.x >= wxMin && c.x <= wxMax && c.y >= wyMin && c.y <= wyMax) result.push(pid);
+        // World wrap: match centroids on any world copy
+        if (xInWrappedRange(c.x, wxMin, wxMax) && c.y >= wyMin && c.y <= wyMax) result.push(pid);
       }
       return result;
     };
@@ -3028,10 +3144,14 @@ export function GameMap({
       const hits: string[] = [];
       const containerRect = containerRef.current?.getBoundingClientRect();
       if (!containerRect) return;
+      // World wrap: compare against the token copy nearest the box center.
+      const bsPeriod = WIDTH * d3TransformRef.current.k * Math.min(containerRect.width / WIDTH, containerRect.height / HEIGHT);
+      const boxCx = (minX + maxX) / 2;
       for (const [armyId, bounds] of armyHitBoundsRef.current) {
         const army = armyRenderDataRef.current.find((a) => a.army.id === armyId);
         if (!army || army.army.countryIso3 !== ownIso3) continue;
-        const screenCx = containerRect.left + bounds.csx;
+        const rawScreenCx = containerRect.left + bounds.csx;
+        const screenCx = boxCx + (rawScreenCx - boxCx) - Math.round((rawScreenCx - boxCx) / bsPeriod) * bsPeriod;
         const screenCy = containerRect.top  + bounds.csy;
         const overlaps = (screenCx + bounds.hw) >= minX && (screenCx - bounds.hw) <= maxX &&
                          (screenCy + bounds.hh) >= minY && (screenCy - bounds.hh) <= maxY;
@@ -3071,6 +3191,18 @@ export function GameMap({
     }
     if (svgCentroids.length === 0) return;
 
+    // World wrap: dateline-spanning countries (e.g. Russia, USA w/ Alaska, Fiji)
+    // have centroids near both x≈0 and x≈WIDTH. If the raw span exceeds half the
+    // world, shift the left-half centroids one world east so the country is
+    // contiguous before computing center/span. Camera x is unbounded, so a
+    // cx > WIDTH is a valid zoom target.
+    {
+      const rawXs = svgCentroids.map((p) => p.x);
+      if (Math.max(...rawXs) - Math.min(...rawXs) > WIDTH / 2) {
+        for (const p of svgCentroids) if (p.x < WIDTH / 2) p.x += WIDTH;
+      }
+    }
+
     const totalArea = svgCentroids.reduce((s, p) => s + p.area, 0) || 1;
     const cx = svgCentroids.reduce((s, p) => s + p.x * p.area, 0) / totalArea;
     const cy = svgCentroids.reduce((s, p) => s + p.y * p.area, 0) / totalArea;
@@ -3094,7 +3226,7 @@ export function GameMap({
       zoomIdentity.translate(txScreen, tyScreen).scale(targetK),
     );
     requestAnimationFrame(() => {
-      (zb as unknown as ZoomBehavior<HTMLDivElement, unknown>).translateExtent([[0, 0], [WIDTH, HEIGHT]]);
+      (zb as unknown as ZoomBehavior<HTMLDivElement, unknown>).translateExtent([[-Infinity, 0], [Infinity, HEIGHT]]);
     });
   }, [featureCollection, centerOnIso3, pathGen, ownership]);
 
@@ -3120,10 +3252,14 @@ export function GameMap({
 
     // Check army hit bounds first
     if (onArmyClick) {
+      // World wrap: measure x distance to the nearest world copy of the token.
+      const period = WIDTH * d3TransformRef.current.k * Math.min(containerRect.width / WIDTH, containerRect.height / HEIGHT);
       for (const [armyId, bounds] of armyHitBoundsRef.current) {
         const screenCx = containerRect.left + bounds.csx;
         const screenCy = containerRect.top  + bounds.csy;
-        if (Math.abs(e.clientX - screenCx) <= bounds.hw && Math.abs(e.clientY - screenCy) <= bounds.hh) {
+        const dx = e.clientX - screenCx;
+        const wrappedDx = dx - Math.round(dx / period) * period;
+        if (Math.abs(wrappedDx) <= bounds.hw && Math.abs(e.clientY - screenCy) <= bounds.hh) {
           const army = armyRenderDataRef.current.find((a) => a.army.id === armyId);
           if (army) { onArmyClick(armyId, army.army.countryIso3, e.clientX, e.clientY); return; }
         }
@@ -3191,10 +3327,14 @@ export function GameMap({
     if (!containerRect) return;
 
     // Check army hit bounds first
+    // World wrap: measure x distance to the nearest world copy of the token.
+    const cmPeriod = WIDTH * d3TransformRef.current.k * Math.min(containerRect.width / WIDTH, containerRect.height / HEIGHT);
     for (const [armyId, bounds] of armyHitBoundsRef.current) {
       const screenCx = containerRect.left + bounds.csx;
       const screenCy = containerRect.top  + bounds.csy;
-      if (Math.abs(e.clientX - screenCx) <= bounds.hw && Math.abs(e.clientY - screenCy) <= bounds.hh) {
+      const cmDx = e.clientX - screenCx;
+      const cmWrappedDx = cmDx - Math.round(cmDx / cmPeriod) * cmPeriod;
+      if (Math.abs(cmWrappedDx) <= bounds.hw && Math.abs(e.clientY - screenCy) <= bounds.hh) {
         const army = armyRenderDataRef.current.find((a) => a.army.id === armyId);
         if (!army) continue;
 

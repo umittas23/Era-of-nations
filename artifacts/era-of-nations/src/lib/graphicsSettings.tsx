@@ -74,15 +74,10 @@ export function frameBudgetMs(cap: FpsCap): number {
  */
 export function graphicsFlags(quality: GraphicsQuality) {
   return {
-    // Per-province feDropShadow + mix-blend-mode:multiply on the whole
-    // provinces layer — forces the browser to rasterize/composite a group
-    // covering every country every frame while panning/zooming.
-    // Previously enabled on "medium" too, but this is the single most
-    // expensive composite op on the map: the GPU must rasterize the entire
-    // provinces group off-screen on every frame while panning/zooming.
-    // Now restricted to "high" only so medium-quality users get a smooth
-    // map without sacrificing the effect for users who explicitly asked for it.
-    landRelief: quality === "high",
+    // Canvas multiply-blend over the terrain hillshade texture. In the canvas
+    // renderer this is a single composite pass (not per-province SVG filters),
+    // so it is cheap enough for medium and high. Low quality skips it.
+    landRelief: quality !== "low",
     // Per-text-element feGaussianBlur glow on every country/province label.
     labelGlow: quality === "high",
   };

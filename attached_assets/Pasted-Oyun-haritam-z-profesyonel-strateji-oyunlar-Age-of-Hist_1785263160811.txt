@@ -1,0 +1,31 @@
+Oyun haritamızı profesyonel strateji oyunları (Age of History, HoI4) standartlarına taşımak için yüksek detaylı gerçek vilayet/il sınırları ve sonsuz yatay harita kaydırma (World Wrap) sistemini entegre etmeni istiyorum. Lütfen aşağıdaki gereksinimleri eksiksiz uygula:
+
+Gerçek İl/Eyalet Sınırları ve Yüksek Detaylı Harita Altyapısı:
+
+Haritadaki tüm iller/bölgeler rastgele veya soyut çizimler olmayacak. Gerçek dünya il sınırlarını temsil eden resmi GeoJSON / TopoJSON vektör verileri kullanılarak profesyonelce çizilsin.
+
+Her bir ilin (province) kendine ait benzersiz bir kimliği (ID), gerçek ismi, koordinatları ve komşuluk bağları tanımlansın.
+
+İllerin sınır hatları net, estetik ve profesyonel vektör çizgileriyle belirginleştirilsin; il üzerine gelindiğinde (hover) yumuşak bir parlama ve seçim efekti olsun.
+
+Sonsuz Yatay Harita Kaydırma (Seamless World Wrap):
+
+Harita kamerasına yatay sonsuz döngü (Continuous Horizontal World Wrap) mekaniği ekle.
+
+Oyuncu haritayı sağa (Doğuya) veya sola (Batıya) doğru sürekli sürüklediğinde (pan yaptığında) harita bir duvara toslamadan kesintisiz olarak dönsün (örneğin Alaska'dan sola gidildiğinde Rusya/Sibirya dikişsiz bir şekilde görünsün).
+
+Kamera koordinatları haritanın kopyalandığı x-ekseni döngüsüyle (repeating viewport boundary) tam senkronize çalışsın.
+
+Yakınlaştırma (Zoom) ve Kamera Kontrolleri:
+
+Farenin tekerleğiyle (scroll) veya dokunmatik kontrollerle pürüzsüz yakınlaşma ve uzaklaşma (Smooth Zoom-in / Zoom-out) sağlansın.
+
+Zoom yapıldığında il isimleri ve sınırlar bulanıklaşmasın, çözünürlük kalitesini korusun.
+
+Performans ve Akıcılık Optimizasyonu:
+
+Haritada yüzlerce veya binlerce gerçek il ve bunların üzerinde hareket eden gemi/ordu ikonları olacağı için rendering işlemi Canvas veya optimize edilmiş SVG altyapısıyla yapılsın.
+
+Haritada sürekli sürükleme yaparken FPS düşüşü, takılma veya kasma yaşanmaması için sadece ekranda görünen illerin ve kopyalarının çizilmesini sağlayan görünürlük (viewport culling / rendering virtualization) mantığını uygula.
+
+Lütfen bu profesyonel harita sistemini mevcut füze, liman, donanma, petrol ve diplomasi kodlarımızla tam uyumlu ve performanslı şekilde projeye entegre et.

@@ -3,45 +3,42 @@
 // lakes, rivers, borders). Deliberately muted — no pure/neon hues — to read
 // as an aged parchment atlas rather than a flat political map.
 
-/** Sea & ocean fill — matte, aged petrol-blue, anchored on the requested
- *  "parşömen laciverti" #15283c tone (the gradient's middle stop) with a
- *  touch of highlight/depth toward the top/bottom so it doesn't read flat. */
-export const SEA_COLOR_TOP = "#1e3448";
-export const SEA_COLOR_MID = "#15283c";
-export const SEA_COLOR_BOTTOM = "#0a141d";
+/** Sea & ocean fill — deep petrol-blue gradient with subtle depth. */
+export const SEA_COLOR_TOP    = "#1c3347";  // shallow/polar — slightly lighter
+export const SEA_COLOR_MID    = "#112234";  // mid-ocean
+export const SEA_COLOR_BOTTOM = "#080f18";  // deep/equatorial dark
 
-/** Inland lakes and enclosed seas (Van Gölü, Tuz Gölü, Karadeniz, Akdeniz…)
- *  are literally rendered with the same gradient fill/stroke as the ocean
- *  (see `ocean-grad`/`water-grad` in GameMap.tsx) — they ARE water, so they
- *  must read as exactly the same matte petrol-blue as the sea. */
-export const LAKE_STROKE = "rgba(8, 14, 24, 0.55)";
+/** Inland lakes and enclosed seas share the same ocean gradient. */
+export const LAKE_STROKE = "rgba(6, 12, 22, 0.50)";
 
-/** Thin, semi-transparent shoreline glow used for the breathing
- *  wave-on-coast pulse (coastlines + lake/inland-sea edges only). */
+/** Graticule (lat/lon grid) — faint nautical-chart lines, fade in at low zoom. */
+export const GRATICULE_COLOR = "rgba(100, 150, 185, 0.13)";
 
-/** Country borders — dark anthracite, clearly the strongest line on the map. */
-export const COUNTRY_BORDER_COLOR = "#1a1a1a";
+/** Country borders — dark anthracite with a subtle luminous edge.
+ *  Rendered in two passes: wide faded shadow + thin crisp line. */
+export const COUNTRY_BORDER_COLOR       = "#0d0d10";
+export const COUNTRY_BORDER_GLOW_COLOR  = "rgba(220, 210, 185, 0.18)";
 
-/** Province borders — visible dark line at all zoom levels, clearly demarcating each province. */
-export const PROVINCE_BORDER_COLOR = "rgba(15, 15, 25, 0.82)";
+/** Province borders — clearly darker than the country fill, visible at zoom ≥ SOLID_ZOOM.
+ *  Two-pass: thin dark shadow then hair-line highlight gives a subtle bevel. */
+export const PROVINCE_BORDER_COLOR      = "rgba(8, 8, 16, 0.78)";
+export const PROVINCE_BORDER_HI_COLOR   = "rgba(255, 245, 220, 0.09)";
 
-/** Sea zone borders — subtle nautical-chart style lines between sea zone polygons.
- *  Lighter than province borders so they read as maritime markings, not land borders. */
+/** Sea zone borders — not drawn (transparent). */
 export const SEA_ZONE_BORDER_COLOR = "rgba(0, 0, 0, 0)";
 
-/** River stroke colours — distinct from the dark border lines so rivers never
- *  read as province/country edges. Major = brighter steel-blue, minor = muted. */
-export const RIVER_COLOR_MAJOR = "rgba(72, 130, 185, 0.88)";
-export const RIVER_COLOR_MINOR = "rgba(55, 105, 155, 0.70)";
+/** River stroke colours — steel-blue so they never read as land borders. */
+export const RIVER_COLOR_MAJOR = "rgba(68, 128, 182, 0.90)";
+export const RIVER_COLOR_MINOR = "rgba(52, 102, 152, 0.72)";
 
-/** Screen-pixel stroke widths. Province borders are now deliberately bolder so
- *  every province edge is legible even at low zoom; country borders stay the
- *  thickest line to preserve the visual hierarchy. */
+/** Screen-pixel stroke widths (world units / d3K at draw time). */
 export const STROKE_WIDTH = {
-  countryBorder: 1.4,
-  provinceBorder: 0.72,
-  riverMajor: 1.4,
-  riverMinor: 0.75,
-  lakeBorder: 0.45,
-  coastline: 0.9,
+  countryBorder:      1.8,   // crisp pass
+  countryBorderGlow:  4.5,   // soft glow pass (wider, transparent)
+  provinceBorder:     0.70,
+  provinceBorderHi:   0.35,  // highlight hair-line
+  riverMajor:         1.4,
+  riverMinor:         0.75,
+  lakeBorder:         0.45,
+  coastline:          1.0,
 } as const;
