@@ -3721,25 +3721,25 @@ export function tickAIBuildingConstruction(state: GameState): void {
 export function tickAIMilitaryFactoryConstruction(state: GameState): void {
   if (!state.treasury) return;
   const now = state.tick;
-  if (now < 150) return; // Stabilisation period
+  if (now < 50) return; // Stabilisation period (kısaltıldı: 150 → 50)
 
   for (const iso3 in state.countries) {
     if (state.countries[iso3]?.type === 'player') continue;
 
-    // Stagger: each country runs on a different slot within a 300-tick window
-    const hash = (iso3.charCodeAt(0) * 11 + (iso3.charCodeAt(1) ?? 1) * 17 + (iso3.charCodeAt(2) ?? 1) * 7) % 300;
-    if ((now + hash) % 300 !== 0) continue;
+    // Stagger: her ülke 100 tick'lik pencere içinde farklı bir slotta çalışır (300 → 100)
+    const hash = (iso3.charCodeAt(0) * 11 + (iso3.charCodeAt(1) ?? 1) * 17 + (iso3.charCodeAt(2) ?? 1) * 7) % 100;
+    if ((now + hash) % 100 !== 0) continue;
 
-    const treasury = state.treasury[iso3] ?? 0;
-    if (treasury < 100) continue;
+    let treasury = state.treasury[iso3] ?? 0;
+    if (treasury < 50) continue; // Eşik düşürüldü: 100 → 50
 
-    // Skip if already building a domestic military factory for this country
-    const hasBuildingFactory = (state.factoryQueue ?? []).some((q) => q.countryIso3 === iso3);
-    if (hasBuildingFactory) continue;
+    // Aynı anda en fazla 2 fabrika kuyruğuna alınabilir (1 → 2)
+    const inQueue = (state.factoryQueue ?? []).filter((q) => q.countryIso3 === iso3).length;
+    if (inQueue >= 2) continue;
 
     const existingFactories = state.militaryFactories?.[iso3] ?? {};
 
-    // Priority order: weapon first, then air/sea, then armored/heli/missile
+    // Öncelik sırası: önce silah, sonra hava/deniz, ardından zırhlı/heli/füze
     const FACTORY_BUILD_ORDER: FactoryType[] = [
       'weapon_factory', 'aircraft_factory', 'shipyard', 'tank_factory',
       'armored_vehicle_factory', 'helicopter_factory', 'missile_factory',
@@ -3747,17 +3747,29 @@ export function tickAIMilitaryFactoryConstruction(state: GameState): void {
 
     const MAX_FACTORY_LEVEL = 3;
 
+    // Aynı döngüde kuyruktaki fabrikaları "hayali tamamlanmış" say
+    // (aynı tipten ikincisini engellemek için)
+    const alreadyQueued = new Set(
+      (state.factoryQueue ?? []).filter((q) => q.countryIso3 === iso3).map((q) => q.factoryType),
+    );
+
+    let builtThisCycle = 0;
     for (const factoryType of FACTORY_BUILD_ORDER) {
+      if (builtThisCycle >= 2 - inQueue) break; // Toplam kuyruğu 2'yi geçme
+      if (alreadyQueued.has(factoryType)) continue;
+
       const currentLevel = existingFactories[factoryType] ?? 0;
       if (currentLevel >= MAX_FACTORY_LEVEL) continue;
 
       const cost = factoryCostForLevel(factoryType, currentLevel);
-      // Keep a 20 % treasury buffer after building
-      if (treasury < cost * 1.2) continue;
+      // Sabit 30 altın tampon bırak (yüzde tampon büyük fabrikalarda çok pahalı oluyordu)
+      if (treasury < cost + 30) continue;
 
       if (!spendTreasury(state, iso3, cost)) continue;
       enqueueFactory(state, iso3, factoryType);
-      break; // One factory at a time
+      alreadyQueued.add(factoryType);
+      treasury -= cost;
+      builtThisCycle++;
     }
   }
 }
