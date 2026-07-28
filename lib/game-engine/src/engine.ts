@@ -7,7 +7,7 @@ export { GOVERNMENT_DEFS, ALL_GOVERNMENT_TYPES, getGovernmentBonuses, GOVERNMENT
 import CAPITAL_PROVINCES from "../data/capital-provinces.json";
 import OIL_PROVINCES_DATA from "../data/oil-provinces.json";
 import type { ArmyState, CommanderState, FactoryType, FactoryQueueItem, UnitTypeId } from "./military";
-import { tickMilitary, advanceArmyMovement, garrisonArmyAt, armyHeadcount, resolveArmyAttack, armyUpkeepPerTick, moveArmy, armiesOf, recruitUnits, findLandPath, FACTORY_DEFS, factoryCostForLevel, enqueueFactory, UNIT_TYPES } from "./military";
+import { tickMilitary, advanceArmyMovement, garrisonArmyAt, armyHeadcount, resolveArmyAttack, armyUpkeepPerTick, moveArmy, mergeArmies, armiesOf, recruitUnits, findLandPath, FACTORY_DEFS, factoryCostForLevel, enqueueFactory, UNIT_TYPES } from "./military";
 import type { EconomyBuildingType, ResearchBuildingType, BuildingQueueItem } from "./buildings";
 import { tickBuildings, tickResearchPoints, ECONOMY_BUILDING_DEFS, RESEARCH_BUILDING_DEFS, enqueueEconomyBuilding, enqueueResearchBuilding, economyBuildingCostForLevel, researchBuildingCostForLevel, buildPortAtProvince, portCostForLevel } from "./buildings";
 import { tickArsenals, tickWastelands, MISSILE_DEFS, countryMissileStock, type MissileTypeId } from "./missiles";
@@ -2485,23 +2485,17 @@ function runAiNavalInvasion(
   );
   if (ownPortProvs.length === 0) return;
 
-  // Düşman ülkelerin kıyı illerini topla (PROVINCE_SEA_ZONES içinde olanlar)
+  // Düşman ülkelerin LİMANLI kıyı illerini topla — çıkarma sadece limana olur
   for (const enemyIso3 of myWars) {
-    const enemyCoastalProvs: string[] = [];
+    const enemyPortProvs: string[] = [];
     for (const [pid, prov] of Object.entries(state.provinces)) {
       if (prov.ownerCountryIso3 !== enemyIso3) continue;
       if (!PROVINCE_SEA_ZONES[pid]) continue; // kıyı değil
-      enemyCoastalProvs.push(pid);
+      if ((ports[pid] ?? 0) < 1) continue;    // limanı yok
+      enemyPortProvs.push(pid);
     }
 
-    for (const targetPid of enemyCoastalProvs) {
-      // Karadan ulaşılabiliyorsa geçegeç — kara saldırısı zaten Phase 3'te var
-      let hasLandRoute = false;
-      for (const ownPid of ownProvinceIds) {
-        if (findLandPath(ownPid, targetPid)) { hasLandRoute = true; break; }
-      }
-      if (hasLandRoute) continue;
-
+    for (const targetPid of enemyPortProvs) {
       // Limanlı ilde çıkarma gemisi olan ordu ara
       for (const portPid of ownPortProvs) {
         const army = garrisonArmyAt(state, iso3, portPid);
@@ -2832,9 +2826,38 @@ function runAiForCountry(state: GameState, iso3: string, ownProvinceIds: string[
 
     // ══════════════════════════════════════════════════════════════════
     // PHASE 5 — NAVAL INVASION
-    // Her 8 tick'te bir: karadan ulaşılamayan düşman kıyı illerine
-    // çıkarma gemisiyle saldır.
+    // Savaş durumunda: limandaki gemi filosunu kara ordusuyla birleştir
+    // (auto-embark), sonra her 8 tick'te bir düşman liman iline çıkarma yap.
     // ══════════════════════════════════════════════════════════════════
+    {
+      const ports = state.provincePorts as Record<string, number> | undefined;
+      if (ports) {
+        // Auto-embark: limanda hem saf gemi filosu hem kara ordusu varsa birleştir
+        for (const portPid of ownProvinceIds) {
+          if ((ports[portPid] ?? 0) < 1) continue;
+          if (state.provinces[portPid]?.ownerCountryIso3 !== iso3) continue;
+          const portArmies = Object.values(state.armies ?? {}).filter(
+            (a) => a.countryIso3 === iso3 && a.provinceId === portPid && a.order.type === "hold",
+          );
+          const shipFleet = portArmies.find(
+            (a) => (a.composition?.landing_ship ?? 0) > 0 && Object.entries(a.composition ?? {}).every(
+              ([id]) => UNIT_TYPES[id as UnitTypeId]?.domain === "sea" || id === "landing_ship",
+            ),
+          );
+          const landArmy = portArmies.find(
+            (a) => !committed.has(a.id) && a.id !== shipFleet?.id && Object.entries(a.composition ?? {}).some(
+              ([id, n]) => (n ?? 0) > 0 && UNIT_TYPES[id as UnitTypeId]?.domain === "land",
+            ),
+          );
+          if (shipFleet && landArmy) {
+            // Merge ships INTO land army — landArmy gets the landing_ship units,
+            // shipFleet is deleted. Do NOT mark as committed so naval invasion
+            // can immediately pick up the now-embarked army this same tick.
+            mergeArmies(state, landArmy.id, shipFleet.id);
+          }
+        }
+      }
+    }
     if (state.tick % 8 === 0) {
       runAiNavalInvasion(state, iso3, ownProvinceIds, myWars, committed);
     }
