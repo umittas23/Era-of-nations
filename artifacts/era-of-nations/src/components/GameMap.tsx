@@ -653,6 +653,9 @@ const HEIGHT = 1500;
 // Province borders hidden when d3K < SOLID_ZOOM (far view = country-only).
 // User explicitly asked for no province lines at world zoom.
 const SOLID_ZOOM = 4.0;
+// Country labels appear between CNT_LBL_MIN_ZOOM and PROV_LBL_ZOOM.
+// Below CNT_LBL_MIN_ZOOM the world is too small for labels to be readable.
+const CNT_LBL_MIN_ZOOM = 1.5;
 // Province labels appear when very zoomed in (after province borders).
 const PROV_LBL_ZOOM = 8.0;
 // Area thresholds: pathGen.area returns world-coord² which scales 9×,
@@ -1241,6 +1244,11 @@ export function GameMap({
 
   // ── Throttled React transform state (for memoised culling) ───────────────
   const [transform, setTransform] = useState({ x: 0, y: 0, k: 1 });
+  // cssScale tracks the letterbox scale factor so label collision detection
+  // can compute correct screen-space bounding boxes.
+  const [cssScaleForLabels, setCssScaleForLabels] = useState(
+    () => Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT),
+  );
   const k = transform.k;
 
   // ── Graphics settings ────────────────────────────────────────────────────
@@ -1720,7 +1728,7 @@ export function GameMap({
   }, [armyPathLines, transform, k]);
 
   // ── Label sets ───────────────────────────────────────────────────────────
-  const showCountryLabels  = labelMode !== "none" && k < PROV_LBL_ZOOM;
+  const showCountryLabels  = labelMode !== "none" && k >= CNT_LBL_MIN_ZOOM && k < PROV_LBL_ZOOM;
   const showProvinceLabels = labelMode !== "none" && k >= PROV_LBL_ZOOM;
   const cntFontSz = 11 / k; const cntStroke = 2.4 / k;
   const prvFontSz = 8.5 / k; const prvStroke = 1.8 / k;
@@ -1732,21 +1740,28 @@ export function GameMap({
 
   const countryLabels = useMemo(() => {
     if (!showCountryLabels) return [];
-    const charW = cntFontSz * 0.58; const lineH = cntFontSz * 1.4;
+    // charW/lineH must reflect actual screen pixel size of the fixed 11px font,
+    // converted to world units so collision detection is accurate.
+    // charW (world units) = 11px_per_char / (k * cssScale)
+    const csl = cssScaleForLabels > 0 ? cssScaleForLabels : 0.43;
+    const charW = 11 * 0.62 / (k * csl);
+    const lineH = 11 * 2.2  / (k * csl); // generous vertical spacing
     const candidates = countryCentroids
       .filter((p) => (countryAreas.get(p.iso3) ?? 0) * k * k >= COUNTRY_MIN_AREA)
       .sort((a, b) => b.area - a.area);
     return placeLabels(candidates, charW, lineH);
-  }, [showCountryLabels, countryCentroids, countryAreas, k, cntFontSz]);
+  }, [showCountryLabels, countryCentroids, countryAreas, k, cssScaleForLabels]);
 
   const provinceLabels = useMemo(() => {
     if (!showProvinceLabels) return [];
-    const charW = prvFontSz * 0.58; const lineH = prvFontSz * 1.4;
+    const csl = cssScaleForLabels > 0 ? cssScaleForLabels : 0.43;
+    const charW = 8.5 * 0.62 / (k * csl);
+    const lineH = 8.5 * 2.2  / (k * csl);
     const candidates = provinceCentroids
       .filter((p) => p.area * k * k >= PROV_MIN_AREA && p.name)
       .sort((a, b) => b.area - a.area);
     return placeLabels(candidates, charW, lineH);
-  }, [showProvinceLabels, provinceCentroids, k, prvFontSz]);
+  }, [showProvinceLabels, provinceCentroids, k, cssScaleForLabels]);
 
   const visibleCountryLabels = useMemo(() => {
     const { x: tx, y: ty } = transform;
@@ -1830,6 +1845,8 @@ export function GameMap({
       base.width  = Math.round(w * dpr);  base.height  = Math.round(h * dpr);
       dyn.width   = Math.round(w * dpr);  dyn.height   = Math.round(h * dpr);
     }
+    // Keep label collision scale in sync with container size
+    setCssScaleForLabels(Math.min(w / WIDTH, h / HEIGHT));
   }, []);
 
   // ── Draw base canvas ─────────────────────────────────────────────────────
