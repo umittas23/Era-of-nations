@@ -654,18 +654,18 @@ const HEIGHT = 1500;
 // User explicitly asked for no province lines at world zoom.
 const SOLID_ZOOM = 4.0;
 // ── Label thresholds ─────────────────────────────────────────────────────────
-// Country labels show from k=0.6. Province labels replace them above k=2.2.
+// Country labels: k=0.6 → k=1.5. Province labels: k≥1.5.
 const CNT_LBL_MIN_ZOOM  = 0.6;
-const PROV_LBL_ZOOM     = 2.2;
+const PROV_LBL_ZOOM     = 1.5;
 // ── Font size limits (CSS px) ────────────────────────────────────────────────
 const CNT_FONT_MIN  = 7;
 const CNT_FONT_MAX  = 13;
-const PRV_FONT_MIN  = 6;
+const PRV_FONT_MIN  = 5;
 const PRV_FONT_MAX  = 10;
 // ── Minimum screen footprint to show a label (CSS px) ───────────────────────
-// Labels are hidden entirely when the polygon is too small on screen.
-const CNT_MIN_SCREEN_W  = 45;  // country must be at least this wide on screen
-const PRV_MIN_SCREEN_W  = 28;  // province must be at least this wide
+// Labels are skipped when the polygon is too small on screen.
+const CNT_MIN_SCREEN_W  = 40;  // country bounding-box width in CSS px
+const PRV_MIN_SCREEN_W  = 12;  // province bounding-box width in CSS px
 
 // River/lake fades: k values are in 3000×1500 coordinate space.
 // Same physical zoom = 1/3 the old k → keep the old literal values.
