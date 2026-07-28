@@ -2938,7 +2938,9 @@ export function GameMap({
               ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             }
             // AoH3 style: spaced caps, pure black, no stroke/shadow
-            ctx.font          = `800 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
+            // Font scales with zoom but is capped; clip prevents overflow.
+            const fontSize = Math.min(PRV_FONT_PX * (d3K / PROV_LBL_ZOOM), 24);
+            ctx.font          = `800 ${fontSize.toFixed(1)}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
             ctx.letterSpacing = "2px";
             ctx.fillStyle     = "#000000";
             ctx.fillText(label, sx, sy);
