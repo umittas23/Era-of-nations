@@ -2207,6 +2207,8 @@ export function GameMap({
     const ctx = canvas.getContext("2d")!;
     const { cssScale, letterboxX, letterboxY } = getViewInfo();
     const { x: d3X, y: d3Y, k: d3K } = d3TransformRef.current;
+    // Game-object size scale: clamped so tokens/missiles/lines stop shrinking past zoom 5.
+    const szK = Math.min(d3K, 5.0);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -2517,7 +2519,7 @@ export function GameMap({
         : armyRenderDataRef.current;
       for (const item of filteredArmies) {
         drawArmyToken(
-          ctx, d3K, item.x, item.y, item.army, item.hc,
+          ctx, szK, item.x, item.y, item.army, item.hc,
           item.isPlayer, item.isEnemy,
           item.army.id === snap.selectedArmyId || !!snap.selectedArmyIds?.includes(item.army.id),
           item.stackIndex, item.stackTotal,
@@ -2539,8 +2541,8 @@ export function GameMap({
         if (line.points.length < 2) continue;
         const color = line.isPlayer ? "#d4a843" : "#e05050";
         ctx.strokeStyle = color;
-        ctx.lineWidth = 2 / d3K;
-        ctx.setLineDash([7 / d3K, 3.5 / d3K]);
+        ctx.lineWidth = 2 / szK;
+        ctx.setLineDash([7 / szK, 3.5 / szK]);
         ctx.lineCap = "round"; ctx.lineJoin = "round";
         ctx.globalAlpha = 0.85;
 
@@ -2557,7 +2559,7 @@ export function GameMap({
         const last = line.points[line.points.length - 1]!;
         const prev = line.points[line.points.length - 2]!;
         const angle = Math.atan2(last.y - prev.y, last.x - prev.x);
-        const as = 5 / d3K;
+        const as = 5 / szK;
         ctx.fillStyle = color;
         ctx.globalAlpha = 0.9;
         ctx.beginPath();
@@ -2614,13 +2616,13 @@ export function GameMap({
         const c = snap.provinceCentroidMap?.get(pid);
         if (!c) continue;
         const cx = c.x, cy = c.y;
-        const sz = 5.5 / d3K;
+        const sz = 5.5 / szK;
 
         // Health bars for both sides
         const provMap = armyByProvAndCountry.get(pid)!;
         const sides = Array.from(provMap.entries()).slice(0, 2);
         if (sides.length >= 2) {
-          const barW = 18 / d3K, barH = 2.2 / d3K, gap = 1.2 / d3K;
+          const barW = 18 / szK, barH = 2.2 / szK, gap = 1.2 / szK;
           const totalA = sides[0]![1], totalB = sides[1]![1];
           const grandTotal = Math.max(1, totalA + totalB);
           const fracA = totalA / grandTotal, fracB = totalB / grandTotal;
@@ -2629,16 +2631,16 @@ export function GameMap({
           // Side A bar (left, blue-ish for player, red for enemy)
           const colorA = (snap.atWarWith ?? []).includes(sides[0]![0]) ? "#e03030" : "#4080e0";
           ctx.fillStyle = "rgba(0,0,0,0.55)";
-          ctx.beginPath(); ctx.roundRect(cx - barW - gap / 2, barY, barW, barH, 0.5 / d3K); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(cx - barW - gap / 2, barY, barW, barH, 0.5 / szK); ctx.fill();
           ctx.fillStyle = colorA;
-          ctx.beginPath(); ctx.roundRect(cx - barW - gap / 2, barY, barW * fracA, barH, 0.5 / d3K); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(cx - barW - gap / 2, barY, barW * fracA, barH, 0.5 / szK); ctx.fill();
 
           // Side B bar (right)
           const colorB = (snap.atWarWith ?? []).includes(sides[1]![0]) ? "#e03030" : "#4080e0";
           ctx.fillStyle = "rgba(0,0,0,0.55)";
-          ctx.beginPath(); ctx.roundRect(cx + gap / 2, barY, barW, barH, 0.5 / d3K); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(cx + gap / 2, barY, barW, barH, 0.5 / szK); ctx.fill();
           ctx.fillStyle = colorB;
-          ctx.beginPath(); ctx.roundRect(cx + gap / 2, barY, barW * fracB, barH, 0.5 / d3K); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(cx + gap / 2, barY, barW * fracB, barH, 0.5 / szK); ctx.fill();
         }
       }
 
@@ -2665,7 +2667,7 @@ export function GameMap({
           // Blinding flash
           if (phase1 < 1) {
             const ff = 1 - phase1;
-            const fr = (20 + ff * 60) / d3K;
+            const fr = (20 + ff * 60) / szK;
             const gFlash = ctx.createRadialGradient(cx, cy, 0, cx, cy, fr);
             gFlash.addColorStop(0, `rgba(255,255,200,${ff * 0.98})`);
             gFlash.addColorStop(0.2, `rgba(255,240,100,${ff * 0.85})`);
@@ -2680,8 +2682,8 @@ export function GameMap({
           ctx.globalAlpha = alpha;
 
           // Stem
-          const stemH = (phase2 * 30) / d3K;
-          const stemW = (2 + phase2 * 4) / d3K;
+          const stemH = (phase2 * 30) / szK;
+          const stemW = (2 + phase2 * 4) / szK;
           if (stemH > 0) {
             const gStem = ctx.createLinearGradient(cx, cy, cx, cy - stemH);
             gStem.addColorStop(0, "rgba(160,80,10,0.80)");
@@ -2693,7 +2695,7 @@ export function GameMap({
           }
 
           // Mushroom cap
-          const capR = (8 + phase2 * 22) / d3K;
+          const capR = (8 + phase2 * 22) / szK;
           const capY = cy - stemH;
           const gCap = ctx.createRadialGradient(cx, capY, 0, cx, capY, capR);
           gCap.addColorStop(0, `rgba(200,150,255,0.90)`);
@@ -2710,11 +2712,11 @@ export function GameMap({
             const rd = (r * 0.15);
             const rp = Math.max(0, Math.min(1, (progress - rd) / 0.60));
             if (rp <= 0) continue;
-            const rr = (5 + rp * 35) / d3K;
+            const rr = (5 + rp * 35) / szK;
             ctx.beginPath();
             ctx.arc(cx, cy, rr, 0, Math.PI * 2);
             ctx.strokeStyle = `rgba(180,80,255,${(1 - rp) * 0.55})`;
-            ctx.lineWidth = (2.5 - r * 0.5) / d3K;
+            ctx.lineWidth = (2.5 - r * 0.5) / szK;
             ctx.stroke();
           }
 
@@ -2724,7 +2726,7 @@ export function GameMap({
           // Central radial flash (first 30% of animation)
           if (progress < 0.30) {
             const fp = 1 - progress / 0.30;
-            const fr = (6 + fp * 14) / d3K;
+            const fr = (6 + fp * 14) / szK;
             const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, fr);
             grad.addColorStop(0, `rgba(255,230,80,${fp * 0.90})`);
             grad.addColorStop(0.4, `rgba(255,100,20,${fp * 0.65})`);
@@ -2741,14 +2743,14 @@ export function GameMap({
             const delay = ring * 0.10;
             const rp = Math.min(1, (progress - delay) / 0.72);
             if (rp <= 0) continue;
-            const r = (5 + rp * 20) / d3K;
+            const r = (5 + rp * 20) / szK;
             const alpha = (1 - rp) * (0.85 - ring * 0.15);
             if (alpha <= 0) continue;
             ctx.beginPath();
             ctx.arc(cx, cy, r, 0, Math.PI * 2);
             ctx.strokeStyle = ringColors[ring] ?? '#ff5500';
             ctx.globalAlpha = alpha;
-            ctx.lineWidth = (2.2 - ring * 0.3) / d3K;
+            ctx.lineWidth = (2.2 - ring * 0.3) / szK;
             ctx.stroke();
           }
           ctx.globalAlpha = 1;
@@ -2757,7 +2759,7 @@ export function GameMap({
         // Lingering smoke
         if (progress > 0.20 && progress < 0.95) {
           const sp = (progress - 0.20) / 0.75;
-          const sr = (3 + sp * 9) / d3K;
+          const sr = (3 + sp * 9) / szK;
           const sa = (1 - sp) * 0.28;
           const gSmoke = ctx.createRadialGradient(cx, cy, 0, cx, cy, sr);
           gSmoke.addColorStop(0, `rgba(90,70,50,${sa})`);
@@ -2781,7 +2783,7 @@ export function GameMap({
         const t = elapsed2 / flight.durationMs;
         const dx2 = dstC.x - srcC.x, dy2 = dstC.y - srcC.y;
         const dist2 = Math.sqrt(dx2 * dx2 + dy2 * dy2);
-        const arcHeight = Math.max(8 / d3K, Math.min(dist2 * 0.45, 55 / d3K));
+        const arcHeight = Math.max(8 / szK, Math.min(dist2 * 0.45, 55 / szK));
 
         const isNucFlight = flight.type === "nuclear";
         const trailColor = isNucFlight ? "#a855f7" : flight.type === "icbm" ? "#ef4444" : flight.type === "cruise" ? "#f97316" : "#f59e0b";
@@ -2797,14 +2799,14 @@ export function GameMap({
         }
         ctx.strokeStyle = trailColor;
         ctx.globalAlpha = 0.45;
-        ctx.lineWidth = (isNucFlight ? 2.0 : 1.5) / d3K;
+        ctx.lineWidth = (isNucFlight ? 2.0 : 1.5) / szK;
         ctx.setLineDash([]);
         ctx.stroke();
 
         // Moving dot at tip
         const tipX = srcC.x + dx2 * t;
         const tipY = srcC.y + dy2 * t - arcHeight * 4 * t * (1 - t);
-        const dotR = (isNucFlight ? 4.0 : 2.8) / d3K;
+        const dotR = (isNucFlight ? 4.0 : 2.8) / szK;
 
         // Glow halo
         const gGlow = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, dotR * 2.5);
@@ -2834,7 +2836,7 @@ export function GameMap({
         const pulse2 = 0.55 + 0.25 * Math.sin(now3 / 480);
 
         // Radioactive glow on centroid
-        const gr = (10 + pulse2 * 4) / d3K;
+        const gr = (10 + pulse2 * 4) / szK;
         const gWaste = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, gr);
         gWaste.addColorStop(0, `rgba(120,30,160,${pulse2 * 0.45})`);
         gWaste.addColorStop(0.6, `rgba(60,10,100,${pulse2 * 0.20})`);
@@ -2848,7 +2850,7 @@ export function GameMap({
         if (d3K >= 2.5) {
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.font = `${5.5 / d3K}px sans-serif`;
+          ctx.font = `${5.5 / szK}px sans-serif`;
           ctx.globalAlpha = 0.65 + 0.25 * pulse2;
           ctx.fillStyle = "#d946ef";
           ctx.fillText("☢", c.x, c.y);
@@ -2862,19 +2864,19 @@ export function GameMap({
         if (timer.progress <= 0) continue;
         const c = snap.provinceCentroidMap?.get(pid);
         if (!c) continue;
-        const barW = 20 / d3K, barH = 2.8 / d3K;
-        const bx = c.x - barW / 2, by = c.y - barH / 2 - 8 / d3K;
+        const barW = 20 / szK, barH = 2.8 / szK;
+        const bx = c.x - barW / 2, by = c.y - barH / 2 - 8 / szK;
 
         // Background
         ctx.fillStyle = "rgba(0,0,0,0.65)";
-        ctx.beginPath(); ctx.roundRect(bx, by, barW, barH, 1 / d3K); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(bx, by, barW, barH, 1 / szK); ctx.fill();
         // Fill (green-blue for liberation)
         ctx.fillStyle = "#20a0cc";
-        ctx.beginPath(); ctx.roundRect(bx, by, barW * Math.min(1, timer.progress), barH, 1 / d3K); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(bx, by, barW * Math.min(1, timer.progress), barH, 1 / szK); ctx.fill();
         // Border
         ctx.strokeStyle = "rgba(80,180,230,0.7)";
-        ctx.lineWidth = 0.7 / d3K;
-        ctx.beginPath(); ctx.roundRect(bx, by, barW, barH, 1 / d3K); ctx.stroke();
+        ctx.lineWidth = 0.7 / szK;
+        ctx.beginPath(); ctx.roundRect(bx, by, barW, barH, 1 / szK); ctx.stroke();
       }
 
       // Conquest progress bars (provinces being actively occupied)
@@ -2883,26 +2885,26 @@ export function GameMap({
         if (timer.progress <= 0) continue;
         const c = snap.provinceCentroidMap?.get(pid);
         if (!c) continue;
-        const barW = 20 / d3K, barH = 2.8 / d3K;
-        const bx = c.x - barW / 2, by = c.y - barH / 2 - 4 / d3K;
+        const barW = 20 / szK, barH = 2.8 / szK;
+        const bx = c.x - barW / 2, by = c.y - barH / 2 - 4 / szK;
 
         // Background
         ctx.fillStyle = "rgba(0,0,0,0.65)";
-        ctx.beginPath(); ctx.roundRect(bx, by, barW, barH, 1 / d3K); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(bx, by, barW, barH, 1 / szK); ctx.fill();
         // Fill (red for conquest)
         ctx.fillStyle = "#cc2020";
-        ctx.beginPath(); ctx.roundRect(bx, by, barW * Math.min(1, timer.progress), barH, 1 / d3K); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(bx, by, barW * Math.min(1, timer.progress), barH, 1 / szK); ctx.fill();
         // Border
         ctx.strokeStyle = "rgba(220,80,80,0.7)";
-        ctx.lineWidth = 0.7 / d3K;
-        ctx.beginPath(); ctx.roundRect(bx, by, barW, barH, 1 / d3K); ctx.stroke();
+        ctx.lineWidth = 0.7 / szK;
+        ctx.beginPath(); ctx.roundRect(bx, by, barW, barH, 1 / szK); ctx.stroke();
         // Flag emoji / text
         if (d3K >= 3) {
           ctx.textAlign = "center";
           ctx.textBaseline = "bottom";
-          ctx.font = `bold ${3.5 / d3K}px sans-serif`;
+          ctx.font = `bold ${3.5 / szK}px sans-serif`;
           ctx.fillStyle = "#ffd0d0";
-          ctx.fillText("⚑", c.x, by - 0.5 / d3K);
+          ctx.fillText("⚑", c.x, by - 0.5 / szK);
         }
       }
     }
