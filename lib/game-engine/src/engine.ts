@@ -971,48 +971,9 @@ export function createInitialState(
     if (prov) prov.army = hc ?? 0;
   }
 
-  // ── Give every AI country a starting light_weapons factory ───────────────
-  // Without it AI countries can never recruit replacement troops after losses.
-  // ── Major powers: start with advanced factories ───────────────────────────
-  const MAJOR_POWER_FACTORIES: Record<string, Partial<Record<FactoryType, number>>> = {
-    USA: { weapon_factory: 2, tank_factory: 2, aircraft_factory: 2, helicopter_factory: 2, shipyard: 2 },
-    CHN: { weapon_factory: 2, tank_factory: 2, aircraft_factory: 2, helicopter_factory: 2, shipyard: 2 },
-    RUS: { weapon_factory: 2, tank_factory: 2, aircraft_factory: 2, helicopter_factory: 1, shipyard: 1 },
-    GBR: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1, helicopter_factory: 1, shipyard: 1 },
-    FRA: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1, helicopter_factory: 1, shipyard: 1 },
-    DEU: { weapon_factory: 2, tank_factory: 2, aircraft_factory: 1, helicopter_factory: 1 },
-    JPN: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1, shipyard: 1 },
-    KOR: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1, shipyard: 1 },
-    IND: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1, shipyard: 1 },
-    ITA: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1, shipyard: 1 },
-    TUR: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1, helicopter_factory: 1 },
-    AUS: { weapon_factory: 1, aircraft_factory: 1, shipyard: 1 },
-    BRA: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1 },
-    ISR: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1 },
-    PAK: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1 },
-    IRN: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1 },
-    SAU: { weapon_factory: 1, shipyard: 1 },
-    NLD: { weapon_factory: 1, shipyard: 1 },
-    ESP: { weapon_factory: 1, aircraft_factory: 1, shipyard: 1 },
-    POL: { weapon_factory: 1, tank_factory: 1 },
-    SWE: { weapon_factory: 1, aircraft_factory: 1 },
-    NOR: { weapon_factory: 1, shipyard: 1 },
-    CAN: { weapon_factory: 1, aircraft_factory: 1 },
-    UKR: { weapon_factory: 1, tank_factory: 1, aircraft_factory: 1 },
-  };
-
+  // ── All countries (players and bots) start with no factories ────────────
+  // Bots build their own factories during the game via the AI factory logic.
   const militaryFactories: Record<string, Partial<Record<FactoryType, number>>> = {};
-  const countryIso3sForFactories = new Set(PROVINCES.map((p) => p.countryIso3));
-  for (const iso3 of countryIso3sForFactories) {
-    const playerId = playerAssignments[iso3];
-    if (!playerId) {
-      // Major powers get their specific starting factories; others start with none
-      // and must build factories themselves (same rule as the human player).
-      if (MAJOR_POWER_FACTORIES[iso3]) {
-        militaryFactories[iso3] = MAJOR_POWER_FACTORIES[iso3];
-      }
-    }
-  }
 
   const countries: Record<string, CountryController> = {};
   const countryIso3s = new Set(PROVINCES.map((p) => p.countryIso3));
@@ -1066,13 +1027,14 @@ export function createInitialState(
     }
   }
 
-  // ── Pre-build 1 port for every country that starts with a shipyard ─────────
-  // Without a port, ships cannot be recruited even if a shipyard exists.
+  // ── Pre-build 1 port for EVERY country with a coastline (players included) ──
+  // All coastal countries start with a level-1 port so naval recruitment is
+  // available from day one without needing to build a port first.
   // Pick the capital province if it is coastal; otherwise pick the first
   // coastal province belonging to that country.
   const provincePorts: Record<string, number> = {};
-  for (const [iso3, factories] of Object.entries(militaryFactories)) {
-    if ((factories.shipyard ?? 0) < 1) continue;
+  const allCountryIso3s = new Set(PROVINCES.map((p) => p.countryIso3));
+  for (const iso3 of allCountryIso3s) {
     const capId = capitalByCountry.get(iso3);
     // Prefer the capital if it is a coastal land province
     if (capId && isCoastalProvince(capId) && provinces[capId]) {
