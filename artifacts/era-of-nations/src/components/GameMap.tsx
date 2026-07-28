@@ -655,12 +655,12 @@ const HEIGHT = 1500;
 const SOLID_ZOOM = 4.0;
 // ── Label thresholds ─────────────────────────────────────────────────────────
 // Strict LOD — only ONE layer visible at a time:
-//   k < 0.4            → nothing
-//   0.4 ≤ k < 1.5      → country labels only
-//   k ≥ 1.5            → province labels only  (country labels hidden)
-// Debug confirmed: game starts at k≈1.0 (country view), zooming in reaches k=1.5-4+.
+//   k < 0.4     → nothing
+//   0.4 ≤ k < 1.0 → country labels only  (world overview)
+//   k ≥ 1.0     → province labels only  (game default zoom after centerOnIso3 = k≈1.0)
+// Debug confirmed: centerOnIso3 lands at k=1.0. Province labels must fire at k=1.0.
 const CNT_LBL_MIN_ZOOM  = 0.4;
-const PROV_LBL_ZOOM     = 1.5;
+const PROV_LBL_ZOOM     = 1.0;
 // Font sizes in CSS px (fixed — same visual size at every zoom level).
 const CNT_FONT_PX   = 11;
 const PRV_FONT_PX   = 8;
@@ -1844,9 +1844,12 @@ export function GameMap({
   const visibleCountryLabels = useMemo(() => {
     const { x: tx, y: ty } = transform;
     const { cssScale: csl, letterboxX: lbx, letterboxY: lby, containerW: cW, containerH: cH } = viewParams;
+    // transform.x is stored as d3Raw * (1/cssScale) — convert back before using as canvas coords.
+    const d3X = tx * csl;
+    const d3Y = ty * csl;
     return countryLabels.filter((p) => {
-      const sx = tx + lbx + p.x * k * csl;
-      const sy = ty + lby + p.y * k * csl;
+      const sx = d3X + lbx + p.x * k * csl;
+      const sy = d3Y + lby + p.y * k * csl;
       return sx > -200 && sx < cW + 200 && sy > -30 && sy < cH + 30;
     });
   }, [countryLabels, transform, k, viewParams]);
@@ -1876,9 +1879,12 @@ export function GameMap({
   const visibleProvinceLabels = useMemo(() => {
     const { x: tx, y: ty } = transform;
     const { cssScale: csl, letterboxX: lbx, letterboxY: lby, containerW: cW, containerH: cH } = viewParams;
+    // transform.x is stored as d3Raw * (1/cssScale) — convert back before using as canvas coords.
+    const d3X = tx * csl;
+    const d3Y = ty * csl;
     return provinceLabels.filter((p) => {
-      const sx = tx + lbx + p.x * k * csl;
-      const sy = ty + lby + p.y * k * csl;
+      const sx = d3X + lbx + p.x * k * csl;
+      const sy = d3Y + lby + p.y * k * csl;
       return sx > -120 && sx < cW + 120 && sy > -20 && sy < cH + 20;
     });
   }, [provinceLabels, transform, k, viewParams]);
