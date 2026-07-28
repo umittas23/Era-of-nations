@@ -654,15 +654,17 @@ const HEIGHT = 1500;
 // User explicitly asked for no province lines at world zoom.
 const SOLID_ZOOM = 4.0;
 // ── Label thresholds ─────────────────────────────────────────────────────────
-// Country labels: k=0.65 → k=1.2.  Province labels: k≥1.2.
-const CNT_LBL_MIN_ZOOM  = 0.65;
-const PROV_LBL_ZOOM     = 1.2;
+// Country labels: visible from k≥0.5 at ALL zoom levels (no upper cutoff).
+// Province labels: appear additionally at k≥0.8 (default game zoom after centerOnIso3).
+// Both layers show simultaneously; font size difference provides hierarchy.
+const CNT_LBL_MIN_ZOOM  = 0.5;   // country labels appear from here
+const PROV_LBL_ZOOM     = 0.8;   // province labels appear from here (k≈1.0 is game default)
 // Font sizes in CSS px (fixed — same visual size at every zoom level).
 const CNT_FONT_PX   = 11;
-const PRV_FONT_PX   = 9;
-// Area × k² filters (world-pixel² × zoom²).  Lower = more labels at world view.
-const COUNTRY_MIN_AREA = 120;
-const PROV_MIN_AREA    = 25;
+const PRV_FONT_PX   = 8;
+// area × k² filter.  Memory note: invariant across coordinate-system changes.
+const COUNTRY_MIN_AREA = 150;
+const PROV_MIN_AREA    = 150;
 
 // River/lake fades: k values are in 3000×1500 coordinate space.
 // Same physical zoom = 1/3 the old k → keep the old literal values.
@@ -1794,7 +1796,9 @@ export function GameMap({
   }, [armyPathLines, transform, k]);
 
   // ── Label sets ───────────────────────────────────────────────────────────
-  const showCountryLabels  = labelMode !== "none" && k >= CNT_LBL_MIN_ZOOM && k < PROV_LBL_ZOOM;
+  // Country labels show at ALL zoom levels once past minimum — no upper cutoff.
+  const showCountryLabels  = labelMode !== "none" && k >= CNT_LBL_MIN_ZOOM;
+  // Province labels appear additionally when zoomed in to region level.
   const showProvinceLabels = labelMode !== "none" && k >= PROV_LBL_ZOOM;
   const riverMajorOpacity = fadeIn(k, RIVER_MAJOR_FADE_START, RIVER_MAJOR_FADE_END);
   const riverMinorOpacity = fadeIn(k, RIVER_MINOR_FADE_START, RIVER_MINOR_FADE_END);
