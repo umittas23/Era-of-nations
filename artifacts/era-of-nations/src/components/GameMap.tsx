@@ -683,6 +683,9 @@ const COUNTRY_LABEL_NAME_OVERRIDES: Record<string, string> = {
 
 // Countries whose label is always rendered vertically (tall/narrow shapes)
 const COUNTRY_FORCE_VERTICAL = new Set(["ALB", "ESH", "PRT", "GBR"]);
+// Countries forced horizontal even if bounding-box ratio says vertical
+// (e.g. Norway: Bouvet Island inflates bh enormously)
+const COUNTRY_FORCE_HORIZONTAL = new Set(["NOR"]);
 
 // River/lake fades: k values are in 3000×1500 coordinate space.
 // Same physical zoom = 1/3 the old k → keep the old literal values.
@@ -1859,7 +1862,7 @@ export function GameMap({
         const phw = (p.name.length * wCharW) / 2;
         return Math.abs(c.x - p.x) < hw + phw && Math.abs(c.y - p.y) < wLineH * 0.8;
       });
-      const vertical = COUNTRY_FORCE_VERTICAL.has(c.iso3) || c.bh > c.bw * 1.5;
+      const vertical = !COUNTRY_FORCE_HORIZONTAL.has(c.iso3) && (COUNTRY_FORCE_VERTICAL.has(c.iso3) || c.bh > c.bw * 1.5);
       if (!overlaps) placed.push({ iso3: c.iso3, x: c.x, y: c.y, name: c.name, vertical, bw: c.bw, bh: c.bh });
     }
     return placed;
