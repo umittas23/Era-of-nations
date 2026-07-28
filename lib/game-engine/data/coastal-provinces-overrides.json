@@ -4,12 +4,21 @@
     "FRA-38",
     "FRA-21",
     "FRA-96",
-    "FRA-59"
+    "FRA-59",
+    "ITA-2",
+    "ITA-83",
+    "ITA-5",
+    "ITA-106",
+    "ITA-103",
+    "ITA-97",
+    "ITA-62"
   ],
   "remove": [
     "FRA-37",
     "FRA-48",
     "FRA-33",
-    "FRA-8"
+    "FRA-8",
+    "ITA-74",
+    "ITA-29"
   ]
 }
