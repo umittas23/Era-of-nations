@@ -654,11 +654,13 @@ const HEIGHT = 1500;
 // User explicitly asked for no province lines at world zoom.
 const SOLID_ZOOM = 4.0;
 // ── Label thresholds ─────────────────────────────────────────────────────────
-// Country labels: visible from k≥0.5 at ALL zoom levels (no upper cutoff).
-// Province labels: appear additionally at k≥0.8 (default game zoom after centerOnIso3).
-// Both layers show simultaneously; font size difference provides hierarchy.
-const CNT_LBL_MIN_ZOOM  = 0.5;   // country labels appear from here
-const PROV_LBL_ZOOM     = 0.8;   // province labels appear from here (k≈1.0 is game default)
+// Strict LOD — only ONE layer visible at a time:
+//   k < 0.4            → nothing
+//   0.4 ≤ k < 1.5      → country labels only
+//   k ≥ 1.5            → province labels only  (country labels hidden)
+// Debug confirmed: game starts at k≈1.0 (country view), zooming in reaches k=1.5-4+.
+const CNT_LBL_MIN_ZOOM  = 0.4;
+const PROV_LBL_ZOOM     = 1.5;
 // Font sizes in CSS px (fixed — same visual size at every zoom level).
 const CNT_FONT_PX   = 11;
 const PRV_FONT_PX   = 8;
@@ -1796,9 +1798,8 @@ export function GameMap({
   }, [armyPathLines, transform, k]);
 
   // ── Label sets ───────────────────────────────────────────────────────────
-  // Country labels show at ALL zoom levels once past minimum — no upper cutoff.
-  const showCountryLabels  = labelMode !== "none" && k >= CNT_LBL_MIN_ZOOM;
-  // Province labels appear additionally when zoomed in to region level.
+  // Strict LOD: only ONE layer at a time.
+  const showCountryLabels  = labelMode !== "none" && k >= CNT_LBL_MIN_ZOOM && k < PROV_LBL_ZOOM;
   const showProvinceLabels = labelMode !== "none" && k >= PROV_LBL_ZOOM;
   const riverMajorOpacity = fadeIn(k, RIVER_MAJOR_FADE_START, RIVER_MAJOR_FADE_END);
   const riverMinorOpacity = fadeIn(k, RIVER_MINOR_FADE_START, RIVER_MINOR_FADE_END);
