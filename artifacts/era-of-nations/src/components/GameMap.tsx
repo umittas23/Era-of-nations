@@ -1845,12 +1845,13 @@ export function GameMap({
   }, [countryLabels, transform, k, viewParams]);
 
   const provinceLabels = useMemo(() => {
-    if (!showProvinceLabels) return [] as { id: string; x: number; y: number; name: string }[];
+    if (!showProvinceLabels) return [] as { id: string; x: number; y: number; name: string; bw: number; bh: number }[];
     const csl = viewParams.cssScale;
-    const wCharW = (PRV_FONT_PX * 0.56) / (k * csl);
-    const wLineH = (PRV_FONT_PX * 1.8)  / (k * csl);
+    // Use a generous reference char width for overlap detection (avoids gaps)
+    const wCharW = (PRV_FONT_PX * 0.62) / (k * csl);
+    const wLineH = (PRV_FONT_PX * 2.0)  / (k * csl);
 
-    const placed: { id: string; x: number; y: number; name: string }[] = [];
+    const placed: { id: string; x: number; y: number; name: string; bw: number; bh: number }[] = [];
     const candidates = provinceCentroids
       .filter((p) => p.name && p.area * k * k >= PROV_MIN_AREA)
       .sort((a, b) => b.area - a.area);
@@ -1861,7 +1862,7 @@ export function GameMap({
         const phw = (p.name.length * wCharW) / 2 + wCharW;
         return Math.abs(c.x - p.x) < hw + phw && Math.abs(c.y - p.y) < wLineH;
       });
-      if (!overlaps) placed.push({ id: c.id, x: c.x, y: c.y, name: c.name });
+      if (!overlaps) placed.push({ id: c.id, x: c.x, y: c.y, name: c.name, bw: c.bw, bh: c.bh });
     }
     return placed;
   }, [showProvinceLabels, provinceCentroids, k, viewParams.cssScale]);
@@ -2922,25 +2923,29 @@ export function GameMap({
           ctx.shadowBlur = 0;
         }
 
-        // ── Province labels — clipped black text (stays inside province) ─
+        // ── Province labels — size-fitted, clipped black text ───────────
         if (snap.visibleProvinceLabels.length > 0 && d3K >= PROV_LBL_ZOOM) {
+          const scale = d3K * cssScale;
           for (const p of snap.visibleProvinceLabels) {
+            const label  = p.name.toUpperCase();
+            // Compute font size that fills the province bounding box
+            const screenW = p.bw * scale;
+            const screenH = p.bh * scale;
+            const byWidth  = (screenW * 0.78) / Math.max(1, label.length * 0.58);
+            const byHeight = screenH * 0.38;
+            const fontSize = Math.min(byWidth, byHeight, 32);
+            if (fontSize < 5) continue; // too tiny to read
             const provD = snap.featureCollection?.provincePathStrings.get(p.id);
-            const sx = d3Xw + letterboxX + p.x * d3K * cssScale;
-            const sy = d3Y  + letterboxY + p.y * d3K * cssScale;
-            const label = p.name.toUpperCase();
+            const sx = d3Xw + letterboxX + p.x * scale;
+            const sy = d3Y  + letterboxY + p.y * scale;
             ctx.save();
             if (provD) {
-              // Switch to world-space transform so the province path clips correctly
-              ctx.setTransform(
-                d3K * cssScale * dpr, 0, 0, d3K * cssScale * dpr,
-                (d3Xw + letterboxX) * dpr, (d3Y + letterboxY) * dpr,
-              );
+              ctx.setTransform(scale * dpr, 0, 0, scale * dpr,
+                (d3Xw + letterboxX) * dpr, (d3Y + letterboxY) * dpr);
               ctx.clip(getP2D(`pv-${p.id}`, provD));
-              // Back to DPR-only for screen-space text rendering
               ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             }
-            ctx.font      = `600 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
+            ctx.font      = `700 ${fontSize.toFixed(1)}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
             ctx.fillStyle = "#000000";
             ctx.shadowBlur = 0;
             ctx.fillText(label, sx, sy);
