@@ -192,7 +192,11 @@ function pointInSeaPolygon(wx: number, wy: number, pts: [number, number][]): boo
 // ── Province merge map ────────────────────────────────────────────────────────
 
 const SLIVER_THRESH = 5e-6;
-const OVERLOAD_THRESHOLD = 20;
+// Overload threshold disabled (set very high) — all admin1 provinces from
+// Natural Earth are shown as-is.  Only tiny island nations / micro-states
+// are still capped by SMALL_COUNTRY_MAX_PROVS so e.g. Aruba doesn't render
+// with 0 internal borders.
+const OVERLOAD_THRESHOLD = 9999;
 const AREA_PER_PROV = 1.5e-4;
 const MIN_PROV_AFTER_MERGE = 3;
 const SMALL_COUNTRY_AREA_THRESH = 1.4e-3;
@@ -439,7 +443,7 @@ const FORCED_MERGES: [string, string][] = [
   ["EGY-4",  "EGY-5"],  // Al Qalyubiyah → Ash Sharqiyah
   ["EGY-0",  "EGY-2"],  // Al Gharbiyah → Al Minufiyah
 ];
-const FORCED_MERGES_VERSION = "v4-egy2";
+const FORCED_MERGES_VERSION = "v5-full";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -644,7 +648,9 @@ function loadWaterData(pathGen: GeoPath): Promise<WaterData> {
 
 const WIDTH = 1000;
 const HEIGHT = 500;
-const SOLID_ZOOM = 1.8;
+// Show province borders from zoom ≥ 1.0 (world zoom) so all country
+// subdivisions are always visible when the map is not fully zoomed out.
+const SOLID_ZOOM = 1.0;
 const PROV_LBL_ZOOM = 5.0;
 const COUNTRY_MIN_AREA = 180;
 const PROV_MIN_AREA = 150;
