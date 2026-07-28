@@ -1066,6 +1066,27 @@ export function createInitialState(
     }
   }
 
+  // ── Pre-build 1 port for every country that starts with a shipyard ─────────
+  // Without a port, ships cannot be recruited even if a shipyard exists.
+  // Pick the capital province if it is coastal; otherwise pick the first
+  // coastal province belonging to that country.
+  const provincePorts: Record<string, number> = {};
+  for (const [iso3, factories] of Object.entries(militaryFactories)) {
+    if ((factories.shipyard ?? 0) < 1) continue;
+    const capId = capitalByCountry.get(iso3);
+    // Prefer the capital if it is a coastal land province
+    if (capId && isCoastalProvince(capId) && provinces[capId]) {
+      provincePorts[capId] = 1;
+      continue;
+    }
+    // Fall back to the first coastal province owned by this country
+    const countryProvIds = PROVINCE_IDS_BY_COUNTRY.get(iso3) ?? [];
+    const coastalPid = countryProvIds.find((pid) => isCoastalProvince(pid) && provinces[pid]);
+    if (coastalPid) {
+      provincePorts[coastalPid] = 1;
+    }
+  }
+
   return {
     tick: 0,
     gameDays: 0,
@@ -1085,6 +1106,7 @@ export function createInitialState(
     factoryQueue: [],
     treasury,
     oilWells,
+    provincePorts,
     fogOfWar: options?.fogOfWar ?? false,
     difficulty: options?.difficulty ?? "normal",
   };
