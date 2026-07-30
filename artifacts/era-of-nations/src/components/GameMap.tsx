@@ -2965,6 +2965,54 @@ export function GameMap({
         ctx.beginPath(); ctx.roundRect(bx, by, barW, barH, 1 / szK); ctx.stroke();
       }
 
+      // ── Siege diagonal stripes (drawn inside the province shape) ──────────
+      const occProvPaths = snap.featureCollection?.provincePathStrings;
+      if (occProvPaths) {
+        const fillByIso3Siege = new Map<string, string>();
+        for (const cf of snap.countryFillLayer) fillByIso3Siege.set(cf.iso3, cf.fill);
+
+        for (const [pid, timer] of Object.entries(snap.occupationTimers ?? {})) {
+          if (timer.progress <= 0) continue;
+          const d = occProvPaths.get(pid);
+          if (!d) continue;
+          const c = snap.provinceCentroidMap?.get(pid);
+          if (!c) continue;
+
+          const baseColor = fillByIso3Siege.get(timer.byCountry) ?? colorForCountry(timer.byCountry);
+
+          // Stripes span a large cross-shaped region clipped to the province.
+          // spacing & length are in world-space so they scale with the map.
+          const spacing = 10 / szK;      // ~10 CSS px between stripe centres
+          const halfLen  = 36 / szK;     // half-length of each stripe (~36 CSS px)
+          const lw       = 3.5 / szK;    // line width  (~3.5 CSS px)
+          const N        = 4;
+          const totalSpan = spacing * (N - 1);
+          const startOff  = -totalSpan / 2;
+
+          ctx.save();
+          ctx.clip(getP2D(`occ-stripe-${pid}`, d));
+          ctx.strokeStyle = baseColor;
+          ctx.globalAlpha = 0.60;
+          ctx.lineWidth   = lw;
+          ctx.lineCap     = "round";
+
+          // 4 parallel 45° lines (SW→NE direction)
+          for (let i = 0; i < N; i++) {
+            const off = startOff + i * spacing;
+            // Perpendicular offset vector at 45°: (−sin45, cos45) = (−0.707, 0.707)
+            const ox = -off * 0.707;
+            const oy =  off * 0.707;
+            // Stripe direction vector at 45°: (cos45, sin45) = (0.707, 0.707)
+            ctx.beginPath();
+            ctx.moveTo(c.x + ox - halfLen * 0.707, c.y + oy - halfLen * 0.707);
+            ctx.lineTo(c.x + ox + halfLen * 0.707, c.y + oy + halfLen * 0.707);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+          ctx.restore();
+        }
+      }
+
       // Conquest progress bars (provinces being actively occupied)
       const occTimers = snap.occupationTimers ?? {};
       for (const [pid, timer] of Object.entries(occTimers)) {
