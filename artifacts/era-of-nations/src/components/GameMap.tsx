@@ -2133,40 +2133,52 @@ export function GameMap({
     }
     if (useMultiply) ctx.globalCompositeOperation = "source-over";
 
-    // ── Occupation overlay (light tint of occupying country's real color) ────
-    // Uses the actual displayed fill (incl. custom/player colors) from
-    // countryFillLayer, lightened 60% toward white for a clearly pale tone.
+    // ── Occupation overlay — diagonal stripes in the occupying country's color ──
+    // Shown on fully occupied provinces (occupationTimer complete).
     if (snap.occupiedProvinces) {
       const provPaths = snap.featureCollection?.provincePathStrings;
       if (provPaths) {
         const entries = Object.entries(snap.occupiedProvinces);
         if (entries.length > 0) {
-          // Build iso3 → actual fill color map from countryFillLayer
           const fillByIso3 = new Map<string, string>();
           for (const c of snap.countryFillLayer) fillByIso3.set(c.iso3, c.fill);
 
-          // Group by occupying country for one batched fill pass per occupier
-          const byOccupier = new Map<string, string[]>();
           for (const [pid, info] of entries) {
-            const list = byOccupier.get(info.byCountry) ?? [];
-            list.push(pid);
-            byOccupier.set(info.byCountry, list);
-          }
-          for (const [iso3, pids] of byOccupier) {
-            const baseColor = fillByIso3.get(iso3) ?? colorForCountry(iso3);
-            const lightColor = lightenHex(baseColor, 0.45);
-            const unionPath = new Path2D();
-            for (const pid of pids) {
-              const d = provPaths.get(pid);
-              if (!d) continue;
-              unionPath.addPath(getP2D(`occ-${pid}`, d));
-            }
+            const d = provPaths.get(pid);
+            if (!d) continue;
+            const centroid = snap.provinceCentroidMap?.get(pid);
+            if (!centroid) continue;
+
+            const baseColor = fillByIso3.get(info.byCountry) ?? colorForCountry(info.byCountry);
+            const cx = centroid.x, cy = centroid.y;
+
+            // Clip to province shape, then draw 4 parallel 45° stripes
+            const spacing  = 10 / d3K;   // ~10 CSS px between stripe centres
+            const halfLen  = 40 / d3K;   // half-length of each line
+            const lw       = 3.5 / d3K;  // line width
+            const N        = 4;
+            const totalSpan = spacing * (N - 1);
+            const startOff  = -totalSpan / 2;
+
             ctx.save();
-            // Full opacity so the lightened country color renders unambiguously
-            // (semi-transparency was blending with white background and looking washed out)
-            ctx.fillStyle = lightColor;
-            ctx.globalAlpha = 1.0;
-            ctx.fill(unionPath);
+            ctx.clip(getP2D(`occ-stripe-${pid}`, d));
+            ctx.strokeStyle = baseColor;
+            ctx.globalAlpha = 0.70;
+            ctx.lineWidth   = lw;
+            ctx.lineCap     = "round";
+
+            for (let i = 0; i < N; i++) {
+              const off = startOff + i * spacing;
+              // Perpendicular offset at 45°: (−sin45, cos45) = (−0.707, 0.707)
+              const ox = -off * 0.707;
+              const oy =  off * 0.707;
+              // Stripe direction at 45°: (cos45, sin45)
+              ctx.beginPath();
+              ctx.moveTo(cx + ox - halfLen * 0.707, cy + oy - halfLen * 0.707);
+              ctx.lineTo(cx + ox + halfLen * 0.707, cy + oy + halfLen * 0.707);
+              ctx.stroke();
+            }
+
             ctx.globalAlpha = 1;
             ctx.restore();
           }
@@ -2963,54 +2975,6 @@ export function GameMap({
         ctx.strokeStyle = "rgba(80,180,230,0.7)";
         ctx.lineWidth = 0.7 / szK;
         ctx.beginPath(); ctx.roundRect(bx, by, barW, barH, 1 / szK); ctx.stroke();
-      }
-
-      // ── Siege diagonal stripes (drawn inside the province shape) ──────────
-      const occProvPaths = snap.featureCollection?.provincePathStrings;
-      if (occProvPaths) {
-        const fillByIso3Siege = new Map<string, string>();
-        for (const cf of snap.countryFillLayer) fillByIso3Siege.set(cf.iso3, cf.fill);
-
-        for (const [pid, timer] of Object.entries(snap.occupationTimers ?? {})) {
-          if (timer.progress <= 0) continue;
-          const d = occProvPaths.get(pid);
-          if (!d) continue;
-          const c = snap.provinceCentroidMap?.get(pid);
-          if (!c) continue;
-
-          const baseColor = fillByIso3Siege.get(timer.byCountry) ?? colorForCountry(timer.byCountry);
-
-          // Stripes span a large cross-shaped region clipped to the province.
-          // spacing & length are in world-space so they scale with the map.
-          const spacing = 10 / szK;      // ~10 CSS px between stripe centres
-          const halfLen  = 36 / szK;     // half-length of each stripe (~36 CSS px)
-          const lw       = 3.5 / szK;    // line width  (~3.5 CSS px)
-          const N        = 4;
-          const totalSpan = spacing * (N - 1);
-          const startOff  = -totalSpan / 2;
-
-          ctx.save();
-          ctx.clip(getP2D(`occ-stripe-${pid}`, d));
-          ctx.strokeStyle = baseColor;
-          ctx.globalAlpha = 0.60;
-          ctx.lineWidth   = lw;
-          ctx.lineCap     = "round";
-
-          // 4 parallel 45° lines (SW→NE direction)
-          for (let i = 0; i < N; i++) {
-            const off = startOff + i * spacing;
-            // Perpendicular offset vector at 45°: (−sin45, cos45) = (−0.707, 0.707)
-            const ox = -off * 0.707;
-            const oy =  off * 0.707;
-            // Stripe direction vector at 45°: (cos45, sin45) = (0.707, 0.707)
-            ctx.beginPath();
-            ctx.moveTo(c.x + ox - halfLen * 0.707, c.y + oy - halfLen * 0.707);
-            ctx.lineTo(c.x + ox + halfLen * 0.707, c.y + oy + halfLen * 0.707);
-            ctx.stroke();
-          }
-          ctx.globalAlpha = 1;
-          ctx.restore();
-        }
       }
 
       // Conquest progress bars (provinces being actively occupied)
