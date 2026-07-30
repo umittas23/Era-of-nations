@@ -13,7 +13,7 @@ import {
   OIL_PROVINCES,
   OIL_WELL_BASE_COST,
   PROVINCES_BY_ID,
-  isCoastalProvince,
+  isPortAllowedProvince,
   type EconomyBuildingType,
   type GameState,
 } from "@workspace/game-engine";
@@ -50,7 +50,7 @@ export function ProvinceBuildPanel({ provinceId, playerCountryIso3, state, actio
   const staticProv  = PROVINCES_BY_ID.get(provinceId);
   const provinceName = staticProv?.name ?? provinceId;
   const isOilProvince = OIL_PROVINCES.has(provinceId);
-  const isCoastal = isCoastalProvince(provinceId);
+  const isCoastal = isPortAllowedProvince(provinceId);
 
   const treasury    = state.treasury?.[playerCountryIso3] ?? 0;
   const ecoBuilds   = (state.economyBuildings?.[playerCountryIso3] ?? {}) as Partial<Record<EconomyBuildingType, number>>;

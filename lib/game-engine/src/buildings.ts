@@ -121,7 +121,7 @@ export function enqueueResearchBuilding(
 
 // ── Per-province Port (Liman) building ────────────────────────────────────────
 
-import { getCoastalSeaZones, isCoastalProvince } from "./provinces";
+import { getCoastalSeaZones, isPortAllowedProvince } from "./provinces";
 
 /** Base cost for the first port; scales ×1.5 per existing level at that province. */
 const PORT_BASE_COST = 30;
@@ -152,9 +152,9 @@ export function buildPortAtProvince(
   if (coastalZones.length === 0) {
     return { ok: false, reason: "Ülkenizin deniz kıyısı yok" };
   }
-  // Province must itself be coastal (on the sea border) — not an inland province
-  if (!isCoastalProvince(provinceId)) {
-    return { ok: false, reason: "Liman yalnızca denize kıyısı olan illere inşa edilebilir" };
+  // Province must be on the approved coastal port whitelist
+  if (!isPortAllowedProvince(provinceId)) {
+    return { ok: false, reason: "Liman yalnızca onaylı kıyı illerine inşa edilebilir" };
   }
   const currentLevel = (state.provincePorts as Record<string, number> | undefined)?.[provinceId] ?? 0;
   const cost = portCostForLevel(currentLevel);

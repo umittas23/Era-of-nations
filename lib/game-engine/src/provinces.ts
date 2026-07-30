@@ -6,6 +6,7 @@ import seaZonesData from "../data/sea-zones.json";
 import provinceSeaZonesData from "../data/province-sea-zones.json";
 import coastalProvincesData from "../data/coastal-provinces.json";
 import coastalOverridesData from "../data/coastal-provinces-overrides.json";
+import portAllowedProvincesData from "../data/port-allowed-provinces.json";
 
 export interface ProvinceStatic {
   id: string;
@@ -90,6 +91,23 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
  */
 export function isCoastalProvince(provinceId: string): boolean {
   return COASTAL_PROVINCE_SET.has(provinceId);
+}
+
+/**
+ * Whitelist of province IDs where port (Liman) construction is allowed.
+ * Generated from the official coastal province list covering all countries
+ * with sea access. Only these specific provinces may build ports — being
+ * "coastal" in the geometric sense is not sufficient on its own.
+ */
+const PORT_ALLOWED_PROVINCE_SET: Set<string> = new Set(portAllowedProvincesData as string[]);
+
+/**
+ * Returns true if a port (Liman) can be built in this province.
+ * Stricter than isCoastalProvince: the province must appear on the
+ * curated coastal-province whitelist AND have a sea-facing boundary.
+ */
+export function isPortAllowedProvince(provinceId: string): boolean {
+  return PORT_ALLOWED_PROVINCE_SET.has(provinceId) && COASTAL_PROVINCE_SET.has(provinceId);
 }
 
 export const PROVINCES: ProvinceStatic[] = provincesData as ProvinceStatic[];

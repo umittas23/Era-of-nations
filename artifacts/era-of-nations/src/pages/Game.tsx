@@ -40,7 +40,7 @@ import {
   arsenalCostForLevel,
   portCostForLevel,
   getCoastalSeaZones,
-  isCoastalProvince,
+  isPortAllowedProvince,
   type FactoryType,
   type EconomyBuildingType,
   type ResearchBuildingType,
@@ -575,8 +575,8 @@ export default function Game() {
         }
       }
       if (bm.category === "port") {
-        if (!isCoastalProvince(provinceId)) {
-          toast({ title: "Denize Kıyısı Yok", description: "Liman yalnızca denize kıyısı olan illere inşa edilebilir.", variant: "destructive" });
+        if (!isPortAllowedProvince(provinceId)) {
+          toast({ title: "Liman İzni Yok", description: "Liman yalnızca onaylı kıyı illerine inşa edilebilir.", variant: "destructive" });
           return;
         }
       }

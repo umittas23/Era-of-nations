@@ -75,7 +75,7 @@ import {
   type ReligionInfo,
   OIL_PROVINCES,
   OIL_WELL_BASE_COST,
-  isCoastalProvince,
+  isPortAllowedProvince,
   FACTORY_DEFS,
   ECONOMY_BUILDING_DEFS,
   RESEARCH_BUILDING_DEFS,
@@ -2473,8 +2473,8 @@ export default function MultiplayerGame() {
         }
       }
       if (bm.category === "port") {
-        if (!isCoastalProvince(provinceId)) {
-          toast({ title: "Denize Kıyısı Yok", description: "Liman yalnızca denize kıyısı olan illere inşa edilebilir.", variant: "destructive" });
+        if (!isPortAllowedProvince(provinceId)) {
+          toast({ title: "Liman İzni Yok", description: "Liman yalnızca onaylı kıyı illerine inşa edilebilir.", variant: "destructive" });
           return;
         }
       }
