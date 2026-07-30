@@ -2199,6 +2199,37 @@ export function GameMap({
       for (const sz of SEA_ZONES) {
         const pos = snap.provinceCentroidMap.get(sz.id);
         if (!pos) continue;
+
+        // ── İstanbul Boğazı: narrow strait — render vertically along its axis ──
+        if (sz.id === "SEA_BOSPHORUS") {
+          if (d3K < 3) continue; // too small to label at world view
+          // Project two reference points at the strait's north and south ends
+          // to compute the actual canvas-space axis angle.
+          const northPt = projection([29.02, 41.22] as [number, number]);
+          const southPt = projection([28.97, 40.97] as [number, number]);
+          const midPt   = projection([29.00, 41.10] as [number, number]);
+          if (!northPt || !southPt || !midPt) continue;
+          // angle < 0 (≈ -π/2): text reads south→north (bottom to top)
+          const straitAngle = Math.atan2(
+            northPt[1] - southPt[1],
+            northPt[0] - southPt[0],
+          );
+          const bosphFontSz = szFontSz * 0.6;
+          ctx.save();
+          ctx.font      = `italic 600 ${bosphFontSz}px 'Cinzel', Georgia, serif`;
+          ctx.lineWidth = 0.9 / d3K;
+          ctx.translate(midPt[0], midPt[1]);
+          ctx.rotate(straitAngle);
+          ctx.strokeText(sz.name.toUpperCase(), 0, 0);
+          ctx.fillStyle = "#7ec8e3";
+          ctx.fillText(sz.name.toUpperCase(), 0, 0);
+          ctx.restore();
+          // Restore shared font for the rest of the loop
+          ctx.font = `italic 600 ${szFontSz}px 'Cinzel', Georgia, serif`;
+          ctx.lineWidth = 1.6 / d3K;
+          continue;
+        }
+
         ctx.strokeText(sz.name.toUpperCase(), pos.x, pos.y);
         ctx.fillStyle = "#7ec8e3";
         ctx.fillText(sz.name.toUpperCase(), pos.x, pos.y);
