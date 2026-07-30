@@ -1261,6 +1261,8 @@ export function GameMap({
   const baseCanvasRef  = useRef<HTMLCanvasElement>(null);
   const dynCanvasRef   = useRef<HTMLCanvasElement>(null);
   const pickCanvasRef  = useRef<HTMLCanvasElement>(null);
+  // Ocean mask cache — sphere+fullLandPath are large; rebuilding every frame is expensive.
+  const oceanMaskCacheRef = useRef<{ sphere: string; fullLand: string; mask: Path2D } | null>(null);
 
   // d3-zoom transform stored by ref (CSS-px space).
   // Updated imperatively on every zoom event; setTransform is throttled.
@@ -1864,6 +1866,12 @@ export function GameMap({
   // Strict LOD: only ONE layer at a time.
   const showCountryLabels  = labelMode !== "none" && k >= CNT_LBL_MIN_ZOOM && k < PROV_LBL_ZOOM;
   const showProvinceLabels = labelMode !== "none" && k >= PROV_LBL_ZOOM;
+
+  // Quantised k for label placement memos — only recompute labels when zoom
+  // changes by >~7% (log-scale steps), not on every tiny scroll tick.
+  // This prevents re-running O(n) placement on every wheel event.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const kLabelQ = useMemo(() => Math.exp(Math.round(Math.log(Math.max(k, 0.01)) * 15) / 15), [Math.round(Math.log(Math.max(k, 0.01)) * 15)]);
   const riverMajorOpacity = fadeIn(k, RIVER_MAJOR_FADE_START, RIVER_MAJOR_FADE_END);
   const riverMinorOpacity = fadeIn(k, RIVER_MINOR_FADE_START, RIVER_MINOR_FADE_END);
   const lakeMajorOpacity  = fadeIn(k, LAKE_MAJOR_FADE_START,  LAKE_MAJOR_FADE_END);
@@ -1882,30 +1890,44 @@ export function GameMap({
   // World-space font width = CSS-px font width / (k * cssScale).
 
   const countryLabels = useMemo(() => {
-    if (!showCountryLabels) return [] as { iso3: string; x: number; y: number; name: string; vertical: boolean }[];
+    if (!showCountryLabels) return [] as { iso3: string; x: number; y: number; name: string; vertical: boolean; bw: number; bh: number }[];
     const csl = viewParams.cssScale;
-    const wCharW = (CNT_FONT_PX * 0.58) / (k * csl);
-    const wLineH = (CNT_FONT_PX * 1.8)  / (k * csl);
+    const wCharW = (CNT_FONT_PX * 0.58) / (kLabelQ * csl);
+    const wLineH = (CNT_FONT_PX * 1.8)  / (kLabelQ * csl);
+
+    // Row-bucket collision detection: O(n) instead of O(n²).
+    const rowBuckets = new Map<number, Array<{ xMin: number; xMax: number }>>();
+    const rowKey = (y: number) => Math.floor(y / (wLineH * 0.8));
 
     const placed: { iso3: string; x: number; y: number; name: string; vertical: boolean; bw: number; bh: number }[] = [];
     const candidates = countryCentroids
       .filter((c) => {
         const minArea = COUNTRY_MIN_AREA_OVERRIDES[c.iso3] ?? COUNTRY_MIN_AREA;
-        return (countryAreas.get(c.iso3) ?? 0) * k * k >= minArea;
+        return (countryAreas.get(c.iso3) ?? 0) * kLabelQ * kLabelQ >= minArea;
       })
       .sort((a, b) => b.area - a.area);
 
     for (const c of candidates) {
       const hw = (c.name.length * wCharW) / 2;
-      const overlaps = placed.some((p) => {
-        const phw = (p.name.length * wCharW) / 2;
-        return Math.abs(c.x - p.x) < hw + phw && Math.abs(c.y - p.y) < wLineH * 0.8;
-      });
+      const rk = rowKey(c.y);
+      let overlaps = false;
+      for (let dr = -1; dr <= 1 && !overlaps; dr++) {
+        const bucket = rowBuckets.get(rk + dr);
+        if (!bucket) continue;
+        for (const { xMin, xMax } of bucket) {
+          if (c.x - hw < xMax && c.x + hw > xMin) { overlaps = true; break; }
+        }
+      }
       const vertical = !COUNTRY_FORCE_HORIZONTAL.has(c.iso3) && (COUNTRY_FORCE_VERTICAL.has(c.iso3) || c.bh > c.bw * 1.5);
-      if (!overlaps) placed.push({ iso3: c.iso3, x: c.x, y: c.y, name: c.name, vertical, bw: c.bw, bh: c.bh });
+      if (!overlaps) {
+        placed.push({ iso3: c.iso3, x: c.x, y: c.y, name: c.name, vertical, bw: c.bw, bh: c.bh });
+        const bucket = rowBuckets.get(rk) ?? [];
+        bucket.push({ xMin: c.x - hw, xMax: c.x + hw });
+        rowBuckets.set(rk, bucket);
+      }
     }
     return placed;
-  }, [showCountryLabels, countryCentroids, countryAreas, k, viewParams.cssScale]);
+  }, [showCountryLabels, countryCentroids, countryAreas, kLabelQ, viewParams.cssScale]);
 
   const visibleCountryLabels = useMemo(() => {
     const { x: tx, y: ty } = transform;
@@ -1923,24 +1945,41 @@ export function GameMap({
   const provinceLabels = useMemo(() => {
     if (!showProvinceLabels) return [] as { id: string; x: number; y: number; name: string }[];
     const csl = viewParams.cssScale;
-    const wCharW = (PRV_FONT_PX * 0.56) / (k * csl);
-    const wLineH = (PRV_FONT_PX * 1.8)  / (k * csl);
+    const wCharW = (PRV_FONT_PX * 0.56) / (kLabelQ * csl);
+    const wLineH = (PRV_FONT_PX * 1.8)  / (kLabelQ * csl);
 
     const placed: { id: string; x: number; y: number; name: string }[] = [];
+
+    // Row-bucket collision detection: O(n) instead of O(n²).
+    // With 4584 provinces, the old linear scan caused thousands of comparisons
+    // per zoom tick; buckets reduce this to ~3 bucket lookups per candidate.
+    const rowBuckets = new Map<number, Array<{ xMin: number; xMax: number }>>();
+    const rowKey = (y: number) => Math.floor(y / wLineH);
+
     const candidates = provinceCentroids
-      .filter((p) => p.name && p.area * k * k >= PROV_MIN_AREA)
+      .filter((p) => p.name && p.area * kLabelQ * kLabelQ >= PROV_MIN_AREA)
       .sort((a, b) => b.area - a.area);
 
     for (const c of candidates) {
       const hw = (c.name.length * wCharW) / 2 + wCharW;
-      const overlaps = placed.some((p) => {
-        const phw = (p.name.length * wCharW) / 2 + wCharW;
-        return Math.abs(c.x - p.x) < hw + phw && Math.abs(c.y - p.y) < wLineH;
-      });
-      if (!overlaps) placed.push({ id: c.id, x: c.x, y: c.y, name: c.name });
+      const rk = rowKey(c.y);
+      let overlaps = false;
+      for (let dr = -1; dr <= 1 && !overlaps; dr++) {
+        const bucket = rowBuckets.get(rk + dr);
+        if (!bucket) continue;
+        for (const { xMin, xMax } of bucket) {
+          if (c.x - hw < xMax && c.x + hw > xMin) { overlaps = true; break; }
+        }
+      }
+      if (!overlaps) {
+        placed.push({ id: c.id, x: c.x, y: c.y, name: c.name });
+        const bucket = rowBuckets.get(rk) ?? [];
+        bucket.push({ xMin: c.x - hw, xMax: c.x + hw });
+        rowBuckets.set(rk, bucket);
+      }
     }
     return placed;
-  }, [showProvinceLabels, provinceCentroids, k, viewParams.cssScale]);
+  }, [showProvinceLabels, provinceCentroids, kLabelQ, viewParams.cssScale]);
 
   const visibleProvinceLabels = useMemo(() => {
     const { x: tx, y: ty } = transform;
@@ -2095,10 +2134,17 @@ export function GameMap({
     oceanGrad.addColorStop(0.72, SEA_COLOR_MID);
     oceanGrad.addColorStop(1,    SEA_COLOR_BOTTOM);
     ctx.fillStyle = oceanGrad;
-    // Cache ocean mask — fullLandPath is very large; rebuilding every frame causes pan stutter.
-    const oceanMask = new Path2D();
-    if (snap.spherePath)    oceanMask.addPath(getP2D("sphere-mask", snap.spherePath));
-    if (snap.featureCollection.fullLandPath) oceanMask.addPath(getP2D("fullland-mask", snap.featureCollection.fullLandPath));
+    // Ocean mask cache — sphere+fullLandPath are enormous; rebuild only when they actually change.
+    const sphereD   = snap.spherePath ?? "";
+    const fullLandD = snap.featureCollection.fullLandPath ?? "";
+    const cached    = oceanMaskCacheRef.current;
+    if (!cached || cached.sphere !== sphereD || cached.fullLand !== fullLandD) {
+      const newMask = new Path2D();
+      if (snap.spherePath)                        newMask.addPath(getP2D("sphere-mask",  snap.spherePath));
+      if (snap.featureCollection.fullLandPath)    newMask.addPath(getP2D("fullland-mask", snap.featureCollection.fullLandPath));
+      oceanMaskCacheRef.current = { sphere: sphereD, fullLand: fullLandD, mask: newMask };
+    }
+    const oceanMask = oceanMaskCacheRef.current!.mask;
     ctx.fill(oceanMask, "evenodd");
 
     // ── Sea zone name labels ─────────────────────────────────────────────
@@ -3232,12 +3278,15 @@ export function GameMap({
     }));
   }, [liberationTimers, transform, provinceCentroidMap]);
 
-  // ── Redraw base when zoom transform changes (via d3-zoom) ────────────────
-  // (d3-zoom calls drawBase imperatively on every zoom event — this effect
-  //  just ensures an initial draw after mount)
+  // ── Initial draw after mount ─────────────────────────────────────────────
+  // d3-zoom calls drawBase imperatively (via rAF) on every zoom/pan event,
+  // so this effect only needs to run once to draw the initial frame.
+  // Keeping `transform` here caused drawBase to fire TWICE per throttled
+  // frame: once from the d3-zoom rAF and once from this effect after
+  // setTransform triggered a React re-render.
   useEffect(() => {
     drawBase();
-  }, [transform, drawBase]);
+  }, [drawBase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── ResizeObserver ───────────────────────────────────────────────────────
   useEffect(() => {
