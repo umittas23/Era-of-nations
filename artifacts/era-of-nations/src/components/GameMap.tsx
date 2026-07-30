@@ -676,7 +676,8 @@ const COUNTRY_CENTROID_OVERRIDES: Record<string, { x: number; y: number; bw?: nu
   NOR: { x: 1583, y: 238, bw: 192, bh: 117 },
   // Netherlands: Caribbean territories (Curaçao ~70°W) inflate bw to ~641px.
   // Override with mainland bbox (~3-7°E, 50.75-53.5°N): bw=33, bh=23.
-  NLD: { x: 1508, y: 323, bw: 33, bh: 23 },
+  // NLD centroid: ~5.3°E 52.1°N → x=(180+5.3)/360*3000=1544, y=(90-52.1)/180*1500=316
+  NLD: { x: 1544, y: 316, bw: 33, bh: 23 },
   USA: { x: 683,  y: 425 }, // continental US center (~98°W 39°N)
   CAN: { x: 720,  y: 258 }, // central Canada (~93°W 59°N)
 };
@@ -2970,9 +2971,8 @@ export function GameMap({
             // byHeight: at most ~18% of the bounding box height
             const byHeight   = fitH * 0.18;
             // byZoom: linear cap so far-zoom labels stay small and readable.
-            // 5.5 (was 7) prevents overseas-territory countries (FRA/NOR/ESP) from
-            // rendering oversized labels relative to their visible landmass.
-            const byZoom     = d3K * 5.5;
+            // 4.0 keeps labels clearly proportionate at medium zoom (k=1.5 → 6px, k=2 → 8px).
+            const byZoom     = d3K * 4.0;
             const fontSize   = Math.min(byWidth, byHeight, byZoom, 20);
             if (fontSize < 5) continue;
 
