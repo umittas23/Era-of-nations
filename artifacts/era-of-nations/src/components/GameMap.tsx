@@ -2251,8 +2251,8 @@ export function GameMap({
     const { containerW: dynContainerW } = getViewInfo();
     const dynWrapOffs = visibleWrapOffsets(d3X, d3K, cssScale, letterboxX, dynContainerW);
 
-    // ── Province labels — disabled by user (re-enable by removing the `false &&`) ───
-    if (false && snap.visibleProvinceLabels.length > 0 && d3K >= PROV_LBL_ZOOM) {
+    // ── Province labels — drawn BEFORE army tokens so armies render on top ───
+    if (snap.visibleProvinceLabels.length > 0 && d3K >= PROV_LBL_ZOOM) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.textAlign    = "center";
       ctx.textBaseline = "middle";
