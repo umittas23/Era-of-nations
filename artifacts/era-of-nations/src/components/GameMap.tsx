@@ -2580,7 +2580,7 @@ export function GameMap({
     // ── Army tokens + path lines ──────────────────────────────────────────
     // Draw tokens FIRST so path lines render on top of them (tokens appear
     // behind the dashed movement line, not floating above it).
-    if (d3K >= 2.0) {
+    if (d3K >= SOLID_ZOOM) {
       // ── Army tokens (bottom layer) ──────────────────────────────────────
       // World wrap: clear once per frame (first copy) — later copies overwrite
       // entries with their own csx; the click hit-test is wrap-aware so any
