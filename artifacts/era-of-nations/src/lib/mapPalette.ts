@@ -14,15 +14,15 @@ export const LAKE_STROKE = "rgba(6, 12, 22, 0.50)";
 /** Graticule (lat/lon grid) — faint nautical-chart lines, fade in at low zoom. */
 export const GRATICULE_COLOR = "rgba(100, 150, 185, 0.13)";
 
-/** Country borders — dark anthracite with a subtle luminous edge.
+/** Country borders — near-black with a stronger luminous edge.
  *  Rendered in two passes: wide faded shadow + thin crisp line. */
-export const COUNTRY_BORDER_COLOR       = "#0d0d10";
-export const COUNTRY_BORDER_GLOW_COLOR  = "rgba(220, 210, 185, 0.18)";
+export const COUNTRY_BORDER_COLOR       = "#05050a";
+export const COUNTRY_BORDER_GLOW_COLOR  = "rgba(220, 210, 185, 0.32)";
 
-/** Province borders — clearly darker than the country fill, visible at zoom ≥ SOLID_ZOOM.
- *  Two-pass: thin dark shadow then hair-line highlight gives a subtle bevel. */
-export const PROVINCE_BORDER_COLOR      = "rgba(8, 8, 16, 0.78)";
-export const PROVINCE_BORDER_HI_COLOR   = "rgba(255, 245, 220, 0.09)";
+/** Province borders — sharp dark line, clearly visible at zoom ≥ SOLID_ZOOM.
+ *  Two-pass: dark shadow then bright hair-line highlight for a crisp bevel. */
+export const PROVINCE_BORDER_COLOR      = "rgba(0, 0, 10, 0.96)";
+export const PROVINCE_BORDER_HI_COLOR   = "rgba(255, 248, 225, 0.22)";
 
 /** Sea zone borders — not drawn (transparent). */
 export const SEA_ZONE_BORDER_COLOR = "rgba(0, 0, 0, 0)";
@@ -33,12 +33,12 @@ export const RIVER_COLOR_MINOR = "rgba(52, 102, 152, 0.72)";
 
 /** Screen-pixel stroke widths (world units / d3K at draw time). */
 export const STROKE_WIDTH = {
-  countryBorder:      1.8,   // crisp pass
-  countryBorderGlow:  4.5,   // soft glow pass (wider, transparent)
-  provinceBorder:     0.70,
-  provinceBorderHi:   0.35,  // highlight hair-line
+  countryBorder:      2.4,   // crisp pass — thicker for a bold political boundary
+  countryBorderGlow:  6.0,   // soft glow pass (wider, transparent)
+  provinceBorder:     1.1,   // sharper province lines (was 0.70)
+  provinceBorderHi:   0.55,  // highlight hair-line (was 0.35)
   riverMajor:         1.4,
   riverMinor:         0.75,
   lakeBorder:         0.45,
-  coastline:          1.0,
+  coastline:          1.2,
 } as const;
