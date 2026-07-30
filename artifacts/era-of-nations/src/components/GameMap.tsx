@@ -668,11 +668,13 @@ const COUNTRY_MIN_AREA_OVERRIDES: Record<string, number> = {
 // Manual centroid overrides (world-space px) — fixes countries whose provinces
 // include overseas territories that skew the area-weighted centroid.
 // Coordinates: x = (lon+180)/360*3000, y = (90-lat)/180*1500
-const COUNTRY_CENTROID_OVERRIDES: Record<string, { x: number; y: number }> = {
+const COUNTRY_CENTROID_OVERRIDES: Record<string, { x: number; y: number; bw?: number; bh?: number }> = {
   FRA: { x: 1517, y: 367 }, // metropolitan France (~2°E 46°N)
   HRV: { x: 1645, y: 372 }, // Croatia — fine-tuned position
-  NOR: { x: 1583, y: 238 }, // Norway — Oppland region (~10°E 61.5°N), horizontal
-  USA: { x: 683,  y: 425 }, // continental US center (~98°W 39°N), excludes Alaska/Hawaii skew
+  // Norway: Bouvet Island inflates bh to ~1125px → forces auto-vertical.
+  // Override with mainland bbox (~5-28°E, 57-71°N): bw=192, bh=117 → bh/bw=0.61 → horizontal.
+  NOR: { x: 1583, y: 238, bw: 192, bh: 117 },
+  USA: { x: 683,  y: 425 }, // continental US center (~98°W 39°N)
   CAN: { x: 720,  y: 258 }, // central Canada (~93°W 59°N)
 };
 
@@ -1424,10 +1426,14 @@ export function GameMap({
     for (const [iso3, v] of acc) {
       if (v.totalArea > 0) {
         const ovr = COUNTRY_CENTROID_OVERRIDES[iso3];
+        const rawBw = v.bx1 - v.bx0;
+        const rawBh = v.by1 - v.by0;
         centroids.push({ iso3, name: COUNTRY_LABEL_NAME_OVERRIDES[iso3] ?? v.name,
           x: ovr ? ovr.x : v.wx / v.totalArea,
           y: ovr ? ovr.y : v.wy / v.totalArea,
-          area: v.totalArea, angle: v.angle, bw: v.bx1 - v.bx0, bh: v.by1 - v.by0 });
+          area: v.totalArea, angle: v.angle,
+          bw: ovr?.bw ?? rawBw,
+          bh: ovr?.bh ?? rawBh });
       }
     }
     return { countryAreas: areas, countryCentroids: centroids };
