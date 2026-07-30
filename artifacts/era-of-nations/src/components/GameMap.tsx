@@ -958,6 +958,10 @@ function drawArmyToken(
   // ships — regardless of whether the army is currently on land or at sea.
   const naval = isNavalArmy(army) || (army.composition.landing_ship ?? 0) > 0;
 
+  // ks: true world→screen scale factor. Using this instead of k (which was
+  // Math.min(d3K,10)) makes tokens a fixed CSS-px size at every zoom level.
+  const ks = d3K * cssScale;
+
   // ── Naval fleet: dedicated ship silhouette rendering ─────────────────────
   if (naval) {
     const flagImg = getFlagImage(iso2ForCountry(army.countryIso3))
@@ -970,14 +974,14 @@ function drawArmyToken(
     const accentColor = isPlayer ? "#38bdf8" : isEnemy ? "#f87171" : "#5fa8d3";
     const borderColor = isSelected ? "#ffffff" : accentColor;
 
-    // Ship dimensions (world-space)
-    const SL = 46 / k;  // ship length
-    const SH = 16 / k;  // ship height (deck to waterline)
+    // Ship dimensions (world-space) — fixed CSS px thanks to / ks
+    const SL = 46 / ks;  // ship length
+    const SH = 16 / ks;  // ship height (deck to waterline)
     const spread = (stackTotal - 1) * (SL * 0.28);
     const tx = ax + (stackIndex * SL * 0.55) - spread / 2;
     // Bob offset: gentle sine wave keyed to army id for variety
     const idHash = (army.id.charCodeAt(0) + army.id.charCodeAt(army.id.length - 1)) * 0.7;
-    const bob = Math.sin(frameTime * 0.0015 + idHash) * (1.4 / k);
+    const bob = Math.sin(frameTime * 0.0015 + idHash) * (1.4 / ks);
     const ty = ay - SH * 0.9 + bob;
 
     ctx.save();
@@ -1006,7 +1010,7 @@ function drawArmyToken(
     ctx.fillStyle = hullColor;
     ctx.fill();
     ctx.strokeStyle = borderColor;
-    ctx.lineWidth = isSelected ? 1.8 / k : 1.0 / k;
+    ctx.lineWidth = isSelected ? 1.8 / ks : 1.0 / ks;
     ctx.stroke();
 
     // ── Deck / waterline stripe ───────────────────────────────────────────────
@@ -1024,10 +1028,10 @@ function drawArmyToken(
     const bw = SL * 0.34, bh = SH * 0.68;
     ctx.fillStyle = isPlayer ? "rgba(8,32,58,0.95)" : isEnemy ? "rgba(45,10,10,0.95)" : "rgba(10,22,42,0.95)";
     ctx.beginPath();
-    ctx.roundRect(bx, by, bw, bh, 2 / k);
+    ctx.roundRect(bx, by, bw, bh, 2 / ks);
     ctx.fill();
     ctx.strokeStyle = accentColor;
-    ctx.lineWidth = 0.6 / k;
+    ctx.lineWidth = 0.6 / ks;
     ctx.stroke();
 
     // Bridge window
@@ -1041,7 +1045,7 @@ function drawArmyToken(
     ctx.moveTo(mastX, by);
     ctx.lineTo(mastX, mastTop);
     ctx.strokeStyle = accentColor;
-    ctx.lineWidth = 0.8 / k;
+    ctx.lineWidth = 0.8 / ks;
     ctx.stroke();
 
     // Yardarm (horizontal bar)
@@ -1052,8 +1056,8 @@ function drawArmyToken(
 
     // ── Flag on mast ─────────────────────────────────────────────────────────
     if (flagImg) {
-      const fW = 12 / k, fH = 8 / k;
-      try { ctx.drawImage(flagImg, mastX + 0.5 / k, mastTop, fW, fH); } catch { /* skip */ }
+      const fW = 12 / ks, fH = 8 / ks;
+      try { ctx.drawImage(flagImg, mastX + 0.5 / ks, mastTop, fW, fH); } catch { /* skip */ }
     } else {
       // Triangular pennant
       ctx.beginPath();
@@ -1070,35 +1074,35 @@ function drawArmyToken(
     ctx.beginPath();
     const waveY = SH * 0.92;
     ctx.moveTo(-SL * 0.52, waveY);
-    for (let xi = -SL * 0.52; xi <= SL * 0.52; xi += 2.5 / k) {
-      ctx.lineTo(xi, waveY + Math.sin(xi * k * 0.18 + wavePhase) * (1.3 / k));
+    for (let xi = -SL * 0.52; xi <= SL * 0.52; xi += 2.5 / ks) {
+      ctx.lineTo(xi, waveY + Math.sin(xi * ks * 0.18 + wavePhase) * (1.3 / ks));
     }
     ctx.strokeStyle = `${accentColor}55`;
-    ctx.lineWidth = 1.2 / k;
+    ctx.lineWidth = 1.2 / ks;
     ctx.stroke();
 
     // Secondary smaller wave
     ctx.beginPath();
-    ctx.moveTo(-SL * 0.52, waveY + 2 / k);
-    for (let xi = -SL * 0.52; xi <= SL * 0.52; xi += 2.5 / k) {
-      ctx.lineTo(xi, waveY + 2 / k + Math.sin(xi * k * 0.22 + wavePhase + 1.1) * (0.8 / k));
+    ctx.moveTo(-SL * 0.52, waveY + 2 / ks);
+    for (let xi = -SL * 0.52; xi <= SL * 0.52; xi += 2.5 / ks) {
+      ctx.lineTo(xi, waveY + 2 / ks + Math.sin(xi * ks * 0.22 + wavePhase + 1.1) * (0.8 / ks));
     }
     ctx.strokeStyle = `${accentColor}30`;
-    ctx.lineWidth = 0.8 / k;
+    ctx.lineWidth = 0.8 / ks;
     ctx.stroke();
 
     // ── Ship type indicator dot (no number — keep the silhouette clean) ──────
     // Small accent dot on the hull identifies the fleet without cluttering.
     ctx.fillStyle = `${accentColor}cc`;
     ctx.beginPath();
-    ctx.arc(-SL * 0.24, SH * 0.56, 2.2 / k, 0, Math.PI * 2);
+    ctx.arc(-SL * 0.24, SH * 0.56, 2.2 / ks, 0, Math.PI * 2);
     ctx.fill();
 
     // ── Selection ring ────────────────────────────────────────────────────────
     if (isSelected) {
       ctx.strokeStyle = "rgba(255,255,255,0.75)";
-      ctx.lineWidth = 1.4 / k;
-      ctx.setLineDash([4.5 / k, 2.5 / k]);
+      ctx.lineWidth = 1.4 / ks;
+      ctx.setLineDash([4.5 / ks, 2.5 / ks]);
       const rW = SL * 1.08, rH = SH * 1.7;
       ctx.strokeRect(-rW / 2, -SH * 0.55, rW, rH);
       ctx.setLineDash([]);
@@ -1114,13 +1118,13 @@ function drawArmyToken(
   }
 
   // ── Land army: classic rectangular token ─────────────────────────────────
-  const w = 38 / k;
-  const h = 22 / k;
-  const barH = 3 / k;
-  const fsz = 8 / k;
-  const rx = 3 / k;
+  const w = 38 / ks;
+  const h = 22 / ks;
+  const barH = 3 / ks;
+  const fsz = 8 / ks;
+  const rx = 3 / ks;
   // Lift the token clear of the province/country name label below it.
-  const labelClearance = 16 / k;
+  const labelClearance = 16 / ks;
 
   const spread = (stackTotal - 1) * (w * 0.3);
   const tx = ax + (stackIndex * w * 0.6) - spread / 2;
@@ -1129,7 +1133,7 @@ function drawArmyToken(
   const borderColor = isSelected ? "#ffffff"
     : isPlayer ? "#d4a843" : isEnemy ? "#e03030" : "#7070a0";
   const bgColor = isPlayer ? "rgba(8,16,6,0.93)" : isEnemy ? "rgba(20,5,5,0.90)" : "rgba(12,12,20,0.80)";
-  const sw = isSelected ? 2 / k : 1.1 / k;
+  const sw = isSelected ? 2 / ks : 1.1 / ks;
   const moraleColor = army.morale > 65 ? "#4ed870" : army.morale > 35 ? "#d0a030" : "#d04040";
   const hStr = hc >= 1_000_000 ? `${(hc / 1_000_000).toFixed(1)}M` : hc.toLocaleString();
   const flagImg = getFlagImage(iso2ForCountry(army.countryIso3))
@@ -1139,9 +1143,9 @@ function drawArmyToken(
   if (isSelected) {
     ctx.save();
     ctx.strokeStyle = "rgba(255,255,255,0.70)";
-    ctx.lineWidth = 1.5 / k;
-    ctx.setLineDash([4 / k, 2.5 / k]);
-    rrPath(ctx, tx - w / 2 - 3 / k, ty - 3 / k, w + 6 / k, h + 6 / k, rx + 1.5 / k);
+    ctx.lineWidth = 1.5 / ks;
+    ctx.setLineDash([4 / ks, 2.5 / ks]);
+    rrPath(ctx, tx - w / 2 - 3 / ks, ty - 3 / ks, w + 6 / ks, h + 6 / ks, rx + 1.5 / ks);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
@@ -1149,7 +1153,7 @@ function drawArmyToken(
 
   // Shadow
   ctx.fillStyle = "rgba(0,0,0,0.60)";
-  rrPath(ctx, tx - w / 2 + 0.5 / k, ty + 0.7 / k, w, h, rx);
+  rrPath(ctx, tx - w / 2 + 0.5 / ks, ty + 0.7 / ks, w, h, rx);
   ctx.fill();
 
   // Background box
@@ -1176,9 +1180,9 @@ function drawArmyToken(
 
   if (flagImg) {
     // Draw flag image left-aligned, then headcount to its right
-    const flagW = 14 / k;
-    const flagH = 9 / k;
-    const gap = 2 / k;
+    const flagW = 14 / ks;
+    const flagH = 9 / ks;
+    const gap = 2 / ks;
     const totalW = flagW + gap + ctx.measureText(hStr).width;
     const startX = tx - totalW / 2;
     const midY = ty + (h - barH) / 2;
@@ -1271,6 +1275,12 @@ export function GameMap({
   const [selectionBox, setSelectionBox] = useState<{ x0: number; y0: number; x1: number; y1: number; desel?: boolean } | null>(null);
   /** Screen-space bounding boxes of drawn army tokens — used for Q+box-select hit testing */
   const armyHitBoundsRef = useRef<Map<string, { csx: number; csy: number; hw: number; hh: number }>>(new Map());
+  /**
+   * True when drawBase last drew province borders onto the base canvas.
+   * drawDynamic reads this to keep army tokens in sync with province border visibility —
+   * armies are drawn iff province borders are actually painted on the static canvas.
+   */
+  const provinceBordersDrawnRef = useRef(false);
   /** Last province id added via Q+hover in building mode — prevents duplicate fires on same province */
   const qHoverLastPidRef = useRef<string | null>(null);
   /** Stable ref so useEffect closures always read the current buildingModeActive value */
