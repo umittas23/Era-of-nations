@@ -1263,6 +1263,16 @@ export function GameMap({
   const pickCanvasRef  = useRef<HTMLCanvasElement>(null);
   // Ocean mask cache — sphere+fullLandPath are large; rebuilding every frame is expensive.
   const oceanMaskCacheRef = useRef<{ sphere: string; fullLand: string; mask: Path2D } | null>(null);
+  // Gradient cache — CanvasGradient is defined in world-space (HEIGHT=3000 constant),
+  // so the same object is valid across frames and zoom levels. Saves 3 allocations/frame.
+  const oceanGradCacheRef = useRef<CanvasGradient | null>(null);
+  const waterGradCacheRef = useRef<CanvasGradient | null>(null);
+  const vigGradCacheRef   = useRef<CanvasGradient | null>(null);
+  // Gesture state — true while the user is actively panning/zooming.
+  // drawBase skips expensive-but-invisible work (province borders, occupation stripes)
+  // during the gesture; a settle-timeout fires a full-quality redraw 150 ms after last event.
+  const isGesturingRef    = useRef(false);
+  const gestureTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // d3-zoom transform stored by ref (CSS-px space).
   // Updated imperatively on every zoom event; setTransform is throttled.
@@ -2160,12 +2170,16 @@ export function GameMap({
     }
 
     // ── Ocean (evenodd: sphere + all land masks sea area) ────────────────
-    const oceanGrad = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-    oceanGrad.addColorStop(0,    SEA_COLOR_TOP);
-    oceanGrad.addColorStop(0.42, SEA_COLOR_MID);
-    oceanGrad.addColorStop(0.72, SEA_COLOR_MID);
-    oceanGrad.addColorStop(1,    SEA_COLOR_BOTTOM);
-    ctx.fillStyle = oceanGrad;
+    // Gradient cached — world-space coords (0→HEIGHT) are constant; safe to reuse.
+    if (!oceanGradCacheRef.current) {
+      const g = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+      g.addColorStop(0,    SEA_COLOR_TOP);
+      g.addColorStop(0.42, SEA_COLOR_MID);
+      g.addColorStop(0.72, SEA_COLOR_MID);
+      g.addColorStop(1,    SEA_COLOR_BOTTOM);
+      oceanGradCacheRef.current = g;
+    }
+    ctx.fillStyle = oceanGradCacheRef.current;
     // Ocean mask cache — sphere+fullLandPath are enormous; rebuild only when they actually change.
     const sphereD   = snap.spherePath ?? "";
     const fullLandD = snap.featureCollection.fullLandPath ?? "";
@@ -2250,7 +2264,8 @@ export function GameMap({
 
     // ── Occupation overlay — diagonal stripes in the occupying country's color ──
     // Shown on fully occupied provinces (occupationTimer complete).
-    if (snap.occupiedProvinces) {
+    // Skipped during active gesture — stripes are thin details invisible while panning.
+    if (snap.occupiedProvinces && !isGesturingRef.current) {
       const provPaths = snap.featureCollection?.provincePathStrings;
       if (provPaths) {
         const entries = Object.entries(snap.occupiedProvinces);
@@ -2307,7 +2322,9 @@ export function GameMap({
     }
 
     // ── Province borders — two-pass bevel (shadow + highlight) ─────────
-    if (!snap.countrySelectMode && d3K >= SOLID_ZOOM && snap.featureCollection.provinceBorderPath) {
+    // Skipped during active gesture — giant path double-stroke is the #1 zoom-in cost.
+    // Full-quality redraw fires automatically 150 ms after the gesture settles.
+    if (!snap.countrySelectMode && d3K >= SOLID_ZOOM && snap.featureCollection.provinceBorderPath && !isGesturingRef.current) {
       const provP2D = getP2D("provborder", snap.featureCollection.provinceBorderPath);
       ctx.lineJoin = "round"; ctx.lineCap = "round";
       // Pass 1: dark shadow
@@ -2322,16 +2339,19 @@ export function GameMap({
 
     // ── Lakes ────────────────────────────────────────────────────────────
     if (snap.waterData) {
-      const waterGrad = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-      waterGrad.addColorStop(0,    SEA_COLOR_TOP);
-      waterGrad.addColorStop(0.45, SEA_COLOR_MID);
-      waterGrad.addColorStop(1,    SEA_COLOR_BOTTOM);
+      if (!waterGradCacheRef.current) {
+        const g = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+        g.addColorStop(0,    SEA_COLOR_TOP);
+        g.addColorStop(0.45, SEA_COLOR_MID);
+        g.addColorStop(1,    SEA_COLOR_BOTTOM);
+        waterGradCacheRef.current = g;
+      }
       for (const l of snap.waterData.lakes) {
         if (!l.d) continue;
         const opacity = l.major ? snap.lakeMajorOpacity : snap.lakeMinorOpacity;
         if (opacity <= 0) continue;
         ctx.globalAlpha = opacity;
-        ctx.fillStyle = waterGrad;
+        ctx.fillStyle = waterGradCacheRef.current;
         const lp = getP2D(l.id, l.d);
         ctx.fill(lp);
         ctx.strokeStyle = LAKE_STROKE;
@@ -2374,12 +2394,15 @@ export function GameMap({
     }
 
     // ── Vignette ─────────────────────────────────────────────────────────
-    const vCx = WIDTH / 2; const vCy = HEIGHT / 2;
-    const vR = Math.sqrt(WIDTH * WIDTH + HEIGHT * HEIGHT) * 0.62;
-    const vigGrad = ctx.createRadialGradient(vCx, vCy, 0, vCx, vCy, vR);
-    vigGrad.addColorStop(0, "transparent");
-    vigGrad.addColorStop(1, "rgba(3,8,18,0.55)");
-    ctx.fillStyle = vigGrad;
+    if (!vigGradCacheRef.current) {
+      const vCx = WIDTH / 2; const vCy = HEIGHT / 2;
+      const vR  = Math.sqrt(WIDTH * WIDTH + HEIGHT * HEIGHT) * 0.62;
+      const g   = ctx.createRadialGradient(vCx, vCy, 0, vCx, vCy, vR);
+      g.addColorStop(0, "transparent");
+      g.addColorStop(1, "rgba(3,8,18,0.55)");
+      vigGradCacheRef.current = g;
+    }
+    ctx.fillStyle = vigGradCacheRef.current;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     } // end world-wrap copy loop
 
@@ -3401,6 +3424,17 @@ export function GameMap({
         return !(event as MouseEvent).ctrlKey && !(event as MouseEvent).button;
       })
       .on("zoom", (event) => {
+        // Mark gesture active; reset settle-timer on every event.
+        // drawBase skips province borders + occupation stripes while gesturing,
+        // then a full-quality redraw fires 150 ms after the last zoom event.
+        isGesturingRef.current = true;
+        if (gestureTimeoutRef.current !== null) clearTimeout(gestureTimeoutRef.current);
+        gestureTimeoutRef.current = setTimeout(() => {
+          gestureTimeoutRef.current = null;
+          isGesturingRef.current = false;
+          drawBase(); // full-quality settle redraw
+        }, 150);
+
         const rect = container.getBoundingClientRect();
         const s    = viewBoxScale(rect);
         const tx   = event.transform.x * s;
@@ -3468,6 +3502,7 @@ export function GameMap({
       el.on(".zoom", null);
       zoomRef.current = null;
       if (rafId != null) cancelAnimationFrame(rafId);
+      if (gestureTimeoutRef.current !== null) clearTimeout(gestureTimeoutRef.current);
       container.removeEventListener("pointerdown", onContainerPointerDown);
       window.removeEventListener("mousemove", onGlobalMouseMove);
     };
