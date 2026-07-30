@@ -1,19 +1,18 @@
 ---
 name: Map Scale & Province Visibility
-description: World canvas is 3000×1500 (3× base); all zoom thresholds scale accordingly; province auto-merge is fully disabled.
+description: World canvas is 6000×3000 (6× base); all zoom thresholds scale accordingly; province auto-merge is fully disabled.
 ---
 
 ## Rule
-WIDTH=3000, HEIGHT=1500. scaleExtent=[0.34, 600]. All zoom-dependent constants are ×3 versus the old 1000×500 base.
+WIDTH=6000, HEIGHT=3000. scaleExtent=[0.17, 600]. All zoom-dependent constants are ×6 versus the old 1000×500 base (×2 vs previous 3000×1500 step).
 
 ## Key constants (GameMap.tsx)
 - SOLID_ZOOM=4.0 — province borders hidden below this; country-only view at world zoom
-- PROV_LBL_ZOOM=15.0
-- COUNTRY_MIN_AREA=1620, PROV_MIN_AREA=1350 (×9, area scales quadratically)
-- River fades: major 3.9–7.2, minor 8.4–13.8
-- Lake fades: major 0–1.8, minor 4.8–9.0
-- In-code checks: d3K≥1.5→4.5, d3K≥2.0→6.0, d3K≥2.5→7.5, d3K≥3→9, d3K≥4→12
-- centerOnIso3 targetK: `WIDTH*0.40/(span+90)`, min=7.5, max=36
+- CNT_LBL_MIN_ZOOM=0.2 — nothing rendered below this
+- COUNTRY_MIN_AREA=60, PROV_MIN_AREA=150 (these are invariant across coordinate-system changes due to the area×k² filter)
+- River fades: major 0.65–1.2, minor 1.4–2.3
+- Lake fades: major 0–0.3, minor 0.8–1.5
+- Centroid overrides formula: x=(lon+180)/360*6000, y=(90-lat)/180*3000
 
 ## Province merge — fully disabled
 - OVERLOAD_THRESHOLD=9999 (no country gets merged down)
@@ -21,6 +20,6 @@ WIDTH=3000, HEIGHT=1500. scaleExtent=[0.34, 600]. All zoom-dependent constants a
 - All 4594 Natural Earth admin1 features render as individual provinces
 - FORCED_MERGES_VERSION="v7-3x" (cache key; bump when any merge constant changes)
 
-**Why:** User wanted all real-world admin1 provinces visible for every country (incl. small Balkan states like Slovenia/Macedonia), and the map to feel large like HOI4 — provinces visible only when zoomed in, country-level overview when far away.
+**Why:** User wanted all real-world admin1 provinces visible for every country (incl. small Balkan states like Slovenia/Macedonia), and the map to feel large like HOI4 — provinces visible only when zoomed in, country-level overview when far away. Map doubled again (3000→6000) so provinces appear physically larger.
 
-**How to apply:** If adding new zoom-dependent thresholds, multiply the "natural" value by 3 to match the 3× world scale. If reverting scale, revert all constants together and bump FORCED_MERGES_VERSION.
+**How to apply:** If adding new zoom-dependent thresholds (k values), they should match the 6000×3000 space — i.e. the same physical zoom level corresponds to k values that are ×6 the natural value on a 1000×500 base. If centroid overrides are needed: x=(lon+180)/360*6000, y=(90-lat)/180*3000. If reverting scale, revert all constants together and bump FORCED_MERGES_VERSION.

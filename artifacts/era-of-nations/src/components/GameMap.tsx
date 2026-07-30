@@ -635,21 +635,22 @@ function loadWaterData(pathGen: GeoPath): Promise<WaterData> {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-// Map is rendered at 3× world scale (3000×1500) so provinces feel large and
-// detailed. scaleExtent minimum is 0.34 so you can still zoom out to see
-// the full globe. All zoom thresholds below are ×3 vs the old 1000×500 base.
-const WIDTH = 3000;
-const HEIGHT = 1500;
+// Map is rendered at 6× world scale (6000×3000) so provinces feel large and
+// detailed. scaleExtent minimum is 0.17 so you can still zoom out to see
+// the full globe. All zoom thresholds below are ×6 vs the old 1000×500 base
+// (i.e. ×2 vs the previous 3000×1500 step).
+const WIDTH = 6000;
+const HEIGHT = 3000;
 // Province borders only show when zoomed in ≥ 4× (hides them at world view)
 // Province borders hidden when d3K < SOLID_ZOOM (far view = country-only).
 // User explicitly asked for no province lines at world zoom.
-const SOLID_ZOOM = 8.0;   // province borders visible at lower zoom (was 17.0)
+const SOLID_ZOOM = 4.0;   // halved from 8.0 because map is 2× larger
 // ── Label thresholds ─────────────────────────────────────────────────────────
 // Strict LOD — province labels appear with province borders (SOLID_ZOOM):
-//   k < 0.4          → nothing
-//   0.4 ≤ k < SOLID_ZOOM → country labels only
+//   k < 0.2          → nothing
+//   0.2 ≤ k < SOLID_ZOOM → country labels only
 //   k ≥ SOLID_ZOOM   → province borders + province labels  (very close)
-const CNT_LBL_MIN_ZOOM  = 0.4;
+const CNT_LBL_MIN_ZOOM  = 0.2;
 const PROV_LBL_ZOOM     = SOLID_ZOOM; // province labels appear exactly when province borders do
 // Font sizes in CSS px (fixed — same visual size at every zoom level).
 const CNT_FONT_PX   = 11;
@@ -667,22 +668,22 @@ const COUNTRY_MIN_AREA_OVERRIDES: Record<string, number> = {
 
 // Manual centroid overrides (world-space px) — fixes countries whose provinces
 // include overseas territories that skew the area-weighted centroid.
-// Coordinates: x = (lon+180)/360*3000, y = (90-lat)/180*1500
+// Coordinates: x = (lon+180)/360*6000, y = (90-lat)/180*3000
 const COUNTRY_CENTROID_OVERRIDES: Record<string, { x: number; y: number; bw?: number; bh?: number }> = {
-  FRA: { x: 1517, y: 367 }, // metropolitan France (~2°E 46°N)
-  HRV: { x: 1645, y: 372 }, // Croatia — fine-tuned position
-  // Norway: Bouvet Island inflates bh to ~1125px → forces auto-vertical.
-  // Override with mainland bbox (~5-28°E, 57-71°N): bw=192, bh=117 → bh/bw=0.61 → horizontal.
-  // NOR+SWE: 75 world-px apart → no visual overlap even at high zoom.
-  // SWE bw=20 → byWidth(3.67k) < byZoom(4k): Sweden font slightly smaller than Norway.
-  NOR: { x: 1565, y: 238, bw: 192, bh: 117 },
-  SWE: { x: 1630, y: 233, bw: 30,  bh: 112 },
-  // Netherlands: Caribbean territories (Curaçao ~70°W) inflate bw to ~641px.
-  // Override with mainland bbox (~3-7°E, 50.75-53.5°N): bw=33, bh=23.
-  // NLD centroid: ~5.3°E 52.1°N → x=(180+5.3)/360*3000=1544, y=(90-52.1)/180*1500=316
-  NLD: { x: 1544, y: 316, bw: 33, bh: 23 },
-  USA: { x: 683,  y: 425 }, // continental US center (~98°W 39°N)
-  CAN: { x: 720,  y: 258 }, // central Canada (~93°W 59°N)
+  FRA: { x: 3034, y: 734 }, // metropolitan France (~2°E 46°N)
+  HRV: { x: 3290, y: 744 }, // Croatia — fine-tuned position
+  // Norway: Bouvet Island inflates bh enormously → forces auto-vertical.
+  // Override with mainland bbox (~5-28°E, 57-71°N): bw=384, bh=234 → bh/bw=0.61 → horizontal.
+  // NOR+SWE: 150 world-px apart → no visual overlap even at high zoom.
+  // SWE bw=60 → byWidth(3.67k) < byZoom(4k): Sweden font slightly smaller than Norway.
+  NOR: { x: 3130, y: 476, bw: 384, bh: 234 },
+  SWE: { x: 3260, y: 466, bw: 60,  bh: 224 },
+  // Netherlands: Caribbean territories (Curaçao ~70°W) inflate bw enormously.
+  // Override with mainland bbox (~3-7°E, 50.75-53.5°N): bw=66, bh=46.
+  // NLD centroid: ~5.3°E 52.1°N → x=(180+5.3)/360*6000=3088, y=(90-52.1)/180*3000=632
+  NLD: { x: 3088, y: 632, bw: 66, bh: 46 },
+  USA: { x: 1366, y: 850 }, // continental US center (~98°W 39°N)
+  CAN: { x: 1440, y: 516 }, // central Canada (~93°W 59°N)
 };
 
 // Per-country map label name overrides (only affects the map label, not UI panels)
@@ -696,12 +697,12 @@ const COUNTRY_FORCE_VERTICAL = new Set(["ALB", "ESH", "PRT", "GBR"]);
 // (e.g. Norway: Bouvet Island inflates bh enormously)
 const COUNTRY_FORCE_HORIZONTAL = new Set(["NOR"]);
 
-// River/lake fades: k values are in 3000×1500 coordinate space.
-// Same physical zoom = 1/3 the old k → keep the old literal values.
-const RIVER_MAJOR_FADE_START = 1.3; const RIVER_MAJOR_FADE_END = 2.4;
-const RIVER_MINOR_FADE_START = 2.8; const RIVER_MINOR_FADE_END = 4.6;
-const LAKE_MAJOR_FADE_START  = 0;   const LAKE_MAJOR_FADE_END  = 0.6;
-const LAKE_MINOR_FADE_START  = 1.6; const LAKE_MINOR_FADE_END  = 3.0;
+// River/lake fades: k values are in 6000×3000 coordinate space.
+// Same physical zoom = 1/2 the old 3000×1500 k → values halved from previous step.
+const RIVER_MAJOR_FADE_START = 0.65; const RIVER_MAJOR_FADE_END = 1.2;
+const RIVER_MINOR_FADE_START = 1.4;  const RIVER_MINOR_FADE_END = 2.3;
+const LAKE_MAJOR_FADE_START  = 0;    const LAKE_MAJOR_FADE_END  = 0.3;
+const LAKE_MINOR_FADE_START  = 0.8;  const LAKE_MINOR_FADE_END  = 1.5;
 
 function fadeIn(k: number, start: number, end: number): number {
   if (end <= start) return k >= end ? 1 : 0;
@@ -3201,7 +3202,7 @@ export function GameMap({
     let lastCommit = 0;
 
     const zb: ZoomBehavior<HTMLDivElement, unknown> = zoom<HTMLDivElement, unknown>()
-      .scaleExtent([0.34, 600])
+      .scaleExtent([0.17, 600])
       // World wrap: x is unbounded (horizontal infinite scroll); y stays clamped
       .translateExtent([[-Infinity, 0], [Infinity, HEIGHT]])
       .filter((event: Event) => {
