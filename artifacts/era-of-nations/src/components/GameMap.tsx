@@ -2186,12 +2186,15 @@ export function GameMap({
     if (d3K >= 1.5 && snap.provinceCentroidMap.size > 0) {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const szFontSz = Math.min(20, 16 / d3K);
+      // Canvas context is already scaled by d3K, so a fixed canvas-space size
+      // grows naturally when zooming in (e.g. 8 units @ d3K=3 → 24 px on screen).
+      // At very low zoom we clamp via the max() so labels don't shrink below ~10px.
+      const szFontSz = Math.max(8, 6 / d3K);
       const szAlpha  = Math.min(1, (d3K - 1.5) / 0.5) * 0.82;
       ctx.globalAlpha = szAlpha;
       ctx.font = `italic 600 ${szFontSz}px 'Cinzel', Georgia, serif`;
       ctx.strokeStyle = "rgba(2,10,22,0.88)";
-      ctx.lineWidth   = 3.5 / d3K;
+      ctx.lineWidth   = szFontSz * 0.22;
       ctx.lineJoin    = "round";
       for (const sz of SEA_ZONES) {
         const pos = snap.provinceCentroidMap.get(sz.id);
