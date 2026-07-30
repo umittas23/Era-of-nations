@@ -2152,13 +2152,13 @@ export function GameMap({
             const baseColor = fillByIso3.get(info.byCountry) ?? colorForCountry(info.byCountry);
             const cx = centroid.x, cy = centroid.y;
 
-            // World-space fixed sizing so stripes scale proportionally with zoom
-            // (zooming in → stripes get bigger, same density relative to province).
-            // spacing=50 world units gives ~5 visible stripes across a typical province
-            // at any zoom level.  halfReach=600 covers even the largest provinces.
-            const spacing   = 50;          // world units between stripe centres
-            const halfReach = 600;         // world units radius in perp direction
-            const halfLen   = 600;         // world units half-length of each stripe line
+            // World-space fixed sizing so stripes scale proportionally with zoom.
+            // spacing=10 world units ensures multiple stripes even on tiny provinces
+            // (smallest provinces are ~20-50 world units wide on a 6000×3000 world).
+            // halfReach=800 and halfLen=1000 cover even the largest provinces.
+            const spacing   = 10;          // world units between stripe centres
+            const halfReach = 800;         // world units radius in perp direction
+            const halfLen   = 1000;        // world units half-length of each stripe line
             // Line width: 3 fixed CSS px so it stays legible at every zoom level
             const lw = 3 / (d3K * cssScale);
 
