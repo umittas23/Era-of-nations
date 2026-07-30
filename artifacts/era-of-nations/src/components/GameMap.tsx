@@ -2152,29 +2152,29 @@ export function GameMap({
             const baseColor = fillByIso3.get(info.byCountry) ?? colorForCountry(info.byCountry);
             const cx = centroid.x, cy = centroid.y;
 
-            // Fixed CSS-px sizes: divide by (d3K * cssScale) so stripes always
-            // appear the same physical size on screen regardless of zoom/container.
-            const ks = d3K * cssScale;
-            const spacing  = 12 / ks;   // 12 CSS px between stripe centres
-            const halfLen  = 40 / ks;   // 40 CSS px half-length
-            const lw       = 3.5 / ks;  // 3.5 CSS px line width
-            const N        = 4;
-            const totalSpan = spacing * (N - 1);
-            const startOff  = -totalSpan / 2;
+            // World-space fixed sizing so stripes scale proportionally with zoom
+            // (zooming in → stripes get bigger, same density relative to province).
+            // spacing=50 world units gives ~5 visible stripes across a typical province
+            // at any zoom level.  halfReach=600 covers even the largest provinces.
+            const spacing   = 50;          // world units between stripe centres
+            const halfReach = 600;         // world units radius in perp direction
+            const halfLen   = 600;         // world units half-length of each stripe line
+            // Line width: 3 fixed CSS px so it stays legible at every zoom level
+            const lw = 3 / (d3K * cssScale);
 
             ctx.save();
             ctx.clip(getP2D(`occ-stripe-${pid}`, d));
             ctx.strokeStyle = baseColor;
-            ctx.globalAlpha = 0.70;
+            ctx.globalAlpha = 0.72;
             ctx.lineWidth   = lw;
-            ctx.lineCap     = "round";
+            ctx.lineCap     = "butt";
 
-            for (let i = 0; i < N; i++) {
-              const off = startOff + i * spacing;
-              // Perpendicular offset at 45°: (−sin45, cos45) = (−0.707, 0.707)
+            // Draw parallel 45° stripes (SW→NE) covering the full province area
+            for (let off = -halfReach; off <= halfReach; off += spacing) {
+              // Perpendicular offset at 45°: direction (−sin45, cos45)
               const ox = -off * 0.707;
               const oy =  off * 0.707;
-              // Stripe direction at 45°: (cos45, sin45)
+              // Stripe direction (cos45, sin45)
               ctx.beginPath();
               ctx.moveTo(cx + ox - halfLen * 0.707, cy + oy - halfLen * 0.707);
               ctx.lineTo(cx + ox + halfLen * 0.707, cy + oy + halfLen * 0.707);
