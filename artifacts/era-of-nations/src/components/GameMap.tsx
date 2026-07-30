@@ -3342,10 +3342,36 @@ export function GameMap({
     el.call(zb);
     el.call(zb.transform, zoomIdentity);
     zoomRef.current = zb as unknown as ZoomBehavior<HTMLDivElement, unknown>;
+
+    // ── Stuck-drag guard ─────────────────────────────────────────────────────
+    // If the user releases the mouse outside the window (or focus switches to
+    // another element), the browser never delivers the `mouseup` to d3-zoom and
+    // the map keeps panning on every mousemove even without holding a button.
+    // Fix: on every window-level mousemove, check event.buttons. If no button is
+    // held but d3-zoom is still in a drag, fire a synthetic mouseup on the
+    // container so d3-zoom can clean up its internal drag state.
+    const onGlobalMouseMove = (e: MouseEvent) => {
+      if (e.buttons === 0) {
+        // No button is held — if d3-zoom is mid-drag, release it.
+        container.dispatchEvent(new PointerEvent("pointerup", {
+          bubbles: true, cancelable: true,
+          clientX: e.clientX, clientY: e.clientY,
+          button: 0, buttons: 0,
+        }));
+        container.dispatchEvent(new MouseEvent("mouseup", {
+          bubbles: true, cancelable: true,
+          clientX: e.clientX, clientY: e.clientY,
+          button: 0, buttons: 0,
+        }));
+      }
+    };
+    window.addEventListener("mousemove", onGlobalMouseMove, { passive: true });
+
     return () => {
       el.on(".zoom", null);
       zoomRef.current = null;
       if (rafId != null) cancelAnimationFrame(rafId);
+      window.removeEventListener("mousemove", onGlobalMouseMove);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
