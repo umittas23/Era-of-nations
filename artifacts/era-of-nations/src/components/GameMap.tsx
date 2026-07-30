@@ -2250,6 +2250,32 @@ export function GameMap({
     // World wrap: draw every visible copy of the world
     const { containerW: dynContainerW } = getViewInfo();
     const dynWrapOffs = visibleWrapOffsets(d3X, d3K, cssScale, letterboxX, dynContainerW);
+
+    // ── Province labels — drawn BEFORE army tokens so armies render on top ───
+    if (snap.visibleProvinceLabels.length > 0 && d3K >= PROV_LBL_ZOOM) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.textAlign    = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin     = "round";
+      ctx.font        = `600 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
+      ctx.strokeStyle = "rgba(0,0,0,0.85)";
+      ctx.lineWidth   = 1.8;
+      ctx.shadowColor = "#0a1208";
+      ctx.shadowBlur  = 2.5;
+      for (const wOff2 of dynWrapOffs) {
+        const d3Xw2 = d3X + wOff2 * WIDTH * d3K * cssScale;
+        for (const p of snap.visibleProvinceLabels) {
+          const sx = d3Xw2 + letterboxX + p.x * d3K * cssScale;
+          const sy = d3Y   + letterboxY + p.y * d3K * cssScale;
+          const label = p.name.toUpperCase();
+          ctx.strokeText(label, sx, sy);
+          ctx.fillStyle = "#e8d9b0";
+          ctx.fillText(label, sx, sy);
+        }
+      }
+      ctx.shadowBlur = 0;
+    }
+
     for (const wOff of dynWrapOffs) {
     // d3X shifted by this copy's offset — used both for the canvas transform and
     // for screen-space hit-bound computation inside token drawing helpers.
@@ -3004,23 +3030,7 @@ export function GameMap({
           }
         }
 
-        // ── Province labels ──────────────────────────────────────────────
-        if (snap.visibleProvinceLabels.length > 0 && d3K >= PROV_LBL_ZOOM) {
-          ctx.font        = `600 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
-          ctx.strokeStyle = "rgba(0,0,0,0.85)";
-          ctx.lineWidth   = 1.8;
-          ctx.shadowColor = "#0a1208";
-          ctx.shadowBlur  = 2.5;
-          for (const p of snap.visibleProvinceLabels) {
-            const sx = d3Xw + letterboxX + p.x * d3K * cssScale;
-            const sy = d3Y  + letterboxY + p.y * d3K * cssScale;
-            const label = p.name.toUpperCase();
-            ctx.strokeText(label, sx, sy);
-            ctx.fillStyle = "#e8d9b0";
-            ctx.fillText(label, sx, sy);
-          }
-          ctx.shadowBlur = 0;
-        }
+        // Province labels are drawn in the pre-pass (before army tokens) so armies render on top.
       }
     }
 
