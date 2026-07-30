@@ -1,0 +1,120 @@
+## 🌍 AVRUPA
+
+* Türkiye (28 İl): İstanbul, İzmir, Antalya, Mersin, Trabzon, Çanakkale, Samsun, Kocaeli, Muğla, Hatay, Sinop, Zonguldak, Rize, Giresun, Ordu, Artvin, Kastamonu, Bartın, Yalova, Sakarya, Tekirdağ, Kırklareli, Edirne, Balıkesir, Aydın, Adana, Bursa, Ordu.
+* İspanya (Kıyı Özerk Toplulukları ve İlleri): Katalonya (Barselona, Girona, Tarragona), Valensiya (Alicante, Castellon, Valencia), Endülüs (Almeria, Cadiz, Granada, Huelva, Malaga), Galiçya (A Coruna, Lugo, Pontevedra), Asturias, Cantabria, Bask Bölgesi (Bizkaia, Gipuzkoa), Balear Adaları, Kanarya Adaları.
+* İtalya (Kıyı Bölgeleri): Ligurya, Toskana, Lazio, Campania, Calabria, Basilicata, Puglia, Molise, Abruzzo, Marche, Emilia-Romagna, Veneto, Friuli-Venezia Giulia, Sicilya, Sardinya.
+* Fransa (Denize Kıyısı Olan Departmanlar): Alpes-Maritimes, Var, Bouches-du-Rhône, Gard, Hérault, Aude, Pyrénées-Orientales, Pyrénées-Atlantiques, Landes, Gironde, Charente-Maritime, Vendée, Loire-Atlantique, Morbihan, Finistère, Côtes-d'Armor, Ille-et-Vilaine, Manche, Calvados, Seine-Maritime, Somme, Pas-de-Calais, Nord, Korsika.
+* Birleşik Krallık (Kıyı Kontlukları ve Bölgeleri): Cornwall, Devon, Dorset, Hampshire, Sussex, Kent, Essex, Suffolk, Norfolk, Lincolnshire, Yorkshire, Northumberland, Cumbria, Lancashire, Merseyside, Cheshire, Galler kıyıları (Pembrokeshire, Gwynedd vb.), İskoçya kıyıları (Aberdeenshire, Fife, Highland vb.), Kuzey İrlanda kıyıları (Antrim, Down).
+* Almanya (Kıyı Eyaletleri): Aşağı Saksonya (Niedersachsen), Schleswig-Holstein, Mecklenburg-Vorpommern, Hamburg (şehir eyaleti), Bremen (şehir eyaleti).
+* Norveç (Kıyı Eyaletleri/Fylke): Viken, Vestfold og Telemark, Agder, Rogaland, Vestland, Møre og Romsdal, Trøndelag, Nordland, Troms og Finnmark.
+* İsveç (Kıyı İlleri/Län): Norrbotten, Västerbotten, Västernorrland, Gävleborg, Uppsala, Stockholm, Södermanland, Östergötland, Kalmar, Gotland, Blekinge, Skåne, Halland, Västra Götaland.
+* Yunanistan (Kıyı Bölgeleri): Attika, Orta Makedonya, Doğu Makedonya ve Trakya, Teselya, Epir, Batı Yunanistan, İyon Adaları, Mora (Peloponez), Kuzey Ege, Güney Ege, Girit.
+* Hırvatistan (Kıyı İlleri/Županija): İstria, Primorje-Gorski Kotar, Lika-Senj, Zadar, Şibenik-Knin, Split-Dalmaçya, Dubrovnik-Neretva.
+* Portekiz (Kıyı Bölgeleri): Viana do Castelo, Braga, Porto, Aveiro, Coimbra, Leiria, Lizbon, Setubal, Beja, Faro, Azor Adaları, Madeira.
+* Hollanda (Kıyı İlleri): Zeeland, Güney Hollanda (Zuid-Holland), Kuzey Hollanda (Noord-Holland), Flevoland, Friesland, Groningen.
+* Belçika (Kıyı İli): Batı Flandre (West-Vlaanderen).
+* Danimarka (Bölgeler): Hovedstaden, Sjælland, Syddanmark, Midtjylland, Nordjylland.
+* Finlandiya (Kıyı Bölgeleri): Uusimaa, Varsinais-Suomi, Satakunta, Pohjanmaa, Keski-Pohjanmaa, Pohjois-Pohjanmaa, Lappi, Åland.
+* İrlanda (Kıyı Kontlukları): Dublin, Wicklow, Wexford, Waterford, Cork, Kerry, Limerick, Clare, Galway, Mayo, Sligo, Donegal, Leitrim, Louth.
+* Rusya (Avrupa Kıyıları): Krasnodar Krayı (Karadeniz), Rostov Oblastı (Azak Denizi), St. Petersburg ve Leningrad Oblastı (Baltık Denizi), Kaliningrad Oblastı (Baltık Denizi), Murmansk Oblastı, Arhangelsk Oblastı, Nenets Özerk Okrugu (Arktik Okyanusu).
+* Ukrayna (Kıyı Bölgeleri): Odessa, Mikolayiv, Herson, Zaporijya, Donetsk, Kırım Özerk Cumhuriyeti.
+* Bulgaristan (Kıyı İlleri): Dobriç, Varna, Burgaz.
+* Romanya (Kıyı İlleri): Tulcea, Köstence (Constanta).
+* Estonya (Kıyı İlleri): Ida-Viru, Lääne-Viru, Harju, Lääne, Pärnu, Saare, Hiiu.
+* Letonya (Kıyı Bölgeleri): Rucava, Nica, Liepaja, Pavilosta, Alsunga, Ventspils, Dundaga, Roja, Engure, Tukums, Jurmala, Riga, Salacgriva.
+* Litvanya (Kıyı İli): Klaipėda County.
+* Polonya (Kıyı Eyaletleri): Batı Pomeranya (Zachodniopomorskie), Pomeranya (Pomorskie), Warmia-Masuria (Warmińsko-Mazurskie).
+* Arnavutluk (Kıyı İlleri): İşkodra, Leş (Lezhe), Dıraç (Durres), Tiran, Avlonya (Vlore).
+* Karadağ (Kıyı Belediyeleri): Herceg Novi, Kotor, Tivat, Budva, Bar, Ulcinj.
+* Slovenya (Kıyı Bölgesi): Obalno-kraška (Koper, Izola, Piran).
+* Bosna-Hersek: Hersek-Neretva Kantonu (Neum şehri ile denize küçük bir sınırı vardır).
+* İzlanda, Malta, Kıbrıs, Monako: Ada veya şehir devletleri oldukları için tüm bölgeleri/kontlukları deniz kıyısındadır ya da denize doğrudan erişimi vardır.
+
+------------------------------
+## 🌏 ASYA
+
+* Çin (Kıyı Eyaletleri ve Bölgeleri): Liaoning, Hebei, Tianjin, Shandong, Jiangsu, Şanghay, Zhejiang, Fujian, Guangdong, Guangxi, Hainan.
+* Japonya (Kıyı Prefektörlükleri): 47 prefektörlüğün 39'unun denize kıyısı vardır. Başlıcaları: Tokyo, Kanagawa, Osaka, Hokkaido, Chiba, Hyogo, Fukuoka, Shizuoka, Aichi, Miyagi, Okinawa.
+* Güney Kore (Kıyı Eyaletleri ve Şehirleri): Incheon, Busan, Ulsan, Gyeonggi, Güney Chungcheong, Kuzey Jeolla, Güney Jeolla, Güney Gyeongsang, Kuzey Gyeongsang, Gangwon, Jeju.
+* Hindistan (Kıyı Eyaletleri): Gujarat, Maharashtra, Goa, Karnataka, Kerala, Tamil Nadu, Andhra Pradesh, Odisha, Batı Bengal.
+* Endonezya (Kıyı Eyaletleri): Kuzey Sumatra, Cakarta, Doğu Cava, Batı Cava, Bali, Güney Sulawesi, Doğu Kalimantan dahil neredeyse tüm eyaletleri (ada ülkesi).
+* Filipinler (Kıyı İlleri): Metro Manila, Cebu, Davao, Iloilo, Batangas, Cavite, Pangasinan dahil 80'den fazla ili kapsar (ada ülkesi).
+* Vietnam (Kıyı İlleri): Quang Ninh, Haiphong, Thanh Hoa, Da Nang, Khanh Hoa, Ba Ria-Vung Tau, Ho Chi Minh Şehri dahil 28 ili.
+* Tayland (Kıyı İlleri): Bangkok, Phuket, Chonburi (Pattaya), Rayong, Samut Prakan, Surat Thani, Krabi, Songkhla.
+* Malezya (Kıyı Eyaletleri): Selangor, Penang, Johor, Sabah, Sarawak, Terengganu, Pahang, Malakka, Perak, Kedah.
+* Rusya (Asya/Sibirya Kıyıları): Primorsky Krayı, Habarovsk Krayı, Magadan Oblastı, Kamçatka Krayı, Çukotka Özerk Okrugu, Saha Cumhuriyeti (Yakutistan), Krasnoyarsk Krayı, Yamalo-Nenets Özerk Okrugu.
+* Hindistan Yarımadası ve Çevresi:
+* Pakistan (Eyaletler): Sindh, Belucistan.
+   * İran (Kıyı Ostanları/İlleri): Huzistan, Buşehr, Hürmüzgan, Sistan ve Belucistan (Güneydoğu/Deniz kıyısı); Gilan, Mazandaran, Gülistan (Kuzey/Hazar Denizi kıyısı).
+   * Bangladeş (Bölgeler): Chittagong, Khulna, Barisal.
+   * Myanmar (Eyaletler): Rakhine, Ayeyarwady, Yangon, Mon, Tanintharyi.
+* Orta Doğu Kıyı İlleri:
+* Suudi Arabistan (Bölgeler): Mekke (Cidde), Medine, Tebük, Cizan, Asir (Kızıldeniz); Doğu Bölgesi (Dammam/Basra Körfezi).
+   * Birleşik Arap Emirlikleri (Emirlikler): Abu Dabi, Dubai, Şarika, Acman, Ümmü El Kayveyn, Resü'l-Hayme, Füceyre.
+   * Umman (Bölgeler): Maskat, El Batinah, Müsendem, Eş Şarkiya, Zofar.
+   * Yemen (Valilikler): Aden, Hudeyde, Taiz, Abyan, Şebve, Hadramut, El Mahre.
+   * İsrail (Bölgeler): Tel Aviv, Hayfa, Merkez Bölge, Güney Bölge (Eilat).
+   * Lübnan (Valilikler): Beyrut, Lübnan Dağı, Kuzey Lübnan, Güney Lübnan.
+   * Suriye (Valilikler): Lazkiye, Tartus.
+   * Irak: Basra Valiliği (Körfeze açılan tek il).
+   * Gürcistan (Bölgeler): Acara Özerk Cumhuriyeti (Batum), Guria, Samegrelo-Zemo Svaneti, Abhazya.
+* Singapur, Maldivler, Bahreyn, Katar, Kuveyt, Brunei, Doğu Timor: Küçük yüzölçümlü veya ada ülkeleri olduklarından tüm ana idari merkezleri deniz sınırına sahiptir.
+
+------------------------------
+## 🌎 KUZEY VE ORTA AMERİKA
+
+* Amerika Birleşik Devletleri (Kıyı Eyaletleri): Maine, New Hampshire, Massachusetts, Rhode Island, Connecticut, New York, New Jersey, Delaware, Maryland, Virginia, Kuzey Carolina, Güney Carolina, Georgia, Florida, Alabama, Mississippi, Louisiana, Texas, California, Oregon, Washington, Alaska, Hawaii.
+* Kanada (Kıyı Eyaletleri): British Columbia (Pasifik); New Brunswick, Nova Scotia, Prince Edward Island, Newfoundland ve Labrador, Quebec (Atlantik); Nunavut, Northwest Territories, Yukon (Arktik).
+* Meksika (Kıyı Eyaletleri): Baja California, Baja California Sur, Sonora, Sinaloa, Nayarit, Jalisco, Colima, Michoacán, Guerrero, Oaxaca, Chiapas (Pasifik); Tamaulipas, Veracruz, Tabasco, Campeche, Yucatán, Quintana Roo (Meksika Körfezi ve Karayipler).
+* Küba, Jamaika, Bahamalar, Haiti, Dominik Cumhuriyeti, Porto Riko: Tüm illeri/departmanları ya sahil şeridindedir ya da denize doğrudan erişimi olan küçük ada idari birimleridir.
+* Orta Amerika Ülkeleri:
+* Kosta Rika (İller): Puntarenas, Guanacaste (Pasifik); Limón (Karayip).
+   * Panama (İller): Panama, Colón, Bocas del Toro, Chiriquí, Coclé, Darién, Los Santos, Veraguas.
+   * Guatemala (Departmanlar): İzabal (Karayip); San Marcos, Retalhuleu, Suchitepéquez, Escuintla, Santa Rosa (Pasifik).
+   * Honduras (Departmanlar): Cortés, Atlántida, Colón, Gracias a Dios, Islas de la Bahía (Karayip); Choluteca, Valle (Pasifik).
+   * Nikaragua (Bölgeler/İller): Costa Caribe Norte, Costa Caribe Sur (Karayip); Chinandega, León, Managua, Carazo, Rivas (Pasifik).
+   * El Salvador (Departmanlar): Ahuachapán, Sonsonate, La Libertad, La Paz, San Vicente, Usulután, San Miguel, La Unión (Tamamı Pasifik).
+   * Belize (İller): Belize, Corozal, Stann Creek, Toledo.
+
+------------------------------
+## 🌎 GÜNEY AMERİKA
+
+* Brezilya (Kıyı Eyaletleri): Amapá, Pará, Maranhão, Piauí, Ceará, Rio Grande do Norte, Paraíba, Pernambuco, Alagoas, Sergipe, Bahia, Espírito Santo, Rio de Janeiro, São Paulo, Paraná, Santa Catarina, Rio Grande do Sul.
+* Arjantin (Kıyı Eyaletleri/Eyaletler): Buenos Aires, Río Negro, Chubut, Santa Cruz, Tierra del Fuego (Ateş Toprakları).
+* Şili (Bölgeler): 16 bölgesinden neredeyse tamamının Büyük Okyanus'a kıyısı vardır (Örn: Antofagasta, Valparaíso, Biobío, Los Lagos, Magallanes). Sadece "Santiago Metropolitan" bölgesi içeride kalır.
+* Peru (Bölgeler): Tumbes, Piura, Lambayeque, La Libertad, Ancash, Lima, Ica, Arequipa, Moquegua, Tacna.
+* Kolombiya (Departmanlar): La Guajira, Magdalena, Atlántico, Bolívar, Sucre, Córdoba, Antioquia, Chocó (Karayip); Valle del Cauca, Cauca, Nariño (Pasifik).
+* Venezuela (Eyaletler): Zulia, Falcón, Carabobo, Aragua, La Guaira, Miranda, Anzoátegui, Sucre, Monagas, Delta Amacuro, Nueva Esparta.
+* Ekvador (İller): Esmeraldas, Manabí, Guayas, Santa Elena, El Oro, Galápagos.
+* Uruguay (Departmanlar): Colonia, San José, Montevideo, Canelones, Maldonado, Rocha.
+* Guyana ve Surinam: Tüm kıyı eyaletleri/bölgeleri (Örn: Paramaribo, Demerara) Atlas Okyanusu'na açılır.
+
+------------------------------
+## 🌍 AFRİKA
+
+* Mısır (Kıyı Valilikleri): İskenderiye, Beheyre, Kafr El-Şeyh, Dekahliye, Dimyat, Port Said, Kuzey Sina, Güney Sina, Süveyş, İsmailiye, Kızıldeniz (Red Sea), Matruh.
+* Güney Afrika (Kıyı Eyaletleri): Western Cape, Eastern Cape, KwaZulu-Natal, Northern Cape.
+* Fas (Bölgeler): Tanger-Tetouan-Al Hoceima, L'Oriental, Rabat-Salé-Kénitra, Casablanca-Settat, Marrakech-Safi, Souss-Massa, Guelmim-Oued Noun, Laâyoune-Sakia El Hamra, Dakhla-Oued Ed-Dahab.
+* Cezayir (Kıyı İlleri/Wilaya): Tarf, Annaba, Skikda, Jigel, Bejaia, Tizi Vuzu, Boumerdes, Cezayir, Tipaza, Chlef, Mostaganem, Oran, Ain Temouchent, Tlemcen.
+* Tunus (Kıyı Valilikleri): Medenin, Gabes, Sfax, Mahdia, Monastir, Sousse, Nabeul, Ben Arous, Tunus, Ariana, Bizerte, Béja, Jendouba.
+* Libya (Kıyı Şehirleri/Bölgeleri): Nuqat al Khams, Zaviye, Trablus, Al Jafara, Al Marqab, Misrata, Sirte, Ajdabiya, Bingazi, Al Marj, Cebel El Ahdar, Derne, Tobruk.
+* Nijerya (Kıyı Eyaletleri): Lagos, Ogun, Ondo, Delta, Bayelsa, Rivers, Akwa Ibom, Cross River.
+* Kenya (Kıyı Bölgeleri): Mombasa, Kwale, Kilifi, Tana River, Lamu.
+* Tanzanya (Kıyı Bölgeleri): Tanga, Pwani, Darüsselam, Lindi, Mtwara, Pemba ve Zanzibar adaları.
+* Angola (Kıyı İlleri): Cabinda, Zaire, Bengo, Luanda, Cuanza Sul, Benguela, Namibe.
+* Mozambik (Kıyı İlleri): Maputo, Gaza, Inhambane, Sofala, Zambezia, Nampula, Cabo Delgado.
+* Senegal (Kıyı Bölgeleri): Saint-Louis, Louga, Thiès, Dakar, Fatick, Ziguinchor.
+* Fildişi Sahili (Bölgeler): Grands-Ponts, San-Pédro, Sud-Comoé, Gbokle.
+* Gana (Kıyı Bölgeleri): Western, Central, Greater Accra, Volta.
+* Somali: Adal, Maroodi Jeex, Sahil, Sanaag, Bari, Nugal, Mudug, Galguduud, Shabeellaha Dhexe, Banaadir, Shabeellaha Hoose, Jubbada Dhexe, Jubbada Hoose (Afrika'nın en uzun sahil şeritlerinden biridir).
+* Madagaskar, Morityus, Seyşeller, Yeşil Burun, Sao Tome ve Principe, Komorlar: Ada ülkeleri olduklarından tüm eyalet, bölge veya adaları okyanusla çevrilidir.
+
+------------------------------
+## 🇦🇺 OKYANUSYA
+
+* Avustralya (Eyaletler): New South Wales, Victoria, Queensland, South Australia, Western Australia, Tasmania, Northern Territory (Sadece "Australian Capital Territory" yani Canberra bölgesi içeridedir).
+* Yeni Zelanda (Bölgeler): Northland, Auckland, Waikato, Bay of Plenty, Gisborne, Hawke's Bay, Taranaki, Manawatu-Whanganui, Wellington, Tasman, Nelson, Marlborough, West Coast, Canterbury, Otago, Southland.
+* Papua Yeni Gine (Kıyı İlleri): Western, Gulf, Central, Milne Bay, Oro, Morobe, Madang, East Sepik, West Sepik, Manus, New Ireland, East New Britain, West New Britain, Bougainville.
+* Fiji, Solomon Adaları, Vanuatu, Samoa, Tonga, Kiribati, Tuvalu, Marshall Adaları, Palau, Mikronezya, Nauru: Bu ülkelerin tamamı Pasifik Okyanusu'ndaki takımadalardan ve adalardan oluşur. Bu sebeple tüm idari bölge, il ve kontlukları istisnasız okyanus sınırlarındadır.
+
+------------------------------
