@@ -673,8 +673,10 @@ const COUNTRY_CENTROID_OVERRIDES: Record<string, { x: number; y: number; bw?: nu
   HRV: { x: 1645, y: 372 }, // Croatia — fine-tuned position
   // Norway: Bouvet Island inflates bh to ~1125px → forces auto-vertical.
   // Override with mainland bbox (~5-28°E, 57-71°N): bw=192, bh=117 → bh/bw=0.61 → horizontal.
-  NOR: { x: 1570, y: 238, bw: 192, bh: 117 }, // shifted left ~13px
-  SWE: { x: 1620, y: 233 }, // ~14.9°E 62°N
+  // NOR+SWE: 75 world-px apart → no visual overlap even at high zoom.
+  // SWE bw=20 → byWidth(3.67k) < byZoom(4k): Sweden font slightly smaller than Norway.
+  NOR: { x: 1555, y: 238, bw: 192, bh: 117 },
+  SWE: { x: 1630, y: 233, bw: 20,  bh: 112 },
   // Netherlands: Caribbean territories (Curaçao ~70°W) inflate bw to ~641px.
   // Override with mainland bbox (~3-7°E, 50.75-53.5°N): bw=33, bh=23.
   // NLD centroid: ~5.3°E 52.1°N → x=(180+5.3)/360*3000=1544, y=(90-52.1)/180*1500=316
