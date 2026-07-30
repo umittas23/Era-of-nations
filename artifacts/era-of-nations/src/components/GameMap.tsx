@@ -2108,40 +2108,40 @@ export function GameMap({
     }
     if (useMultiply) ctx.globalCompositeOperation = "source-over";
 
-    // ── Occupation stripes overlay (red diagonal hatching) ───────────────
-    // Perf: build ONE union Path2D for all occupied provinces, then draw the
-    // stripe lines a single time through that clip — O(stripes) instead of
-    // O(provinces × stripes), which was the source of lag with many conquests.
+    // ── Occupation overlay (tinted with occupying country's color) ──────────
+    // No red stripes — each occupied province gets a light tint of the
+    // occupying country's own color (white wash + semi-transparent country fill).
     if (snap.occupiedProvinces) {
       const provPaths = snap.featureCollection?.provincePathStrings;
       if (provPaths) {
         const entries = Object.entries(snap.occupiedProvinces);
         if (entries.length > 0) {
-          const unionPath = new Path2D();
-          for (const [pid] of entries) {
-            const d = provPaths.get(pid);
-            if (!d) continue;
-            unionPath.addPath(getP2D(`occ-${pid}`, d));
+          // Group by occupying country so each iso3 gets one batched fill pass
+          const byOccupier = new Map<string, string[]>();
+          for (const [pid, info] of entries) {
+            const list = byOccupier.get(info.byCountry) ?? [];
+            list.push(pid);
+            byOccupier.set(info.byCountry, list);
           }
-          ctx.save();
-          // Red base fill for all provinces at once
-          ctx.fillStyle = "rgba(180,20,20,0.18)";
-          ctx.globalAlpha = 0.42;
-          ctx.fill(unionPath);
-          // Clip to union, then draw all stripes in one batched pass
-          ctx.clip(unionPath);
-          ctx.strokeStyle = "#cc2020";
-          ctx.lineWidth = 1.8 / d3K;
-          const step = 7 / d3K;
-          const range = WIDTH + HEIGHT;
-          ctx.beginPath();
-          for (let i = -range; i < range * 2; i += step) {
-            ctx.moveTo(i, 0);
-            ctx.lineTo(i + HEIGHT, HEIGHT);
+          for (const [iso3, pids] of byOccupier) {
+            const baseColor = colorForCountry(iso3);
+            const unionPath = new Path2D();
+            for (const pid of pids) {
+              const d = provPaths.get(pid);
+              if (!d) continue;
+              unionPath.addPath(getP2D(`occ-${pid}`, d));
+            }
+            ctx.save();
+            // Pass 1: white wash to lighten
+            ctx.fillStyle = "rgba(255,255,255,0.40)";
+            ctx.fill(unionPath);
+            // Pass 2: country color at low opacity → combined effect is a light tint
+            ctx.fillStyle = baseColor;
+            ctx.globalAlpha = 0.40;
+            ctx.fill(unionPath);
+            ctx.globalAlpha = 1;
+            ctx.restore();
           }
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-          ctx.restore();
         }
       }
     }
