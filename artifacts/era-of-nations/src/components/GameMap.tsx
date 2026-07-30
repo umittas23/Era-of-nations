@@ -2222,9 +2222,9 @@ export function GameMap({
       const szFontSzB = 9 / Math.sqrt(d3K);
       const bosphFontSz = szFontSzB * 0.6;
       const szAlphaB = Math.min(1, (d3K - 3) / 0.8) * 0.88;
-      const northPt = projection([29.02, 41.22] as [number, number]);
-      const southPt = projection([28.97, 40.97] as [number, number]);
-      const midPt   = projection([29.00, 41.04] as [number, number]);
+      const northPt = projection([29.12, 41.22] as [number, number]);
+      const southPt = projection([28.98, 40.97] as [number, number]);
+      const midPt   = projection([29.07, 41.10] as [number, number]);
       if (northPt && southPt && midPt) {
         const straitAngle = Math.atan2(
           northPt[1] - southPt[1],
