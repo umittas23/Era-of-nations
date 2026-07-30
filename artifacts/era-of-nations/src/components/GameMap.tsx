@@ -2077,6 +2077,11 @@ export function GameMap({
   }
 
   // ── Resize canvases to match container ──────────────────────────────────
+  // Cache last known container size so resizeCanvases() can skip the setViewParams
+  // call (which triggers a React re-render) when nothing has changed.  drawBase()
+  // calls resizeCanvases() on every zoom/pan frame; without this guard every frame
+  // produces a new viewParams object → React re-renders GameMap with new props.
+  const lastResizeDimRef = useRef({ w: 0, h: 0, dpr: 0 });
   const resizeCanvases = useCallback(() => {
     const container = containerRef.current;
     const base = baseCanvasRef.current;
@@ -2090,7 +2095,12 @@ export function GameMap({
       base.width  = Math.round(w * dpr);  base.height  = Math.round(h * dpr);
       dyn.width   = Math.round(w * dpr);  dyn.height   = Math.round(h * dpr);
     }
-    // Keep view params in sync so screen-space label placement is accurate
+    // Keep view params in sync — but ONLY when dimensions actually changed.
+    // Previously this always called setViewParams, causing a React re-render
+    // on every drawBase call (every zoom/pan frame, ~60 fps).
+    const last = lastResizeDimRef.current;
+    if (last.w === w && last.h === h && last.dpr === dpr) return;
+    lastResizeDimRef.current = { w, h, dpr };
     const cssScale = Math.min(w / WIDTH, h / HEIGHT);
     setViewParams({
       cssScale,
@@ -3623,10 +3633,18 @@ export function GameMap({
   }, [featureCollection, centerOnIso3, pathGen, ownership]);
 
   // ── Mouse move: O(1) province hover via picking canvas ───────────────────
+  // Guard: only call setHoveredPid when the hovered province actually changes.
+  // Without this guard, every mouse movement (60-120 Hz) triggers a React
+  // re-render of the entire GameMap component — all useMemos and child renders —
+  // even when the mouse stays inside the same province for seconds.
+  const lastHoverRef = useRef<string | null>(null);
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
     if (dragStartRef.current) return; // box-select in progress
     const hit = getProvinceAtScreen(e.clientX, e.clientY);
-    setHoveredPid(hit?.pid ?? null);
+    const pid = hit?.pid ?? null;
+    if (pid === lastHoverRef.current) return; // same province — skip React re-render
+    lastHoverRef.current = pid;
+    setHoveredPid(pid);
     // Q+building province hover-select is handled entirely by the native mousemove listener
     // in the box-select useEffect (uses refs, no stale closure issues).
   }, [getProvinceAtScreen]);

@@ -1710,16 +1710,28 @@ export function resolveArmyAttack(
 export function advanceArmyMovement(state: GameState, speedFraction: number): boolean {
   if (!state.armies) return false;
   let moved = false;
+
+  // ── O(n) province→armies index ──────────────────────────────────────────────
+  // Previously every moving army called Object.values(state.armies) to find
+  // enemies in its province — O(n²) for n armies. Pre-building this map once
+  // reduces the whole function to O(n) regardless of army count.
+  const armiesByProvince = new Map<string, ArmyState[]>();
+  for (const a of Object.values(state.armies)) {
+    const bucket = armiesByProvince.get(a.provinceId);
+    if (bucket) bucket.push(a);
+    else armiesByProvince.set(a.provinceId, [a]);
+  }
+
   for (const army of Object.values(state.armies)) {
     if (army.order.type !== "move") continue;
 
     // Armies actively fighting (enemy in same province) must not move —
     // they are locked in combat until one side is eliminated or retreats.
     const warsOfArmy = state.warsByCountry?.[army.countryIso3] ?? [];
-    const isEngaged = Object.values(state.armies!).some(
+    const provinceMates = armiesByProvince.get(army.provinceId) ?? [];
+    const isEngaged = provinceMates.some(
       (other) =>
         other.id !== army.id &&
-        other.provinceId === army.provinceId &&
         warsOfArmy.includes(other.countryIso3),
     );
     if (isEngaged) continue;
@@ -1799,8 +1811,9 @@ export function advanceArmyMovement(state: GameState, speedFraction: number): bo
 
             // Düşman ile temas: dur, savaş beklenmesi için hold'a geç
             const wars = state.warsByCountry?.[army.countryIso3] ?? [];
-            const hasEnemy = Object.values(state.armies!).some(
-              (other) => other.id !== army.id && other.provinceId === nextZoneId && wars.includes(other.countryIso3),
+            const nextZoneMates = armiesByProvince.get(nextZoneId) ?? [];
+            const hasEnemy = nextZoneMates.some(
+              (other) => other.id !== army.id && wars.includes(other.countryIso3),
             );
             if (hasEnemy) army.order = { type: "hold" };
           }
@@ -1866,8 +1879,9 @@ export function advanceArmyMovement(state: GameState, speedFraction: number): bo
       // Stop immediately when entering a province that has enemy armies.
       // They will fight on the next tickMilitary auto-combat pass.
       const wars = state.warsByCountry?.[army.countryIso3] ?? [];
-      const hasEnemy = Object.values(state.armies!).some(
-        (other) => other.id !== army.id && other.provinceId === nextProvinceId && wars.includes(other.countryIso3),
+      const nextProvMates = armiesByProvince.get(nextProvinceId) ?? [];
+      const hasEnemy = nextProvMates.some(
+        (other) => other.id !== army.id && wars.includes(other.countryIso3),
       );
       if (hasEnemy) {
         army.order = { type: "hold" };

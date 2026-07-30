@@ -289,15 +289,29 @@ export default function Game() {
     return ids;
   }, [state, selectedSourceProvinceId]);
 
-  const stats = useMemo(
-    () => computeCountryStats(state, playerCountryIso3, gameDayOffset),
-    [state, playerCountryIso3, gameDayOffset],
-  );
+  // ── Throttled stats/eco: max 2 Hz ──────────────────────────────────────────
+  // computeCountryStats and countryEconomySnapshot both iterate all ~4000
+  // provinces. Recomputing them on every tick (up to 5 Hz) burns ~2-5 ms of
+  // main-thread time per second for display-only values. Throttle to 2 Hz
+  // (every other tick at speed 1, or every 500 ms) — the HUD feels instant
+  // because treasury/army values don't visibly flicker at 2 Hz.
+  const statsCache = useRef<{
+    stats: ReturnType<typeof computeCountryStats>;
+    ecoDetails: { agriIncome: number; tradeIncome: number; totalIncome: number; armyExp: number; mgmtExp: number; totalExp: number; dailyBal: number } | undefined;
+    lastDayOffset: number;
+  }>({
+    stats: { totalPop: 0, totalArmy: 0, treasury: 0, diplomacy: 0, oil: 0 },
+    ecoDetails: undefined,
+    lastDayOffset: -1,
+  });
 
-  const ecoDetails = useMemo(() => {
-    if (!state || !playerCountryIso3) return undefined;
+  // Recompute at most once every 2 real game-day ticks (≈ 2 Hz at speed 1,
+  // still ≈ 2 Hz at speed 5 because tick frequency also increases 5×).
+  const statsNeedUpdate = gameDayOffset - statsCache.current.lastDayOffset >= 2 || statsCache.current.lastDayOffset < 0;
+  if (statsNeedUpdate && state && playerCountryIso3) {
+    statsCache.current.stats = computeCountryStats(state, playerCountryIso3, gameDayOffset);
     const eco = countryEconomySnapshot(state, playerCountryIso3);
-    return {
+    statsCache.current.ecoDetails = {
       agriIncome: eco.agriculture,
       tradeIncome: eco.trade,
       totalIncome: eco.agriculture + eco.trade,
@@ -306,7 +320,10 @@ export default function Game() {
       totalExp: eco.armyUpkeep + eco.management,
       dailyBal: eco.balance,
     };
-  }, [state, playerCountryIso3]);
+    statsCache.current.lastDayOffset = gameDayOffset;
+  }
+  const stats = state && playerCountryIso3 ? statsCache.current.stats : { totalPop: 0, totalArmy: 0, treasury: 0, diplomacy: 0, oil: 0 };
+  const ecoDetails = state && playerCountryIso3 ? statsCache.current.ecoDetails : undefined;
 
   const handleLoadSlot = useCallback((slot: SaveSlot) => {
     loadFromSlot(slot);
