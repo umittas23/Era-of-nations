@@ -2186,12 +2186,12 @@ export function GameMap({
     if (d3K >= 1.5 && snap.provinceCentroidMap.size > 0) {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const szFontSz = Math.min(8.5, 6.5 / d3K);
-      const szAlpha  = Math.min(1, (d3K - 1.5) / 0.5) * 0.72;
+      const szFontSz = Math.min(20, 16 / d3K);
+      const szAlpha  = Math.min(1, (d3K - 1.5) / 0.5) * 0.82;
       ctx.globalAlpha = szAlpha;
       ctx.font = `italic 600 ${szFontSz}px 'Cinzel', Georgia, serif`;
       ctx.strokeStyle = "rgba(2,10,22,0.88)";
-      ctx.lineWidth   = 2.2 / d3K;
+      ctx.lineWidth   = 3.5 / d3K;
       ctx.lineJoin    = "round";
       for (const sz of SEA_ZONES) {
         const pos = snap.provinceCentroidMap.get(sz.id);
