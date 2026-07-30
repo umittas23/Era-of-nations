@@ -3424,22 +3424,23 @@ export function GameMap({
         return !(event as MouseEvent).ctrlKey && !(event as MouseEvent).button;
       })
       .on("zoom", (event) => {
-        // Mark gesture active; reset settle-timer on every event.
-        // drawBase skips province borders + occupation stripes while gesturing,
-        // then a full-quality redraw fires 150 ms after the last zoom event.
-        isGesturingRef.current = true;
-        if (gestureTimeoutRef.current !== null) clearTimeout(gestureTimeoutRef.current);
-        gestureTimeoutRef.current = setTimeout(() => {
-          gestureTimeoutRef.current = null;
-          isGesturingRef.current = false;
-          drawBase(); // full-quality settle redraw
-        }, 150);
+        // Only skip expensive work when the zoom LEVEL is actually changing.
+        // Pure pan (k unchanged) keeps borders visible; only wheel/pinch zoom triggers the skip.
+        const kk = event.transform.k;
+        if (kk !== d3TransformRef.current.k) {
+          isGesturingRef.current = true;
+          if (gestureTimeoutRef.current !== null) clearTimeout(gestureTimeoutRef.current);
+          gestureTimeoutRef.current = setTimeout(() => {
+            gestureTimeoutRef.current = null;
+            isGesturingRef.current = false;
+            drawBase(); // full-quality settle redraw after zoom gesture
+          }, 150);
+        }
 
         const rect = container.getBoundingClientRect();
         const s    = viewBoxScale(rect);
         const tx   = event.transform.x * s;
         const ty   = event.transform.y * s;
-        const kk   = event.transform.k;
         // Store raw d3 transform (CSS px) for canvas drawing math
         d3TransformRef.current = { x: event.transform.x, y: event.transform.y, k: kk };
         latest = { x: tx, y: ty, k: kk };
