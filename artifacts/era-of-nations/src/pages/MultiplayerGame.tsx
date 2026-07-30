@@ -2169,6 +2169,12 @@ export default function MultiplayerGame() {
         setState((prev) => prev ? {
           ...current,
           armies: hasArmyChange ? { ...armiesNow } : (prev.armies ?? armiesNow),
+          // Always create a new occupiedProvinces reference so GameMap's
+          // drawBase useEffect (which uses referential equality as its trigger)
+          // detects in-place engine mutations (occupation timer completions).
+          // Without this spread the reference stays the same across broadcasts
+          // and the stripes never appear until the next commitState() call.
+          occupiedProvinces: { ...(current.occupiedProvinces ?? {}) },
         } : prev);
         if (perfNow - lastDayOffsetUpdate >= 1000) {
           lastDayOffsetUpdate = perfNow;

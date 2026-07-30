@@ -1564,6 +1564,19 @@ export function GameMap({
     [featureCollection],
   );
 
+  // ── Current province owners — used to hide labels of fully-conquered nations ─
+  // Derived from ownership (peace-deal transfers) so that when a country loses
+  // every province, its map label disappears immediately.  Applies to both SP
+  // and MP (GameMap is the same component in both modes).
+  const currentOwners = useMemo(() => {
+    const owners = new Set<string>();
+    for (const { f } of provincePathData) {
+      const pid = f.properties.id;
+      owners.add(ownership?.[pid] ?? f.properties.adm0_a3);
+    }
+    return owners;
+  }, [provincePathData, ownership]);
+
   // ── Country fill layer ───────────────────────────────────────────────────
   const countryFillLayer = useMemo(() => {
     const groups = new Map<string, string[]>();
@@ -1902,6 +1915,10 @@ export function GameMap({
     const placed: { iso3: string; x: number; y: number; name: string; vertical: boolean; bw: number; bh: number }[] = [];
     const candidates = countryCentroids
       .filter((c) => {
+        // Hide labels of countries that no longer own any provinces (e.g. fully
+        // conquered via peace deal).  currentOwners is built from the live
+        // ownership map so it updates immediately after a peace transfer.
+        if (!currentOwners.has(c.iso3)) return false;
         const minArea = COUNTRY_MIN_AREA_OVERRIDES[c.iso3] ?? COUNTRY_MIN_AREA;
         return (countryAreas.get(c.iso3) ?? 0) * kLabelQ * kLabelQ >= minArea;
       })
@@ -1927,7 +1944,7 @@ export function GameMap({
       }
     }
     return placed;
-  }, [showCountryLabels, countryCentroids, countryAreas, kLabelQ, viewParams.cssScale]);
+  }, [showCountryLabels, countryCentroids, countryAreas, kLabelQ, viewParams.cssScale, currentOwners]);
 
   const visibleCountryLabels = useMemo(() => {
     const { x: tx, y: ty } = transform;
