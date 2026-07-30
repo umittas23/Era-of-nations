@@ -3397,16 +3397,28 @@ export function GameMap({
     // If the user releases the mouse outside the window (or focus switches to
     // another element), the browser never delivers the `mouseup` to d3-zoom and
     // the map keeps panning on every mousemove even without holding a button.
-    // Fix: on every window-level mousemove, check event.buttons. If no button is
-    // held but d3-zoom is still in a drag, fire a synthetic mouseup on the
-    // container so d3-zoom can clean up its internal drag state.
+    //
+    // Fix: track the real pointerId from pointerdown so the synthetic pointerup
+    // carries the same ID that d3-zoom is watching. Without matching IDs,
+    // d3-zoom ignores the synthetic event and the drag stays stuck.
+    let activePointerId = 0;
+    const onContainerPointerDown = (e: PointerEvent) => { activePointerId = e.pointerId; };
+    container.addEventListener("pointerdown", onContainerPointerDown);
+
     const onGlobalMouseMove = (e: MouseEvent) => {
       if (e.buttons === 0) {
-        // No button is held — if d3-zoom is mid-drag, release it.
+        // No button is held — if d3-zoom is mid-drag, release it with the
+        // correct pointerId so d3-zoom's internal handler recognises the event.
         container.dispatchEvent(new PointerEvent("pointerup", {
           bubbles: true, cancelable: true,
           clientX: e.clientX, clientY: e.clientY,
           button: 0, buttons: 0,
+          pointerId: activePointerId,
+        }));
+        container.dispatchEvent(new PointerEvent("pointercancel", {
+          bubbles: true, cancelable: true,
+          clientX: e.clientX, clientY: e.clientY,
+          pointerId: activePointerId,
         }));
         container.dispatchEvent(new MouseEvent("mouseup", {
           bubbles: true, cancelable: true,
@@ -3421,6 +3433,7 @@ export function GameMap({
       el.on(".zoom", null);
       zoomRef.current = null;
       if (rafId != null) cancelAnimationFrame(rafId);
+      container.removeEventListener("pointerdown", onContainerPointerDown);
       window.removeEventListener("mousemove", onGlobalMouseMove);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
