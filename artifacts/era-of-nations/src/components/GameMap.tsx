@@ -2152,10 +2152,12 @@ export function GameMap({
             const baseColor = fillByIso3.get(info.byCountry) ?? colorForCountry(info.byCountry);
             const cx = centroid.x, cy = centroid.y;
 
-            // Clip to province shape, then draw 4 parallel 45° stripes
-            const spacing  = 10 / d3K;   // ~10 CSS px between stripe centres
-            const halfLen  = 40 / d3K;   // half-length of each line
-            const lw       = 3.5 / d3K;  // line width
+            // Fixed CSS-px sizes: divide by (d3K * cssScale) so stripes always
+            // appear the same physical size on screen regardless of zoom/container.
+            const ks = d3K * cssScale;
+            const spacing  = 12 / ks;   // 12 CSS px between stripe centres
+            const halfLen  = 40 / ks;   // 40 CSS px half-length
+            const lw       = 3.5 / ks;  // 3.5 CSS px line width
             const N        = 4;
             const totalSpan = spacing * (N - 1);
             const startOff  = -totalSpan / 2;
