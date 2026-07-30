@@ -643,7 +643,7 @@ const HEIGHT = 1500;
 // Province borders only show when zoomed in ≥ 4× (hides them at world view)
 // Province borders hidden when d3K < SOLID_ZOOM (far view = country-only).
 // User explicitly asked for no province lines at world zoom.
-const SOLID_ZOOM = 17.0;
+const SOLID_ZOOM = 8.0;   // province borders visible at lower zoom (was 17.0)
 // ── Label thresholds ─────────────────────────────────────────────────────────
 // Strict LOD — province labels appear with province borders (SOLID_ZOOM):
 //   k < 0.4          → nothing

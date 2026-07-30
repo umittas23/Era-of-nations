@@ -19,10 +19,10 @@ export const GRATICULE_COLOR = "rgba(100, 150, 185, 0.13)";
 export const COUNTRY_BORDER_COLOR       = "#05050a";
 export const COUNTRY_BORDER_GLOW_COLOR  = "rgba(220, 210, 185, 0.32)";
 
-/** Province borders — sharp dark line, clearly visible at zoom ≥ SOLID_ZOOM.
- *  Two-pass: dark shadow then bright hair-line highlight for a crisp bevel. */
-export const PROVINCE_BORDER_COLOR      = "rgba(0, 0, 10, 0.96)";
-export const PROVINCE_BORDER_HI_COLOR   = "rgba(255, 248, 225, 0.22)";
+/** Province borders — bright outline on top of any country fill.
+ *  Pass 1: thick warm-white line. Pass 2: thin dark core for crispness. */
+export const PROVINCE_BORDER_COLOR      = "rgba(255, 245, 200, 0.75)";
+export const PROVINCE_BORDER_HI_COLOR   = "rgba(0, 0, 0, 0.85)";
 
 /** Sea zone borders — not drawn (transparent). */
 export const SEA_ZONE_BORDER_COLOR = "rgba(0, 0, 0, 0)";
@@ -35,8 +35,8 @@ export const RIVER_COLOR_MINOR = "rgba(52, 102, 152, 0.72)";
 export const STROKE_WIDTH = {
   countryBorder:      2.4,   // crisp pass — thicker for a bold political boundary
   countryBorderGlow:  6.0,   // soft glow pass (wider, transparent)
-  provinceBorder:     1.1,   // sharper province lines (was 0.70)
-  provinceBorderHi:   0.55,  // highlight hair-line (was 0.35)
+  provinceBorder:     2.0,   // thick warm-white outer line (pass 1)
+  provinceBorderHi:   0.7,   // thin dark core on top (pass 2)
   riverMajor:         1.4,
   riverMinor:         0.75,
   lakeBorder:         0.45,
