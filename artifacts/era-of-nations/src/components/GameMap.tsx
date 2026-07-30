@@ -709,6 +709,21 @@ function fadeIn(k: number, start: number, end: number): number {
   return Math.min(1, Math.max(0, (k - start) / (end - start)));
 }
 
+/** Blend a hex color toward white by `amount` (0 = original, 1 = white). */
+function lightenHex(hex: string, amount: number): string {
+  const c = hex.replace("#", "");
+  const full = c.length === 3
+    ? c.split("").map((x) => x + x).join("")
+    : c;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  const lr = Math.round(r + (255 - r) * amount);
+  const lg = Math.round(g + (255 - g) * amount);
+  const lb = Math.round(b + (255 - b) * amount);
+  return `#${lr.toString(16).padStart(2, "0")}${lg.toString(16).padStart(2, "0")}${lb.toString(16).padStart(2, "0")}`;
+}
+
 const graticuleGen = geoGraticule();
 
 // ── Helpers (same as SVG version) ────────────────────────────────────────────
@@ -2108,15 +2123,19 @@ export function GameMap({
     }
     if (useMultiply) ctx.globalCompositeOperation = "source-over";
 
-    // ── Occupation overlay (tinted with occupying country's color) ──────────
-    // No red stripes — each occupied province gets a light tint of the
-    // occupying country's own color (white wash + semi-transparent country fill).
+    // ── Occupation overlay (light tint of occupying country's real color) ────
+    // Uses the actual displayed fill (incl. custom/player colors) from
+    // countryFillLayer, lightened 60% toward white for a clearly pale tone.
     if (snap.occupiedProvinces) {
       const provPaths = snap.featureCollection?.provincePathStrings;
       if (provPaths) {
         const entries = Object.entries(snap.occupiedProvinces);
         if (entries.length > 0) {
-          // Group by occupying country so each iso3 gets one batched fill pass
+          // Build iso3 → actual fill color map from countryFillLayer
+          const fillByIso3 = new Map<string, string>();
+          for (const c of snap.countryFillLayer) fillByIso3.set(c.iso3, c.fill);
+
+          // Group by occupying country for one batched fill pass per occupier
           const byOccupier = new Map<string, string[]>();
           for (const [pid, info] of entries) {
             const list = byOccupier.get(info.byCountry) ?? [];
@@ -2124,7 +2143,8 @@ export function GameMap({
             byOccupier.set(info.byCountry, list);
           }
           for (const [iso3, pids] of byOccupier) {
-            const baseColor = colorForCountry(iso3);
+            const baseColor = fillByIso3.get(iso3) ?? colorForCountry(iso3);
+            const lightColor = lightenHex(baseColor, 0.60);
             const unionPath = new Path2D();
             for (const pid of pids) {
               const d = provPaths.get(pid);
@@ -2132,12 +2152,8 @@ export function GameMap({
               unionPath.addPath(getP2D(`occ-${pid}`, d));
             }
             ctx.save();
-            // Pass 1: white wash to lighten
-            ctx.fillStyle = "rgba(255,255,255,0.40)";
-            ctx.fill(unionPath);
-            // Pass 2: country color at low opacity → combined effect is a light tint
-            ctx.fillStyle = baseColor;
-            ctx.globalAlpha = 0.40;
+            ctx.fillStyle = lightColor;
+            ctx.globalAlpha = 0.82;
             ctx.fill(unionPath);
             ctx.globalAlpha = 1;
             ctx.restore();
