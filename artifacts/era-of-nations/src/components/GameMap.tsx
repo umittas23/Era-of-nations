@@ -1973,6 +1973,7 @@ export function GameMap({
     occupiedProvinces, occupationTimers, liberationTimers, atWarWith, warsByCountry,
     fogOfWar, selectedBuildProvinceIds, missileImpactsRef, missileFlightsRef, wastelands,
     seaZonePathStrings: new Map<string, string>(),
+    featureBounds: new Map<string, [number, number, number, number]>(),
   });
   drawSnapshotRef.current = {
     provinces,
@@ -1988,6 +1989,7 @@ export function GameMap({
     occupiedProvinces, occupationTimers, liberationTimers, atWarWith, warsByCountry,
     fogOfWar, selectedBuildProvinceIds, missileImpactsRef, missileFlightsRef, wastelands,
     seaZonePathStrings,
+    featureBounds,
   };
 
   // ── Canvas coordinate helpers ────────────────────────────────────────────
@@ -2152,13 +2154,16 @@ export function GameMap({
             const baseColor = fillByIso3.get(info.byCountry) ?? colorForCountry(info.byCountry);
             const cx = centroid.x, cy = centroid.y;
 
-            // World-space fixed sizing so stripes scale proportionally with zoom.
-            // spacing=10 world units ensures multiple stripes even on tiny provinces
-            // (smallest provinces are ~20-50 world units wide on a 6000×3000 world).
-            // halfReach=800 and halfLen=1000 cover even the largest provinces.
-            const spacing   = 10;          // world units between stripe centres
-            const halfReach = 800;         // world units radius in perp direction
-            const halfLen   = 1000;        // world units half-length of each stripe line
+            // Compute spacing from the province bounding box so exactly 8 stripes
+            // appear across every province regardless of size.
+            // For 45° stripes the perpendicular span of a bbox(w×h) is (w+h)*sin45.
+            const bbox = snap.featureBounds.get(pid);
+            const bw = bbox ? bbox[2] - bbox[0] : 200;
+            const bh = bbox ? bbox[3] - bbox[1] : 200;
+            const perpSpan = (bw + bh) * 0.707;   // perpendicular extent at 45°
+            const spacing   = perpSpan / 8;        // 8 stripes across the province
+            const halfReach = perpSpan / 2 + spacing;   // fully covers the province
+            const halfLen   = perpSpan / 2 + spacing;   // stripe long-axis reach
             // Line width: 3 fixed CSS px so it stays legible at every zoom level
             const lw = 3 / (d3K * cssScale);
 
