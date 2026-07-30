@@ -3292,6 +3292,25 @@ export function peaceOffer(
     }
   }
 
+  // ── Eliminate target country if fully annexed ─────────────────────────────
+  // After province transfers, check if targetIso3 has any provinces left.
+  // If not (complete annexation), delete all their armies immediately so the
+  // eliminated country doesn't leave ghost forces on the map.
+  const targetHasProvinces = Object.values(state.provinces).some(
+    (p) => p.ownerCountryIso3 === targetIso3,
+  );
+  if (!targetHasProvinces && state.armies) {
+    for (const [armyId, army] of Object.entries(state.armies)) {
+      if (army.countryIso3 !== targetIso3) continue;
+      // Free any assigned commander so they don't remain ghost-assigned.
+      if (army.commanderId && state.commanders) {
+        const cmdr = state.commanders[army.commanderId];
+        if (cmdr && cmdr.assignedArmyId === armyId) cmdr.assignedArmyId = undefined;
+      }
+      delete state.armies[armyId];
+    }
+  }
+
   // End the war
   makePeace(state, offererIso3, targetIso3);
 

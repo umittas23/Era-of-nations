@@ -1302,6 +1302,11 @@ export function GameMap({
   // battlePositions removed — battle HUD is now handled by the fixed BattlePanel component
   const [liberationPositions, setLiberationPositions] = useState<Array<{ id: string; x: number; y: number; progress: number }>>([]);
   const prevOccKeysRef = useRef("");
+  // rAF coalescer for expensive state-driven drawBase calls (occupation/ownership changes).
+  // Multiple effects can schedule a redraw in the same React render batch; this ensures
+  // only ONE actual drawBase() fires per animation frame, preventing frame drops after
+  // province conquest or peace offer.
+  const drawBaseRafRef = useRef<number | null>(null);
 
   // ── Throttled React transform state (for memoised culling) ───────────────
   const [transform, setTransform] = useState({ x: 0, y: 0, k: 1 });
@@ -2336,6 +2341,22 @@ export function GameMap({
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }, [getP2D, resizeCanvases]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── scheduleDrawBase: rAF-coalesced drawBase for state-driven redraws ───────
+  // Zoom/pan events call drawBase directly (they are already inside their own rAF).
+  // Game-state triggers (occupation, ownership changes) go through this helper so
+  // multiple React effects that fire in the same render batch each
+  // (e.g. both countryFillLayer and occupiedProvinces change after a peace offer)
+  // collapse into a SINGLE drawBase call per animation frame.  Without this,
+  // a peace offer that transfers many provinces triggers drawBase 2-3× in the
+  // same JS task, stalling the main thread for hundreds of milliseconds.
+  const scheduleDrawBase = useCallback(() => {
+    if (drawBaseRafRef.current !== null) return; // already queued — skip
+    drawBaseRafRef.current = requestAnimationFrame(() => {
+      drawBaseRafRef.current = null;
+      drawBase();
+    });
+  }, [drawBase]);
+
   // ── Draw dynamic canvas (runs in rAF loop) ───────────────────────────────
   const drawDynamic = useCallback(() => {
     const canvas = dynCanvasRef.current;
@@ -3250,14 +3271,16 @@ export function GameMap({
   }, [waterData, drawBase]);
 
   // ── Redraw base when ownership/colors change ─────────────────────────────
+  // Uses scheduleDrawBase so simultaneous state changes (e.g. ownership +
+  // occupiedProvinces both updating after a peace offer) merge into one frame.
   useEffect(() => {
-    drawBase();
-  }, [countryFillLayer, drawBase]);
+    scheduleDrawBase();
+  }, [countryFillLayer, scheduleDrawBase]);
 
   // ── Redraw base when sea zone path strings are computed ──────────────────
   useEffect(() => {
-    drawBase();
-  }, [seaZonePathStrings, drawBase]);
+    scheduleDrawBase();
+  }, [seaZonePathStrings, scheduleDrawBase]);
 
   // ── Redraw base when the SET of occupied provinces changes ───────────────
   // occupiedProvinces gets a new reference every tick (refreshState spread), but
@@ -3266,8 +3289,8 @@ export function GameMap({
     const keys = Object.keys(occupiedProvinces ?? {}).sort().join(",");
     if (keys === prevOccKeysRef.current) return;
     prevOccKeysRef.current = keys;
-    drawBase();
-  }, [occupiedProvinces, drawBase]);
+    scheduleDrawBase();
+  }, [occupiedProvinces, scheduleDrawBase]);
 
   // Battle overlay removed — BattlePanel (position:fixed) handles this as a screen-space HUD.
 
