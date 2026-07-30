@@ -650,7 +650,7 @@ const SOLID_ZOOM = 17.0;
 //   0.4 ≤ k < SOLID_ZOOM → country labels only
 //   k ≥ SOLID_ZOOM   → province borders + province labels  (very close)
 const CNT_LBL_MIN_ZOOM  = 0.4;
-const PROV_LBL_ZOOM     = 9999; // province labels temporarily disabled (restore: = SOLID_ZOOM)
+const PROV_LBL_ZOOM     = SOLID_ZOOM; // province labels appear exactly when province borders do
 // Font sizes in CSS px (fixed — same visual size at every zoom level).
 const CNT_FONT_PX   = 11;
 const PRV_FONT_PX   = 8;
