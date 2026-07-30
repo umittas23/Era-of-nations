@@ -2144,7 +2144,7 @@ export function GameMap({
           }
           for (const [iso3, pids] of byOccupier) {
             const baseColor = fillByIso3.get(iso3) ?? colorForCountry(iso3);
-            const lightColor = lightenHex(baseColor, 0.35);
+            const lightColor = lightenHex(baseColor, 0.45);
             const unionPath = new Path2D();
             for (const pid of pids) {
               const d = provPaths.get(pid);
@@ -2152,8 +2152,10 @@ export function GameMap({
               unionPath.addPath(getP2D(`occ-${pid}`, d));
             }
             ctx.save();
+            // Full opacity so the lightened country color renders unambiguously
+            // (semi-transparency was blending with white background and looking washed out)
             ctx.fillStyle = lightColor;
-            ctx.globalAlpha = 0.75;
+            ctx.globalAlpha = 1.0;
             ctx.fill(unionPath);
             ctx.globalAlpha = 1;
             ctx.restore();
