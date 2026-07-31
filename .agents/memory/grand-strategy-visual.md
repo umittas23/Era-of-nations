@@ -49,6 +49,14 @@ international borders to be dropped or appear half-drawn.
 **How to apply:** Collect every geometry's normalized country membership per arc,
 then convert all arcs with multiple countries into the border path.
 
+When a dedicated admin0 TopoJSON is available, use its complete country
+FeatureCollection for the visible country outline layer instead of reconstructing
+outlines from admin1 provinces.
+**Why:** Admin1 topology gaps made AUT, MDA, ROU, LVA, LTU and ESP borders look
+incomplete even though their province boundary arcs existed.
+**How to apply:** Keep admin1 for province fills/picking and admin0 for country
+outline rendering.
+
 ## landRelief flag
 `graphicsFlags()` in graphicsSettings.tsx: enabled for quality !== "low" (medium + high). Uses `ctx.globalCompositeOperation = "multiply"` over the terrain texture — cheap in canvas renderer.
 
