@@ -69,44 +69,6 @@ export interface GameMapProvinceFeature {
   id?: string | number;
 }
 
-function fillProvinceInteriorWaterGaps(geometry: unknown): unknown {
-  if (!geometry || typeof geometry !== "object") return geometry;
-  const source = geometry as { type?: string; coordinates?: unknown };
-  if (!source.type || !Array.isArray(source.coordinates)) return geometry;
-
-  if (source.type === "Polygon") {
-    const rings = source.coordinates as unknown[];
-    return { ...source, coordinates: rings.length > 0 ? [rings[0]] : [] };
-  }
-  if (source.type === "MultiPolygon") {
-    const polygons = source.coordinates as unknown[];
-    return {
-      ...source,
-      coordinates: polygons.map((polygon) => {
-        if (!Array.isArray(polygon)) return polygon;
-        return polygon.length > 0 ? [polygon[0]] : [];
-      }),
-    };
-  }
-  return geometry;
-}
-
-function stripRawGeometryInteriorRings(geometry: RawGeometry): RawGeometry {
-  const source = geometry.arcs;
-  if (geometry.type === "Polygon" && Array.isArray(source)) {
-    return { ...geometry, arcs: source.length > 0 ? [source[0]] : [] };
-  }
-  if (geometry.type === "MultiPolygon" && Array.isArray(source)) {
-    return {
-      ...geometry,
-      arcs: source.map((polygon) => (
-        Array.isArray(polygon) && polygon.length > 0 ? [polygon[0]] : []
-      )),
-    };
-  }
-  return geometry;
-}
-
 export interface GameMapProps {
   /** Live province state — used so click handlers see the current owner, not the static GeoJSON value. */
   provinces?: Record<string, { ownerCountryIso3: string; army: number; population: number }>;
@@ -463,7 +425,6 @@ function loadRawData(): Promise<RawWorldData> {
         const fc = topojson.feature(topo as never, topo.objects[objectName] as never) as unknown as { features: GameMapProvinceFeature[] };
         const features = fc.features.map((feature) => ({
           ...feature,
-          geometry: fillProvinceInteriorWaterGaps(feature.geometry),
           properties: normalizeGeodataCountry(feature.properties),
         }));
         const rawGeoms = topo.objects[objectName].geometries as RawGeometry[];
@@ -499,7 +460,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v33-no-country-mask-hungary-fix";
+const FORCED_MERGES_VERSION = "v34-water-settings-restored";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -542,7 +503,7 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
       const geomObjects = group.map((id) => rawGeoms[idToRawIdx.get(id) ?? -1]).filter(Boolean);
       try {
         const merged = topojson.merge(topo as never, geomObjects as never);
-        mergedFeatures.push({ ...f, geometry: fillProvinceInteriorWaterGaps(merged) });
+        mergedFeatures.push({ ...f, geometry: merged });
       } catch {
         mergedFeatures.push(f);
       }
@@ -641,9 +602,6 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
       if (d) borderParts.push(d);
     }
   }
-  // Build the ocean mask from the same cleaned visible province surfaces.
-  // Do not dissolve them into country-level MultiPolygons: that operation can
-  // leave topology gaps in countries such as Hungary.
   const fullLandPath = landParts.join(" ");
   const provinceBorderPath = borderParts.join(" ");
 
@@ -670,7 +628,7 @@ type WaterFeature = {
 };
 type WaterData = {
   riverPaths: { id: string; d: string; major: boolean }[];
-  lakes: { id: string; d: string; major: boolean; area: number }[];
+  lakes: { id: string; d: string; major: boolean }[];
 };
 
 let waterDataPromise: Promise<WaterData> | null = null;
@@ -685,18 +643,8 @@ function loadWaterData(pathGen: GeoPath): Promise<WaterData> {
       const riverPaths = riversFc.features
         .map((f, i) => ({ id: `riv-${i}`, d: pathGen(f.geometry) ?? "", major: (f.properties.scalerank ?? 6) <= 3 }))
         .filter((r) => r.d);
-      // Natural Earth includes unnamed cartographic water fragments and many
-      // tiny named ponds alongside the actual lakes. Neither should appear as
-      // ocean-like blue specks inside countries. Keep only major named lakes;
-      // rivers remain sourced and rendered independently below.
       const lakes = lakesFc.features
-        .filter((f) => Boolean(f.properties.name?.trim()) && (f.properties.scalerank ?? 6) <= 1)
-        .map((f, i) => ({
-          id: `lake-${i}`,
-          d: pathGen(f.geometry) ?? "",
-          major: (f.properties.scalerank ?? 6) <= 1,
-          area: geoArea(f.geometry),
-        }))
+        .map((f, i) => ({ id: `lake-${i}`, d: pathGen(f.geometry) ?? "", major: (f.properties.scalerank ?? 6) <= 1 }))
         .filter((l) => l.d);
       return { riverPaths, lakes };
     });
@@ -1341,7 +1289,6 @@ export function GameMap({
   // so the same object is valid across frames and zoom levels. Saves 3 allocations/frame.
   const oceanGradCacheRef = useRef<CanvasGradient | null>(null);
   const waterGradCacheRef = useRef<CanvasGradient | null>(null);
-  const countryReliefGradCacheRef = useRef<CanvasGradient | null>(null);
   const vigGradCacheRef   = useRef<CanvasGradient | null>(null);
   // Gesture state — true while the user is actively panning/zooming.
   // drawBase skips expensive-but-invisible work (province borders, occupation stripes)
@@ -2305,41 +2252,6 @@ export function GameMap({
       ctx.fill(getP2D(`cf-${c.iso3}`, c.d));
     }
     if (useMultiply) ctx.globalCompositeOperation = "source-over";
-
-    // Soft country-mass separation without a boundary stroke. The grouped
-    // country path is filled as one composite shape, so the shadow reads on
-    // the country's outside edge rather than drawing province border lines.
-    ctx.save();
-    ctx.globalAlpha = 0.28;
-    ctx.globalCompositeOperation = "source-over";
-    ctx.shadowColor = "rgba(0, 0, 0, 0.34)";
-    ctx.shadowBlur = 7 / d3K;
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 1.5 / d3K;
-    ctx.fillStyle = "#111820";
-    for (const c of snap.countryFillLayer) {
-      if (c.d) ctx.fill(getP2D(`country-edge-relief-${c.iso3}`, c.d));
-    }
-    ctx.restore();
-
-    // ── Country relief — borderless visual separation ─────────────────────
-    // Country paths are used only as clipping/fill regions here. No country
-    // boundary stroke is drawn: the low-contrast vertical relief gives each
-    // country's land mass a readable surface without false interior lines.
-    if (!countryReliefGradCacheRef.current) {
-      const relief = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-      relief.addColorStop(0, "rgba(255,255,255,0.12)");
-      relief.addColorStop(0.42, "rgba(255,255,255,0)");
-      relief.addColorStop(1, "rgba(0,0,0,0.14)");
-      countryReliefGradCacheRef.current = relief;
-    }
-    ctx.save();
-    ctx.globalCompositeOperation = "multiply";
-    ctx.fillStyle = countryReliefGradCacheRef.current;
-    for (const c of snap.countryFillLayer) {
-      if (c.d) ctx.fill(getP2D(`country-relief-${c.iso3}`, c.d));
-    }
-    ctx.restore();
 
     // ── İstanbul Boğazı label — drawn AFTER land fills so Turkey doesn't cover it ──
     if (d3K >= 3 && snap.provinceCentroidMap.size > 0) {

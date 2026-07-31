@@ -8,7 +8,7 @@ The map visual system is complete infrastructure. Most "missing features" (real 
 
 ## Architecture
 Three stacked canvases in `GameMap.tsx`:
-- `baseCanvasRef` — static: redrawn on zoom/pan/state change. Contains terrain, ocean, country fills, province shade, borders, lakes/rivers, vignette.
+- `baseCanvasRef` — static: redrawn on zoom/pan/state change. Contains terrain, ocean, country fills, province shade, province borders, lakes/rivers, coastline, vignette.
 - `dynCanvasRef` — 60fps rAF loop. Contains hover, armies, labels, liberation overlay.
 - `pickingCanvasRef` — 1000×500 world-space, province ID color buffer for O(1) hover.
 
@@ -23,51 +23,28 @@ Three stacked canvases in `GameMap.tsx`:
 8. Occupation stripes
 9. Province borders — two-pass: dark shadow + warm highlight (bevel)
 10. Lakes, rivers
-11. Country borders — two-pass: wide glow + crisp dark line
-12. Coastline
-13. Vignette
+11. Coastline
+12. Vignette
 
 ## Key constants (src/lib/mapPalette.ts)
 - `SEA_COLOR_TOP/MID/BOTTOM` — deep petrol-blue gradient
 - `GRATICULE_COLOR` — faint nautical lines
-- `COUNTRY_BORDER_COLOR` + `COUNTRY_BORDER_GLOW_COLOR` — two-pass
 - `PROVINCE_BORDER_COLOR` + `PROVINCE_BORDER_HI_COLOR` — two-pass bevel
-- `STROKE_WIDTH.countryBorderGlow` — wide faded pass width
+- Country boundary strokes are intentionally not rendered.
 
 Country boundary strokes are intentionally disabled; countries are separated
-visually by a subtle borderless relief overlay.
+visually by their distinct fills and the existing terrain treatment.
 **Why:** Admin1 and admin0 boundary sources both produced unwanted internal
-water-fragment lines or overly artificial outlines in the map.
-**How to apply:** Keep country paths for fills/masks only, use a low-opacity
-tonal light-to-dark overlay for country-mass separation, and reserve strokes
-for province borders, rivers, lakes, and the outer coastline.
+**How to apply:** Keep country paths for fills/masks only; reserve strokes for
+province borders, rivers, lakes, and the outer coastline.
 
-Admin1 interior rings can render as stray blue holes inside country fills.
-**Why:** The ocean mask uses the land path with even-odd fill, while actual
-inland lakes/rivers are drawn from dedicated water data.
-**How to apply:** Strip interior rings from display province geometries and keep
-the dedicated lakes/rivers layers for intentional inland water.
-
-The ocean mask must stay in the same admin1 coordinate space as the visible
-province fills.
-**Why:** Replacing it with admin0 country geometry creates coastline slivers
-that expose the terrain layer as white wedges behind countries.
-**How to apply:** Use the cleaned, concatenated admin1 land paths for both the
-visible fills and the even-odd ocean mask; do not mix admin0 into that mask.
-
-For the map's world-view water layer, only major named lakes should be rendered;
-the ocean mask must use cleaned province paths without country-level unioning.
-**Why:** Minor lake fragments read as stray ocean-coloured holes, while merging
-raw province geometries can make entire provinces appear as water.
-**How to apply:** Filter lake data to named major features, keep rivers separate,
-and build fullLandPath from the same cleaned province paths used for fills.
-
-Country interiors use a separate solid mask built per country from admin1
-exterior rings.
-**Why:** Concatenated province paths can expose their interior rings to the
-evenodd ocean mask, making holes inside otherwise land provinces look like sea.
-**How to apply:** Strip raw admin1 interior rings before country-level mask
-unioning; use this mask only for ocean exclusion, not visible province fills.
+The base map should use source admin1 land paths and source lake data without
+extra interior-ring stripping, country-level mask unioning, or minor-lake
+filters unless explicitly requested.
+**Why:** Those cleanup passes changed inland-water appearance and caused
+unexpected holes or missing lakes during the Cyprus/Hungary map work.
+**How to apply:** Keep `fullLandPath` as the concatenated source province paths;
+leave lakes/rivers sourced and rendered by their existing zoom opacity settings.
 
 ## landRelief flag
 `graphicsFlags()` in graphicsSettings.tsx: enabled for quality !== "low" (medium + high). Uses `ctx.globalCompositeOperation = "multiply"` over the terrain texture — cheap in canvas renderer.
