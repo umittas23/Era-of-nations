@@ -70,6 +70,12 @@ that expose the terrain layer as white wedges behind countries.
 **How to apply:** Use the cleaned, concatenated admin1 land paths for both the
 visible fills and the even-odd ocean mask; do not mix admin0 into that mask.
 
+Country borders use admin1 exterior arcs plus cross-country shared arcs.
+**Why:** This draws both land borders and coastlines while excluding same-country
+province borders and interior rings that represent small water artifacts.
+**How to apply:** Include an arc when it is shared by multiple countries, or when
+it is an exterior arc belonging to one geometry; reject one-country interior arcs.
+
 ## landRelief flag
 `graphicsFlags()` in graphicsSettings.tsx: enabled for quality !== "low" (medium + high). Uses `ctx.globalCompositeOperation = "multiply"` over the terrain texture — cheap in canvas renderer.
 

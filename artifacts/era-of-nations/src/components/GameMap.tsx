@@ -491,7 +491,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v17-admin1-solid-land-mask";
+const FORCED_MERGES_VERSION = "v18-country-coasts-and-land-borders";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -541,11 +541,14 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     }
   }
 
-  // Keep the border line shaped by the detailed admin1 province topology.
-  // Each arc is included only when it belongs to provinces from multiple
-  // countries, so province boundaries remain separate while every
-  // international boundary follows the underlying province shapes exactly.
+  // Build the country border from the detailed admin1 topology:
+  //   • arcs shared by different countries → international land borders
+  //   • arcs on only one province's exterior ring → coastline
+  // Interior rings are deliberately excluded, so tiny cartographic water
+  // holes cannot become fake country borders.
   const arcCountries = new Map<number, Set<string>>();
+  const arcGeometryIds = new Map<number, Set<string>>();
+  const exteriorArcIndices = new Set<number>();
   for (const geometry of rawGeoms) {
     const country = geometry.properties?.adm0_a3;
     if (!country) continue;
@@ -565,12 +568,37 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
         arcCountries.set(index, countries);
       }
       countries.add(country);
+      let geometryIds = arcGeometryIds.get(index);
+      if (!geometryIds) {
+        geometryIds = new Set<string>();
+        arcGeometryIds.set(index, geometryIds);
+      }
+      if (geometry.properties?.id) geometryIds.add(geometry.properties.id);
+    }
+
+    const collectExteriorRing = (ring: unknown): void => {
+      if (!Array.isArray(ring)) return;
+      for (const value of ring) {
+        if (typeof value === "number") {
+          exteriorArcIndices.add(value < 0 ? ~value : value);
+        }
+      }
+    };
+    if (geometry.type === "Polygon") {
+      collectExteriorRing((geometry.arcs as unknown[])[0]);
+    } else if (geometry.type === "MultiPolygon") {
+      for (const polygon of geometry.arcs as unknown[]) {
+        if (Array.isArray(polygon)) collectExteriorRing(polygon[0]);
+      }
     }
   }
   const countryBoundaryObject = {
     type: "MultiLineString",
     arcs: [...arcCountries.entries()]
-      .filter(([, countries]) => countries.size > 1)
+      .filter(([index, countries]) => {
+        if (countries.size > 1) return true;
+        return exteriorArcIndices.has(index) && (arcGeometryIds.get(index)?.size ?? 0) === 1;
+      })
       .map(([index]) => [index]),
   };
   const countryBoundaryFeature = topojson.feature(
