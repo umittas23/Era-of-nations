@@ -24,7 +24,6 @@ import {
   geoGraticule,
   geoArea,
   geoCentroid,
-  geoContains,
   type GeoPath,
   type GeoPermissibleObjects,
 } from "d3-geo";
@@ -103,6 +102,23 @@ function stripRawGeometryInteriorRings(geometry: RawGeometry): RawGeometry {
     return {
       ...geometry,
       arcs: source.map((polygon) => (
+        Array.isArray(polygon) && polygon.length > 0 ? [polygon[0]] : []
+      )),
+    };
+  }
+  return geometry;
+}
+
+function stripTopoGeometryInteriorRings(geometry: unknown): unknown {
+  if (!geometry || typeof geometry !== "object") return geometry;
+  const source = geometry as { type?: string; arcs?: unknown };
+  if (source.type === "Polygon" && Array.isArray(source.arcs)) {
+    return { ...source, arcs: source.arcs.length > 0 ? [source.arcs[0]] : [] };
+  }
+  if (source.type === "MultiPolygon" && Array.isArray(source.arcs)) {
+    return {
+      ...source,
+      arcs: source.arcs.map((polygon) => (
         Array.isArray(polygon) && polygon.length > 0 ? [polygon[0]] : []
       )),
     };
@@ -508,7 +524,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v28-admin1-coast-sea-filter";
+const FORCED_MERGES_VERSION = "v31-admin0-exterior-sea-borders";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -558,10 +574,10 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     }
   }
 
-  // Keep admin1 arcs shared by provinces from different countries for land
-  // borders, and separately track exterior arcs as coastline candidates.
+  // Keep only admin1 arcs shared by provinces from different countries for
+  // international land borders. Country outlines are built from dissolved
+  // per-country geometry below, not from individual province exteriors.
   const arcCountries = new Map<number, Set<string>>();
-  const exteriorArcIndices = new Set<number>();
   for (const geometry of rawGeoms) {
     const country = geometry.properties?.adm0_a3;
     if (!country) continue;
@@ -582,19 +598,6 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
       }
       countries.add(country);
     }
-    const collectExteriorRing = (ring: unknown): void => {
-      if (!Array.isArray(ring)) return;
-      for (const value of ring) {
-        if (typeof value === "number") exteriorArcIndices.add(value < 0 ? ~value : value);
-      }
-    };
-    if (geometry.type === "Polygon") {
-      collectExteriorRing((geometry.arcs as unknown[])[0]);
-    } else if (geometry.type === "MultiPolygon") {
-      for (const polygon of geometry.arcs as unknown[]) {
-        if (Array.isArray(polygon)) collectExteriorRing(polygon[0]);
-      }
-    }
   }
   const countryBoundaryObject = {
     type: "MultiLineString",
@@ -608,83 +611,21 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
   );
   const countryLandBorderPath = pathGen(countryBoundaryFeature as GeoPermissibleObjects) ?? "";
 
-  const admin0FeatureCollection = topojson.feature(
+  // Sea-facing country borders come from admin0 outer rings only. Admin0
+  // interior rings are deliberately removed: they represent lakes or other
+  // cartographic water fragments and must never become lines inside a country.
+  const countryOuterObject = {
+    type: "GeometryCollection",
+    geometries: countryTopo.objects[countryObjectName].geometries.map(
+      stripTopoGeometryInteriorRings,
+    ),
+  };
+  const countryOuterFeature = topojson.feature(
     countryTopo as never,
-    countryTopo.objects[countryObjectName] as never,
-  ) as unknown as { features: Array<{ type: string; geometry: unknown }> };
-  const countryRepresentative = new Map<string, RawGeometry>();
-  for (const geometry of rawGeoms) {
-    const country = geometry.properties?.adm0_a3;
-    if (country && !countryRepresentative.has(country)) countryRepresentative.set(country, geometry);
-  }
-  const countryAdmin0 = new Map<string, { type: string; geometry: unknown }>();
-  for (const [country, representative] of countryRepresentative) {
-    const representativeFeature = topojson.feature(topo as never, representative as never) as never;
-    const centroid = geoCentroid(representativeFeature as GeoPermissibleObjects);
-    if (Number.isNaN(centroid[0])) continue;
-    const admin0 = admin0FeatureCollection.features.find((feature) =>
-      geoContains(feature as never, centroid),
-    );
-    if (admin0) countryAdmin0.set(country, admin0);
-  }
-
-  const arcHasSeaSide = (arcIndex: number, country: string): boolean => {
-    const admin0 = countryAdmin0.get(country);
-    if (!admin0) return false;
-    const line = topojson.feature(topo as never, {
-      type: "LineString",
-      arcs: [arcIndex],
-    } as never) as unknown as { geometry?: { coordinates?: [number, number][] } };
-    const coordinates = line.geometry?.coordinates;
-    if (!coordinates || coordinates.length < 2) return false;
-
-    const sampleIndices = [
-      0,
-      Math.floor((coordinates.length - 1) / 2),
-      coordinates.length - 2,
-    ];
-    for (const index of sampleIndices) {
-      const a = coordinates[index]!;
-      const b = coordinates[index + 1]!;
-      const dx = b[0] - a[0];
-      const dy = b[1] - a[1];
-      const length = Math.hypot(dx, dy);
-      if (length === 0) continue;
-      const nx = -dy / length;
-      const ny = dx / length;
-      const midpoint: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      for (const offset of [0.02, 0.08, 0.2]) {
-        const plus: [number, number] = [midpoint[0] + nx * offset, midpoint[1] + ny * offset];
-        const minus: [number, number] = [midpoint[0] - nx * offset, midpoint[1] - ny * offset];
-        if (geoContains(admin0 as never, plus) !== geoContains(admin0 as never, minus)) {
-          return true;
-        }
-      }
-    }
-    return false;
-  };
-
-  // Exterior admin1 arcs are rendered only when one side is truly outside
-  // the country's admin0 land. If both sides are land, the arc is an inland
-  // water fragment and must not become a country border.
-  const coastArcs = [...arcCountries.entries()]
-    .filter(([index, countries]) => {
-      if (countries.size !== 1 || !exteriorArcIndices.has(index)) return false;
-      const country = [...countries][0]!;
-      return arcHasSeaSide(index, country);
-    })
-    .map(([index]) => [index]);
-  const coastlineObject = {
-    type: "MultiLineString",
-    arcs: coastArcs,
-  };
-  const countryCoastlineFeature = topojson.feature(
-    topo as never,
-    coastlineObject as never,
+    countryOuterObject as never,
   );
-  const countryCoastlinePath = pathGen(countryCoastlineFeature as GeoPermissibleObjects) ?? "";
-
-  const countryBorderPath = [countryLandBorderPath, countryCoastlinePath]
+  const countrySeaBorderPath = pathGen(countryOuterFeature as GeoPermissibleObjects) ?? "";
+  const countryBorderPath = [countryLandBorderPath, countrySeaBorderPath]
     .filter(Boolean)
     .join(" ");
 
@@ -799,7 +740,9 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     try {
       const solidCountryGeometry = topojson.merge(topo as never, geometries as never);
       const d = pathGen(solidCountryGeometry as GeoPermissibleObjects) ?? "";
-      if (d) solidLandParts.push(d);
+      if (d) {
+        solidLandParts.push(d);
+      }
     } catch {
       // The cleaned province paths remain a safe fallback for this country.
     }

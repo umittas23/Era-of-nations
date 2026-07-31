@@ -49,13 +49,15 @@ international borders to be dropped or appear half-drawn.
 **How to apply:** Collect every geometry's normalized country membership per arc,
 then convert all arcs with multiple countries into the border path.
 
-The visible country outline should follow the detailed admin1 province shapes:
-collect every admin1 arc's complete country membership and draw arcs shared by
-different countries. Do not replace it with the simplified admin0 outline.
-**Why:** The requested map style follows real province contours, while admin0
-outlines look too simplified and lose the desired shape detail.
-**How to apply:** Keep admin1 for both province fills/picking and the shaped
-country-boundary path; reserve admin0 geometry for reference only.
+The visible country border is split by semantic source: international land
+borders use detailed admin1 shared arcs, while sea-facing borders use admin0
+outer rings with all inner rings removed.
+**Why:** Admin1 exterior rings contain inland cartographic water fragments, but
+admin0 outer rings provide a clean sea-facing country boundary without those
+false internal lines.
+**How to apply:** Build the land path from admin1 arcs shared by different
+countries; build the sea path from admin0 outer rings only, and keep both out
+of fills and ocean masks.
 
 Admin1 interior rings can render as stray blue holes inside country fills.
 **Why:** The ocean mask uses the land path with even-odd fill, while actual
@@ -84,24 +86,11 @@ evenodd ocean mask, making holes inside otherwise land provinces look like sea.
 **How to apply:** Strip raw admin1 interior rings before country-level mask
 unioning; use this mask only for ocean exclusion, not visible province fills.
 
-Country borders combine admin1 shared-country land arcs with the admin0
-exterior coastline mesh.
-**Why:** The map needs both international land borders and sea-facing country
-boundaries, while inland water fragments must not become boundary lines.
-**How to apply:** Use admin1 only for arcs shared by different countries and use
-admin0 only for the visible coastline stroke; keep both out of fills/masks.
-
-Country coastlines must use the cleaned admin1 exterior mesh, not admin0.
-**Why:** Admin0 coastlines can be simplified into visibly straight segments,
-while admin1 follows the province geometry the user expects.
-**How to apply:** Strip admin1 interior rings, mesh its exterior arcs with
-`a === b`, and combine that path with cross-country shared land arcs.
-
-Admin1 coastline candidates must be checked against admin0 land on both sides.
-**Why:** An admin1 exterior ring can represent a small inland water fragment;
-rendering every exterior arc adds a false border inside the country.
-**How to apply:** Keep an exterior arc only when offset samples on its two sides
-have different admin0 containment (land versus sea); retain admin1 arc geometry.
+Sea-facing country borders must not be inferred from admin1 exterior arcs.
+**Why:** Admin1 exterior rings can represent inland water fragments and create
+false borders inside a country even when their province geometry looks detailed.
+**How to apply:** Use admin0 outer rings only for the sea-facing stroke; omit
+admin0 inner rings and never reuse the solid land-mask geometry as a border.
 
 ## landRelief flag
 `graphicsFlags()` in graphicsSettings.tsx: enabled for quality !== "low" (medium + high). Uses `ctx.globalCompositeOperation = "multiply"` over the terrain texture — cheap in canvas renderer.
