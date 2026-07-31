@@ -136,7 +136,10 @@
     "ALB-2",
     "ALB-10",
     "ALB-11",
-    "ALB-4"
+    "ALB-4",
+    "MNE-1",
+    "MNE-6",
+    "MNE-18"
   ],
   "remove": [
     "ESP-0",
