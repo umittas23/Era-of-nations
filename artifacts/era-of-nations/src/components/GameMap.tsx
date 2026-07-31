@@ -491,7 +491,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v20-shared-country-borders-only";
+const FORCED_MERGES_VERSION = "v23-solid-land-no-minor-lakes";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -670,12 +670,32 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
       if (d) borderParts.push(d);
     }
   }
-  // Keep the ocean mask in the same detailed admin1 coordinate space as the
-  // visible country fills. The admin0 feature collection is intentionally not
-  // used here: its coastline-only geometry leaves slivers where the province
-  // layer does not cover the exact same pixels, exposing the terrain texture
-  // as white wedges behind countries.
-  const fullLandPath = landParts.join(" ");
+  // Build one solid land geometry per country for the ocean mask instead of
+  // concatenating thousands of separate province paths. Country-level unions
+  // remove shared-province seams, while stripping interior rings prevents
+  // tiny cartographic water fragments from opening as ocean-coloured holes.
+  let fullLandPath = landParts.join(" ");
+  try {
+    const countryGeometries = new Map<string, RawGeometry[]>();
+    for (const geometry of rawGeoms) {
+      const country = geometry.properties?.adm0_a3;
+      if (!country) continue;
+      const group = countryGeometries.get(country);
+      if (group) group.push(geometry);
+      else countryGeometries.set(country, [geometry]);
+    }
+    const solidLandParts: string[] = [];
+    for (const geometries of countryGeometries.values()) {
+      const solidLandGeometry = topojson.merge(topo as never, geometries as never);
+      const d = pathGen(
+        fillProvinceInteriorWaterGaps(solidLandGeometry) as GeoPermissibleObjects,
+      ) ?? "";
+      if (d) solidLandParts.push(d);
+    }
+    if (solidLandParts.length > 0) fullLandPath = solidLandParts.join(" ");
+  } catch {
+    // Keep the already cleaned province paths as a safe fallback.
+  }
   const provinceBorderPath = borderParts.join(" ");
 
   // Override geodata display names for disputed / non-Latin-named provinces.
@@ -716,12 +736,12 @@ function loadWaterData(pathGen: GeoPath): Promise<WaterData> {
       const riverPaths = riversFc.features
         .map((f, i) => ({ id: `riv-${i}`, d: pathGen(f.geometry) ?? "", major: (f.properties.scalerank ?? 6) <= 3 }))
         .filter((r) => r.d);
-      // Natural Earth includes unnamed cartographic water fragments alongside
-      // the actual lakes. Those fragments appear as stray blue specks inside
-      // countries at the game's world view. Keep named lakes; rivers remain
-      // sourced and rendered independently below.
+      // Natural Earth includes unnamed cartographic water fragments and many
+      // tiny named ponds alongside the actual lakes. Neither should appear as
+      // ocean-like blue specks inside countries. Keep only major named lakes;
+      // rivers remain sourced and rendered independently below.
       const lakes = lakesFc.features
-        .filter((f) => Boolean(f.properties.name?.trim()))
+        .filter((f) => Boolean(f.properties.name?.trim()) && (f.properties.scalerank ?? 6) <= 1)
         .map((f, i) => ({
           id: `lake-${i}`,
           d: pathGen(f.geometry) ?? "",
@@ -2453,11 +2473,6 @@ export function GameMap({
       }
       for (const l of snap.waterData.lakes) {
         if (!l.d) continue;
-        // At world view tiny Natural Earth lake polygons read as stray blue
-        // specks inside countries. Keep them available, but reveal them only
-        // once the map is close enough for their real shape to be meaningful.
-        const minimumVisibleArea = 0.00002 / Math.max(1, d3K * d3K);
-        if (!l.major && l.area < minimumVisibleArea) continue;
         const opacity = l.major ? snap.lakeMajorOpacity : snap.lakeMinorOpacity;
         if (opacity <= 0) continue;
         ctx.globalAlpha = opacity;
