@@ -84,11 +84,12 @@ evenodd ocean mask, making holes inside otherwise land provinces look like sea.
 **How to apply:** Strip raw admin1 interior rings before country-level mask
 unioning; use this mask only for ocean exclusion, not visible province fills.
 
-Country borders use only admin1 arcs shared by different countries.
-**Why:** Coast/exterior arcs can mistake small water fragments for country
-borders, while the user requested those fragments to have no boundary lines.
-**How to apply:** Filter the country-border arc set to `countries.size > 1`;
-keep coastline rendering separate only if explicitly requested later.
+Country borders combine admin1 shared-country land arcs with the admin0
+exterior coastline mesh.
+**Why:** The map needs both international land borders and sea-facing country
+boundaries, while inland water fragments must not become boundary lines.
+**How to apply:** Use admin1 only for arcs shared by different countries and use
+admin0 only for the visible coastline stroke; keep both out of fills/masks.
 
 ## landRelief flag
 `graphicsFlags()` in graphicsSettings.tsx: enabled for quality !== "low" (medium + high). Uses `ctx.globalCompositeOperation = "multiply"` over the terrain texture — cheap in canvas renderer.
