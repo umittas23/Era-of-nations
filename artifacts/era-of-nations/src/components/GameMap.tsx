@@ -491,7 +491,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v23-solid-land-no-minor-lakes";
+const FORCED_MERGES_VERSION = "v24-clean-province-land-mask";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -670,32 +670,11 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
       if (d) borderParts.push(d);
     }
   }
-  // Build one solid land geometry per country for the ocean mask instead of
-  // concatenating thousands of separate province paths. Country-level unions
-  // remove shared-province seams, while stripping interior rings prevents
-  // tiny cartographic water fragments from opening as ocean-coloured holes.
-  let fullLandPath = landParts.join(" ");
-  try {
-    const countryGeometries = new Map<string, RawGeometry[]>();
-    for (const geometry of rawGeoms) {
-      const country = geometry.properties?.adm0_a3;
-      if (!country) continue;
-      const group = countryGeometries.get(country);
-      if (group) group.push(geometry);
-      else countryGeometries.set(country, [geometry]);
-    }
-    const solidLandParts: string[] = [];
-    for (const geometries of countryGeometries.values()) {
-      const solidLandGeometry = topojson.merge(topo as never, geometries as never);
-      const d = pathGen(
-        fillProvinceInteriorWaterGaps(solidLandGeometry) as GeoPermissibleObjects,
-      ) ?? "";
-      if (d) solidLandParts.push(d);
-    }
-    if (solidLandParts.length > 0) fullLandPath = solidLandParts.join(" ");
-  } catch {
-    // Keep the already cleaned province paths as a safe fallback.
-  }
+  // Use the same cleaned province paths for the ocean mask as for visible
+  // province/country fills. Do not merge raw TopoJSON country geometries here:
+  // their topology can reintroduce interior rings and make whole provinces
+  // look like ocean holes after minor water fragments are removed.
+  const fullLandPath = landParts.join(" ");
   const provinceBorderPath = borderParts.join(" ");
 
   // Override geodata display names for disputed / non-Latin-named provinces.

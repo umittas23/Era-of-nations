@@ -70,11 +70,12 @@ that expose the terrain layer as white wedges behind countries.
 **How to apply:** Use the cleaned, concatenated admin1 land paths for both the
 visible fills and the even-odd ocean mask; do not mix admin0 into that mask.
 
-For the map's world-view water layer, only major named lakes should be rendered.
-**Why:** Natural Earth contains tiny named and unnamed cartographic fragments
-that read as stray ocean-coloured holes inside countries at game scale.
-**How to apply:** Filter lake data to named major features; keep rivers separate
-and do not reintroduce minor lake polygons just because they have names.
+For the map's world-view water layer, only major named lakes should be rendered;
+the ocean mask must use cleaned province paths without country-level unioning.
+**Why:** Minor lake fragments read as stray ocean-coloured holes, while merging
+raw province geometries can make entire provinces appear as water.
+**How to apply:** Filter lake data to named major features, keep rivers separate,
+and build fullLandPath from the same cleaned province paths used for fills.
 
 Country borders use only admin1 arcs shared by different countries.
 **Why:** Coast/exterior arcs can mistake small water fragments for country
