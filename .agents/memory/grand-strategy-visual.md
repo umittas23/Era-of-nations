@@ -63,12 +63,12 @@ inland lakes/rivers are drawn from dedicated water data.
 **How to apply:** Strip interior rings from display province geometries and keep
 the dedicated lakes/rivers layers for intentional inland water.
 
-The ocean mask must use the dedicated admin0 land geometry, not the concatenated
-admin1 province paths.
-**Why:** Even after removing province interior rings, admin1 topology can leave
-small false water gaps; these remain visible when lake/river drawing is disabled.
-**How to apply:** Keep admin1 for visible province/country shapes, but use the
-admin0 FeatureCollection only for the even-odd ocean mask.
+The ocean mask must stay in the same admin1 coordinate space as the visible
+province fills.
+**Why:** Replacing it with admin0 country geometry creates coastline slivers
+that expose the terrain layer as white wedges behind countries.
+**How to apply:** Use the cleaned, concatenated admin1 land paths for both the
+visible fills and the even-odd ocean mask; do not mix admin0 into that mask.
 
 ## landRelief flag
 `graphicsFlags()` in graphicsSettings.tsx: enabled for quality !== "low" (medium + high). Uses `ctx.globalCompositeOperation = "multiply"` over the terrain texture — cheap in canvas renderer.

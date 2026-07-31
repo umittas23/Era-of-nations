@@ -491,7 +491,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v16-merged-interior-water-artifacts";
+const FORCED_MERGES_VERSION = "v17-admin1-solid-land-mask";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -671,15 +671,12 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
       if (d) borderParts.push(d);
     }
   }
-  // The province topology is intentionally detailed for fills and borders, but
-  // its interior rings can create tiny false water holes in the ocean mask.
-  // Use the dedicated country land geometry only for masking ocean; keep the
-  // admin1-derived paths above for the visible province shapes and borders.
-  const countryLandFeature = topojson.feature(
-    countryTopo as never,
-    countryTopo.objects[countryObjectName] as never,
-  );
-  const fullLandPath = pathGen(countryLandFeature as GeoPermissibleObjects) ?? landParts.join(" ");
+  // Keep the ocean mask in the same detailed admin1 coordinate space as the
+  // visible country fills. The admin0 feature collection is intentionally not
+  // used here: its coastline-only geometry leaves slivers where the province
+  // layer does not cover the exact same pixels, exposing the terrain texture
+  // as white wedges behind countries.
+  const fullLandPath = landParts.join(" ");
   const provinceBorderPath = borderParts.join(" ");
 
   // Override geodata display names for disputed / non-Latin-named provinces.
