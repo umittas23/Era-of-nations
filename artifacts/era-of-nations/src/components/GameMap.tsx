@@ -468,7 +468,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v14-admin0-country-outlines";
+const FORCED_MERGES_VERSION = "v15-admin1-shaped-country-borders";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -518,15 +518,43 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     }
   }
 
-  // Use the dedicated admin0 topology for country borders. Unlike rebuilding
-  // borders from admin1 provinces, this source already contains each country's
-  // complete exterior geometry, so small provincial topology gaps cannot make
-  // borders look broken (notably AUT, MDA, ROU, LVA, LTU and ESP).
-  const countryFeatures = topojson.feature(
-    countryTopo as never,
-    countryTopo.objects[countryObjectName] as never,
+  // Keep the border line shaped by the detailed admin1 province topology.
+  // Each arc is included only when it belongs to provinces from multiple
+  // countries, so province boundaries remain separate while every
+  // international boundary follows the underlying province shapes exactly.
+  const arcCountries = new Map<number, Set<string>>();
+  for (const geometry of rawGeoms) {
+    const country = geometry.properties?.adm0_a3;
+    if (!country) continue;
+    const indices = new Set<number>();
+    const collectGeometryArcs = (value: unknown): void => {
+      if (typeof value === "number") {
+        indices.add(value < 0 ? ~value : value);
+      } else if (Array.isArray(value)) {
+        for (const child of value) collectGeometryArcs(child);
+      }
+    };
+    collectGeometryArcs(geometry.arcs);
+    for (const index of indices) {
+      let countries = arcCountries.get(index);
+      if (!countries) {
+        countries = new Set<string>();
+        arcCountries.set(index, countries);
+      }
+      countries.add(country);
+    }
+  }
+  const countryBoundaryObject = {
+    type: "MultiLineString",
+    arcs: [...arcCountries.entries()]
+      .filter(([, countries]) => countries.size > 1)
+      .map(([index]) => [index]),
+  };
+  const countryBoundaryFeature = topojson.feature(
+    topo as never,
+    countryBoundaryObject as never,
   );
-  const countryBorderPath = pathGen(countryFeatures as GeoPermissibleObjects) ?? "";
+  const countryBorderPath = pathGen(countryBoundaryFeature as GeoPermissibleObjects) ?? "";
 
   const coastlineMesh = topojson.mesh(topo as never, topo.objects[objectName] as never, (a: unknown, b: unknown) => a === b);
   const coastlinePath = pathGen(coastlineMesh as GeoPermissibleObjects) ?? "";
