@@ -1,4 +1,4 @@
-import { PROVINCES, PROVINCES_BY_ID, SEA_ZONES, SEA_ZONES_BY_ID, PROVINCE_SEA_ZONES, isSeaZone, getSeaZonePathPoints } from "./provinces";
+import { PROVINCES, PROVINCES_BY_ID, SEA_ZONES, SEA_ZONES_BY_ID, PROVINCE_SEA_ZONES, isSeaZone, getCoastalSeaZones, getSeaZonePathPoints } from "./provinces";
 import type { GameState } from "./engine";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -396,7 +396,7 @@ export function recruitUnits(
     if (def.domain !== "sea") {
       return { ok: false, reason: "Deniz bölgelerine sadece deniz birlikleri konuşlandırılabilir" };
     }
-    if (!seaZone.coastalCountries.includes(countryIso3)) {
+    if (!getCoastalSeaZones(countryIso3).some((coastalZone) => coastalZone.id === seaZone.id)) {
       return { ok: false, reason: "Bu deniz bölgesine kıyınız bulunmuyor" };
     }
     // Shipyard must exist (any level)

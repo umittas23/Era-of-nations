@@ -8,6 +8,18 @@ Ship deployment into a sea zone requires:
 1. A **Tersane** (shipyard military factory) — any level ≥ 1 (pre-existing check).
 2. A **Liman** (port economy building) at country level ≥ 1, AND the country must own at least one province whose `neighbors[]` array contains the target sea zone ID.
 
+Cyprus exception: `CYP` and `CYN` are playable country codes but are absent from
+the generated `sea-zones.json` coastal country lists. Their coastal sea zone
+must be supplied by the shared `getCoastalSeaZones()` helper so port mode,
+port construction, and naval recruitment agree.
+
+**Why:** The port whitelist alone is not enough; the UI and engine first gate
+construction on country-level coastal sea-zone discovery.
+
+**How to apply:** Keep the Cyprus sea-zone mapping in `getCoastalSeaZones()`
+and use that helper for any country-to-sea-zone eligibility check instead of
+reading `seaZone.coastalCountries` directly.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).

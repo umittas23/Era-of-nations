@@ -57,7 +57,15 @@ export function isSeaZone(id: string): boolean {
 
 /** Returns the sea zones that border the given country. */
 export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
-  return SEA_ZONES.filter((sz) => sz.coastalCountries.includes(countryIso3));
+  // Cyprus is represented by a small island split between CYP/CYN province
+  // records, while the generated sea-zone country list predates those codes.
+  // Both playable Cyprus countries border the Eastern Levant sea zone.
+  const cyprusSeaZone = countryIso3 === "CYP" || countryIso3 === "CYN"
+    ? "SEA_MED_FE_S"
+    : null;
+  return SEA_ZONES.filter((sz) =>
+    sz.coastalCountries.includes(countryIso3) || sz.id === cyprusSeaZone,
+  );
 }
 
 /**
