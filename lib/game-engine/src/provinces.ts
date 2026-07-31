@@ -114,7 +114,7 @@ export const PROVINCES: ProvinceStatic[] = (provincesData as ProvinceStatic[]).m
   ["LTU-8", "POL-0", "POL-1", "POL-3", "ALB-0", "ALB-1", "ALB-2", "ALB-10", "ALB-11", "ALB-4", "MNE-0", "MNE-1", "MNE-2", "MNE-3", "MNE-6", "MNE-7", "MNE-18"].includes(province.id) &&
   !province.neighbors.includes("SEA_BALTIC")
     ? { ...province, neighbors: [...province.neighbors, "SEA_BALTIC"] }
-    : province.id === "SVN-31" && !province.neighbors.includes("SEA_ADRIATIC")
+    : ["SVN-31", "BIH-4"].includes(province.id) && !province.neighbors.includes("SEA_ADRIATIC")
       ? { ...province, neighbors: [...province.neighbors, "SEA_ADRIATIC"] }
     : province,
 );
