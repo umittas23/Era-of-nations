@@ -77,11 +77,19 @@ export function getSeaZonesForProvince(provinceId: string): SeaZone[] {
  * Manual corrections are applied from coastal-provinces-overrides.json.
  */
 const _overrides = coastalOverridesData as { add: string[]; remove: string[] };
+const NORTHERN_CYPRUS_PROVINCES: ProvinceStatic[] = [
+  { id: "CYN-1", name: "Nicosia North", nameLocal: "Lefkoşa", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-2", "CYN-3", "CYP-1"] },
+  { id: "CYN-2", name: "Famagusta North", nameLocal: "Gazimağusa", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-1", "CYN-4", "CYP-3"] },
+  { id: "CYN-3", name: "Kyrenia", nameLocal: "Girne", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-1", "CYN-5"] },
+  { id: "CYN-4", name: "İskele", nameLocal: "İskele", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-2", "CYN-5", "CYP-3"] },
+  { id: "CYN-5", name: "Güzelyurt", nameLocal: "Güzelyurt", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-3", "CYN-6", "CYP-1"] },
+  { id: "CYN-6", name: "Lefke", nameLocal: "Lefke", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-5", "CYP-2"] },
+];
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
   for (const id of _overrides.remove) s.delete(id);
-  for (const province of provincesData as ProvinceStatic[]) {
+  for (const province of [...(provincesData as ProvinceStatic[]), ...NORTHERN_CYPRUS_PROVINCES]) {
     if (["ISL", "MLT", "CYP", "CYN", "MCO"].includes(province.countryIso3)) s.add(province.id);
   }
   return s;
@@ -110,14 +118,18 @@ const PORT_ALLOWED_PROVINCE_SET: Set<string> = new Set(portAllowedProvincesData 
  * curated coastal-province whitelist AND have a sea-facing boundary.
  */
 export function isPortAllowedProvince(provinceId: string): boolean {
-  const province = (provincesData as ProvinceStatic[]).find((item) => item.id === provinceId);
+  const province = [...(provincesData as ProvinceStatic[]), ...NORTHERN_CYPRUS_PROVINCES]
+    .find((item) => item.id === provinceId);
   const islandOrCityState = province !== undefined &&
     ["ISL", "MLT", "CYP", "CYN", "MCO"].includes(province.countryIso3);
   return (PORT_ALLOWED_PROVINCE_SET.has(provinceId) || islandOrCityState) &&
     COASTAL_PROVINCE_SET.has(provinceId);
 }
 
-export const PROVINCES: ProvinceStatic[] = (provincesData as ProvinceStatic[]).map((province) =>
+export const PROVINCES: ProvinceStatic[] = [
+  ...(provincesData as ProvinceStatic[]),
+  ...NORTHERN_CYPRUS_PROVINCES,
+].map((province) =>
   ["LTU-8", "POL-0", "POL-1", "POL-3", "ALB-0", "ALB-1", "ALB-2", "ALB-10", "ALB-11", "ALB-4", "MNE-0", "MNE-1", "MNE-2", "MNE-3", "MNE-6", "MNE-7", "MNE-18"].includes(province.id) &&
   !province.neighbors.includes("SEA_BALTIC")
     ? { ...province, neighbors: [...province.neighbors, "SEA_BALTIC"] }
