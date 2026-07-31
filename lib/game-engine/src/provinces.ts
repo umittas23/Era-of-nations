@@ -81,6 +81,9 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
   for (const id of _overrides.remove) s.delete(id);
+  for (const province of provincesData as ProvinceStatic[]) {
+    if (["ISL", "MLT", "CYP", "MCO"].includes(province.countryIso3)) s.add(province.id);
+  }
   return s;
 })();
 
@@ -107,7 +110,11 @@ const PORT_ALLOWED_PROVINCE_SET: Set<string> = new Set(portAllowedProvincesData 
  * curated coastal-province whitelist AND have a sea-facing boundary.
  */
 export function isPortAllowedProvince(provinceId: string): boolean {
-  return PORT_ALLOWED_PROVINCE_SET.has(provinceId) && COASTAL_PROVINCE_SET.has(provinceId);
+  const province = (provincesData as ProvinceStatic[]).find((item) => item.id === provinceId);
+  const islandOrCityState = province !== undefined &&
+    ["ISL", "MLT", "CYP", "MCO"].includes(province.countryIso3);
+  return (PORT_ALLOWED_PROVINCE_SET.has(provinceId) || islandOrCityState) &&
+    COASTAL_PROVINCE_SET.has(provinceId);
 }
 
 export const PROVINCES: ProvinceStatic[] = (provincesData as ProvinceStatic[]).map((province) =>
@@ -116,6 +123,14 @@ export const PROVINCES: ProvinceStatic[] = (provincesData as ProvinceStatic[]).m
     ? { ...province, neighbors: [...province.neighbors, "SEA_BALTIC"] }
     : ["SVN-31", "BIH-4"].includes(province.id) && !province.neighbors.includes("SEA_ADRIATIC")
       ? { ...province, neighbors: [...province.neighbors, "SEA_ADRIATIC"] }
+      : province.countryIso3 === "MLT" && !province.neighbors.includes("SEA_MED_C_S")
+        ? { ...province, neighbors: [...province.neighbors, "SEA_MED_C_S"] }
+        : province.countryIso3 === "CYP" && !province.neighbors.includes("SEA_MED_FE_S")
+          ? { ...province, neighbors: [...province.neighbors, "SEA_MED_FE_S"] }
+          : province.countryIso3 === "MCO" && !province.neighbors.includes("SEA_MED_W_N")
+            ? { ...province, neighbors: [...province.neighbors, "SEA_MED_W_N"] }
+            : province.countryIso3 === "ISL" && !province.neighbors.includes("SEA_ICELAND_N")
+              ? { ...province, neighbors: [...province.neighbors, "SEA_ICELAND_N"] }
     : province,
 );
 
