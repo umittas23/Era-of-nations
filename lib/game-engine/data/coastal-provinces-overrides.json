@@ -82,7 +82,9 @@
     "NOR-16",
     "NOR-4",
     "SWE-0",
-    "GRC-5"
+    "GRC-5",
+    "GRC-8",
+    "GRC-11"
   ],
   "remove": [
     "ESP-0",
