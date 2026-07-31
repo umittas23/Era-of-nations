@@ -1042,7 +1042,7 @@ export function createInitialState(
       continue;
     }
     if (iso3 === "ALB") {
-      for (const provinceId of ["ALB-2", "ALB-10", "ALB-11", "ALB-4"]) {
+      for (const provinceId of ["ALB-0", "ALB-1", "ALB-2", "ALB-10", "ALB-11", "ALB-4"]) {
         if (provinces[provinceId]) provincePorts[provinceId] = 1;
       }
       continue;
