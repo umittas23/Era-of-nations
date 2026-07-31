@@ -507,7 +507,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v26-country-land-and-sea-borders";
+const FORCED_MERGES_VERSION = "v27-admin1-shaped-country-borders";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -593,12 +593,16 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     countryBoundaryObject as never,
   );
   const countryLandBorderPath = pathGen(countryBoundaryFeature as GeoPermissibleObjects) ?? "";
-  // Use admin0 only for the visible country coastline stroke. It is kept out
-  // of all fills and the ocean mask so inland water fragments cannot become
-  // sea or white holes in the country interiors.
+  // Use the detailed admin1 topology for coastlines too. Strip interior rings
+  // before meshing, so the visible country border follows real province
+  // geometry while small inland water holes cannot become border lines.
+  const cleanedAdmin1Object = {
+    type: "GeometryCollection",
+    geometries: rawGeoms.map(stripRawGeometryInteriorRings),
+  };
   const countryCoastlineMesh = topojson.mesh(
-    countryTopo as never,
-    countryTopo.objects[countryObjectName] as never,
+    topo as never,
+    cleanedAdmin1Object as never,
     (a: unknown, b: unknown) => a === b,
   );
   const countryCoastlinePath = pathGen(countryCoastlineMesh as GeoPermissibleObjects) ?? "";

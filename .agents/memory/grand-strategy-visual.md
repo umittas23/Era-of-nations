@@ -91,6 +91,12 @@ boundaries, while inland water fragments must not become boundary lines.
 **How to apply:** Use admin1 only for arcs shared by different countries and use
 admin0 only for the visible coastline stroke; keep both out of fills/masks.
 
+Country coastlines must use the cleaned admin1 exterior mesh, not admin0.
+**Why:** Admin0 coastlines can be simplified into visibly straight segments,
+while admin1 follows the province geometry the user expects.
+**How to apply:** Strip admin1 interior rings, mesh its exterior arcs with
+`a === b`, and combine that path with cross-country shared land arcs.
+
 ## landRelief flag
 `graphicsFlags()` in graphicsSettings.tsx: enabled for quality !== "low" (medium + high). Uses `ctx.globalCompositeOperation = "multiply"` over the terrain texture — cheap in canvas renderer.
 
