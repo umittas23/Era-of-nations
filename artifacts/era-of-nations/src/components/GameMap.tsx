@@ -467,7 +467,6 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
   const mergedFeatures: GameMapProvinceFeature[] = [];
   for (const f of features) {
     const pid = f.properties.id;
-    if (pid === "CYN-0" || pid === "ESB-0") continue;
     if (mergeMap.has(pid)) continue;
     const group = canonicalGroups.get(pid) ?? [pid];
     if (group.length <= 1) {
@@ -483,36 +482,6 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     }
   }
 
-  // Northern Cyprus is represented as one disputed-area shape in the source
-  // TopoJSON. Add five lightweight post-conversion province shapes so the
-  // playable provinces have their own stable paths without touching TopoJSON
-  // arcs or the rest of the world map.
-  const northCyprusDistricts: GameMapProvinceFeature[] = [
-    ["CYN-1", "Lefkoşa", 32.25, 34.95, 33.05, 35.35],
-    ["CYN-2", "Gazimağusa", 33.05, 34.85, 34.60, 35.35],
-    ["CYN-3", "Girne", 32.55, 35.35, 34.60, 35.70],
-    ["CYN-4", "İskele", 34.05, 34.55, 34.60, 34.85],
-    ["CYN-5", "Güzelyurt", 32.25, 34.55, 33.05, 34.95],
-  ].map(([id, name, west, south, east, north]) => ({
-    properties: {
-      id: id as string,
-      name: name as string,
-      name_local: name as string,
-      admin: "Northern Cyprus",
-      adm0_a3: "CYN",
-    },
-    geometry: {
-      type: "Polygon",
-      coordinates: [[
-        [west as number, south as number],
-        [east as number, south as number],
-        [east as number, north as number],
-        [west as number, north as number],
-        [west as number, south as number],
-      ]],
-    },
-  }));
-  mergedFeatures.push(...northCyprusDistricts);
 
   const mesh = topojson.mesh(topo as never, topo.objects[objectName] as never, (a: unknown, b: unknown) => {
     const ra = a as RawGeometry; const rb = b as RawGeometry;
