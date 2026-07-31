@@ -439,7 +439,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v9-no-merges";
+const FORCED_MERGES_VERSION = "v10-isolate-external-cyprus";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -449,7 +449,11 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
 
   const raw = await loadRawData();
   const { features, topo, objectName, rawGeoms } = raw;
-  const mergeMap = buildProvinceMergeMap(topo, objectName, features);
+  // Northern Cyprus comes from standalone GeoJSON and has no matching
+  // TopoJSON arcs. Keep it outside the TopoJSON merge pipeline.
+  const worldFeatures = features.filter((f) => !f.properties.id.startsWith("CYN-"));
+  const externalCyprusFeatures = features.filter((f) => f.properties.id.startsWith("CYN-"));
+  const mergeMap = buildProvinceMergeMap(topo, objectName, worldFeatures);
 
   // Apply forced merges on top of auto-computed merge map.
   // Re-flatten chains so resolveChain works correctly in one step.
@@ -472,7 +476,7 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
   rawGeoms.forEach((g, i) => { if (g.properties?.id) idToRawIdx.set(g.properties.id, i); });
 
   const mergedFeatures: GameMapProvinceFeature[] = [];
-  for (const f of features) {
+  for (const f of worldFeatures) {
     const pid = f.properties.id;
     if (mergeMap.has(pid)) continue;
     const group = canonicalGroups.get(pid) ?? [pid];
@@ -488,6 +492,8 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
       }
     }
   }
+  // Add the verified standalone district geometries unchanged.
+  mergedFeatures.push(...externalCyprusFeatures);
 
 
   const mapObject = topo.objects[objectName];
@@ -512,7 +518,7 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
 
   // Build a lookup from id → original feature for border fallback
   const origFeatureById = new Map<string, GameMapProvinceFeature>();
-  for (const f of features) origFeatureById.set(f.properties.id, f);
+  for (const f of worldFeatures) origFeatureById.set(f.properties.id, f);
 
   // Helper: collect absolute arc indices from a raw geometry
   function arcSet(geom: RawGeometry): Set<number> {
@@ -1596,20 +1602,17 @@ export function GameMap({
 
   // ── Country fill layer ───────────────────────────────────────────────────
   const countryFillLayer = useMemo(() => {
-    const groups = new Map<string, string[]>();
-    for (const { f, d } of provincePathData) {
-      if (!d) continue;
+    // Keep one fill entry per province instead of joining all SVG subpaths
+    // belonging to a country. Joining thousands of independent paths can
+    // produce an invalid/empty Path2D in some browsers and made the political
+    // fills disappear while borders remained visible.
+    return provincePathData.filter(({ d }) => !!d).map(({ f, d }) => {
       const pid = f.properties.id;
       const iso3 = ownership?.[pid] ?? f.properties.adm0_a3;
-      const parts = groups.get(iso3);
-      if (parts) parts.push(d);
-      else groups.set(iso3, [d]);
-    }
-    return Array.from(groups.entries()).map(([iso3, parts]) => {
       const isOwn = !!ownCountry && iso3 === ownCountry;
       const customColor = countryColors?.[iso3] ?? ((isOwn && playerColor) ? playerColor : undefined);
       const fill = customColor ?? colorForCountry(iso3);
-      return { iso3, d: parts.join(" "), fill, isOwn };
+      return { key: pid, iso3, d, fill, isOwn };
     });
   }, [provincePathData, ownership, countryColors, playerColor, ownCountry]);
 
@@ -2143,6 +2146,11 @@ export function GameMap({
 
     // Clear at physical resolution
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // The base canvas is redrawn repeatedly and its drawing state persists
+    // between frames. Always start from a clean compositing state so a
+    // previous overlay cannot make the next map render unexpectedly dark.
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     // Dark background
@@ -2228,14 +2236,16 @@ export function GameMap({
     }
 
     // ── Country fills ────────────────────────────────────────────────────
-    const useMultiply = snap.flags.landRelief;
-    if (useMultiply) ctx.globalCompositeOperation = "multiply";
+    // Keep political colors opaque and independent from the hillshade image.
+    // Multiplying the dark relief texture with matte country colors caused
+    // most countries to collapse to near-black on the world view.
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
     for (const c of snap.countryFillLayer) {
       if (!c.d) continue;
       ctx.fillStyle = c.fill;
-      ctx.fill(getP2D(`cf-${c.iso3}`, c.d));
+      ctx.fill(getP2D(`cf-${c.key}`, c.d), "evenodd");
     }
-    if (useMultiply) ctx.globalCompositeOperation = "source-over";
 
     // ── İstanbul Boğazı label — drawn AFTER land fills so Turkey doesn't cover it ──
     if (d3K >= 3 && snap.provinceCentroidMap.size > 0) {
