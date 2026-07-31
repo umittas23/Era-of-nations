@@ -405,19 +405,12 @@ let rawDataPromise: Promise<RawWorldData> | null = null;
 function loadRawData(): Promise<RawWorldData> {
   if (!rawDataPromise) {
     const base = import.meta.env.BASE_URL;
-    rawDataPromise = Promise.all([
-      fetch(`${base}geodata/world-admin1.json`).then((r) => r.json() as Promise<TopoData>),
-      fetch(`${base}geodata/northern-cyprus-districts.json`).then((r) => r.json() as Promise<{ features: GameMapProvinceFeature[] }>),
-    ]).then(([topo, northernCyprus]) => {
+    rawDataPromise = fetch(`${base}geodata/world-admin1.json`)
+      .then((r) => r.json())
+      .then((topo: TopoData) => {
         const objectName = Object.keys(topo.objects)[0]!;
         const fc = topojson.feature(topo as never, topo.objects[objectName] as never) as unknown as { features: GameMapProvinceFeature[] };
-        const features = fc.features.filter((feature) => !["CYN-0", "ESB-0"].includes(feature.properties.id));
-        return {
-          features: [...features, ...northernCyprus.features],
-          rawGeoms: topo.objects[objectName].geometries as RawGeometry[],
-          topo,
-          objectName,
-        };
+        return { features: fc.features, rawGeoms: topo.objects[objectName].geometries as RawGeometry[], topo, objectName };
       });
   }
   return rawDataPromise;
@@ -439,7 +432,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v10-isolate-external-cyprus";
+const FORCED_MERGES_VERSION = "v9-no-merges";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -449,11 +442,7 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
 
   const raw = await loadRawData();
   const { features, topo, objectName, rawGeoms } = raw;
-  // Northern Cyprus comes from standalone GeoJSON and has no matching
-  // TopoJSON arcs. Keep it outside the TopoJSON merge pipeline.
-  const worldFeatures = features.filter((f) => !f.properties.id.startsWith("CYN-"));
-  const externalCyprusFeatures = features.filter((f) => f.properties.id.startsWith("CYN-"));
-  const mergeMap = buildProvinceMergeMap(topo, objectName, worldFeatures);
+  const mergeMap = buildProvinceMergeMap(topo, objectName, features);
 
   // Apply forced merges on top of auto-computed merge map.
   // Re-flatten chains so resolveChain works correctly in one step.
@@ -476,7 +465,7 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
   rawGeoms.forEach((g, i) => { if (g.properties?.id) idToRawIdx.set(g.properties.id, i); });
 
   const mergedFeatures: GameMapProvinceFeature[] = [];
-  for (const f of worldFeatures) {
+  for (const f of features) {
     const pid = f.properties.id;
     if (mergeMap.has(pid)) continue;
     const group = canonicalGroups.get(pid) ?? [pid];
@@ -492,22 +481,14 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
       }
     }
   }
-  // Add the verified standalone district geometries unchanged.
-  mergedFeatures.push(...externalCyprusFeatures);
 
-
-  const mapObject = topo.objects[objectName];
-  const visibleRawGeometries = mapObject.geometries.filter(
-    (geometry) => !["CYN-0", "ESB-0"].includes((geometry as RawGeometry).properties?.id),
-  );
-  const visibleMapObject = { ...mapObject, geometries: visibleRawGeometries };
-  const mesh = topojson.mesh(topo as never, visibleMapObject as never, (a: unknown, b: unknown) => {
+  const mesh = topojson.mesh(topo as never, topo.objects[objectName] as never, (a: unknown, b: unknown) => {
     const ra = a as RawGeometry; const rb = b as RawGeometry;
     return ra !== rb && ra.properties?.adm0_a3 !== rb.properties?.adm0_a3;
   });
   const countryBorderPath = pathGen(mesh as GeoPermissibleObjects) ?? "";
 
-  const coastlineMesh = topojson.mesh(topo as never, visibleMapObject as never, (a: unknown, b: unknown) => a === b);
+  const coastlineMesh = topojson.mesh(topo as never, topo.objects[objectName] as never, (a: unknown, b: unknown) => a === b);
   const coastlinePath = pathGen(coastlineMesh as GeoPermissibleObjects) ?? "";
 
   const sphereCentroids = new Map<string, [number, number]>();
@@ -518,7 +499,7 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
 
   // Build a lookup from id → original feature for border fallback
   const origFeatureById = new Map<string, GameMapProvinceFeature>();
-  for (const f of worldFeatures) origFeatureById.set(f.properties.id, f);
+  for (const f of features) origFeatureById.set(f.properties.id, f);
 
   // Helper: collect absolute arc indices from a raw geometry
   function arcSet(geom: RawGeometry): Set<number> {
@@ -601,6 +582,17 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
   }
   const fullLandPath = landParts.join(" ");
   const provinceBorderPath = borderParts.join(" ");
+
+  // Override geodata display names for disputed / non-Latin-named provinces.
+  // Fixes both province labels (f.properties.name) and country label fallback
+  // (f.properties.admin) without touching the large topojson asset file.
+  const GEODATA_NAME_OVERRIDES: Record<string, string> = {
+    'CYN-0': 'Kuzey Kıbrıs',
+  };
+  for (const f of mergedFeatures) {
+    const n = GEODATA_NAME_OVERRIDES[f.properties.id];
+    if (n) { f.properties.name = n; f.properties.admin = n; }
+  }
 
   worldFeaturesCache = { features: mergedFeatures, mergeMap, countryBorderPath, provinceBorderPath, coastlinePath, sphereCentroids, provincePathStrings, fullLandPath, _version: FORCED_MERGES_VERSION };
   return worldFeaturesCache;
@@ -1602,17 +1594,20 @@ export function GameMap({
 
   // ── Country fill layer ───────────────────────────────────────────────────
   const countryFillLayer = useMemo(() => {
-    // Keep one fill entry per province instead of joining all SVG subpaths
-    // belonging to a country. Joining thousands of independent paths can
-    // produce an invalid/empty Path2D in some browsers and made the political
-    // fills disappear while borders remained visible.
-    return provincePathData.filter(({ d }) => !!d).map(({ f, d }) => {
+    const groups = new Map<string, string[]>();
+    for (const { f, d } of provincePathData) {
+      if (!d) continue;
       const pid = f.properties.id;
       const iso3 = ownership?.[pid] ?? f.properties.adm0_a3;
+      const parts = groups.get(iso3);
+      if (parts) parts.push(d);
+      else groups.set(iso3, [d]);
+    }
+    return Array.from(groups.entries()).map(([iso3, parts]) => {
       const isOwn = !!ownCountry && iso3 === ownCountry;
       const customColor = countryColors?.[iso3] ?? ((isOwn && playerColor) ? playerColor : undefined);
       const fill = customColor ?? colorForCountry(iso3);
-      return { key: pid, iso3, d, fill, isOwn };
+      return { iso3, d: parts.join(" "), fill, isOwn };
     });
   }, [provincePathData, ownership, countryColors, playerColor, ownCountry]);
 
@@ -1994,11 +1989,7 @@ export function GameMap({
     const rowKey = (y: number) => Math.floor(y / wLineH);
 
     const candidates = provinceCentroids
-      .filter((p) =>
-        p.name &&
-        !["CYN-0", "ESB-0"].includes(p.id) &&
-        p.area * kLabelQ * kLabelQ >= PROV_MIN_AREA,
-      )
+      .filter((p) => p.name && p.area * kLabelQ * kLabelQ >= PROV_MIN_AREA)
       .sort((a, b) => b.area - a.area);
 
     for (const c of candidates) {
@@ -2146,11 +2137,6 @@ export function GameMap({
 
     // Clear at physical resolution
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    // The base canvas is redrawn repeatedly and its drawing state persists
-    // between frames. Always start from a clean compositing state so a
-    // previous overlay cannot make the next map render unexpectedly dark.
-    ctx.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     // Dark background
@@ -2236,16 +2222,14 @@ export function GameMap({
     }
 
     // ── Country fills ────────────────────────────────────────────────────
-    // Keep political colors opaque and independent from the hillshade image.
-    // Multiplying the dark relief texture with matte country colors caused
-    // most countries to collapse to near-black on the world view.
-    ctx.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = 1;
+    const useMultiply = snap.flags.landRelief;
+    if (useMultiply) ctx.globalCompositeOperation = "multiply";
     for (const c of snap.countryFillLayer) {
       if (!c.d) continue;
       ctx.fillStyle = c.fill;
-      ctx.fill(getP2D(`cf-${c.key}`, c.d), "evenodd");
+      ctx.fill(getP2D(`cf-${c.iso3}`, c.d));
     }
+    if (useMultiply) ctx.globalCompositeOperation = "source-over";
 
     // ── İstanbul Boğazı label — drawn AFTER land fills so Turkey doesn't cover it ──
     if (d3K >= 3 && snap.provinceCentroidMap.size > 0) {

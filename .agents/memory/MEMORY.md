@@ -24,4 +24,3 @@
 - [Religion & Sect System](religion-system.md) — static lib/game-engine/src/religions.ts; engine applies +8/+15 bonus at init; displayed in ForeignCountryPanel BilgiTab + CountryInfoPanel.
 - [Unified trade inbox](trade-inbox-architecture.md) — military equipment and oil proposals share one response inbox in both single and multiplayer.
 - [Armored vehicle icon](armored-vehicle-icon.md) — use the shared custom SVG instead of generic transport symbols across military menus.
-- [Cyprus map boundary overlay](cyprus-map-boundary-overlay.md) — missing split TopoJSON should use an independent line overlay, not synthetic province polygons.

@@ -84,14 +84,11 @@ const NORTHERN_CYPRUS_PROVINCES: ProvinceStatic[] = [
   { id: "CYN-4", name: "İskele", nameLocal: "İskele", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-2", "CYN-5", "CYP-3"] },
   { id: "CYN-5", name: "Güzelyurt", nameLocal: "Güzelyurt", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-3", "CYP-1"] },
 ];
-const BASE_PROVINCES = (provincesData as ProvinceStatic[]).filter(
-  (province) => !["CYN-0", "ESB-0"].includes(province.id),
-);
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
   for (const id of _overrides.remove) s.delete(id);
-  for (const province of [...BASE_PROVINCES, ...NORTHERN_CYPRUS_PROVINCES]) {
+  for (const province of [...(provincesData as ProvinceStatic[]), ...NORTHERN_CYPRUS_PROVINCES]) {
     if (["ISL", "MLT", "CYP", "CYN", "MCO"].includes(province.countryIso3)) s.add(province.id);
   }
   return s;
@@ -120,7 +117,7 @@ const PORT_ALLOWED_PROVINCE_SET: Set<string> = new Set(portAllowedProvincesData 
  * curated coastal-province whitelist AND have a sea-facing boundary.
  */
 export function isPortAllowedProvince(provinceId: string): boolean {
-  const province = [...BASE_PROVINCES, ...NORTHERN_CYPRUS_PROVINCES]
+  const province = [...(provincesData as ProvinceStatic[]), ...NORTHERN_CYPRUS_PROVINCES]
     .find((item) => item.id === provinceId);
   const islandOrCityState = province !== undefined &&
     ["ISL", "MLT", "CYP", "CYN", "MCO"].includes(province.countryIso3);
@@ -129,7 +126,7 @@ export function isPortAllowedProvince(provinceId: string): boolean {
 }
 
 export const PROVINCES: ProvinceStatic[] = [
-  ...BASE_PROVINCES,
+  ...(provincesData as ProvinceStatic[]),
   ...NORTHERN_CYPRUS_PROVINCES,
 ].map((province) =>
   ["LTU-8", "POL-0", "POL-1", "POL-3", "ALB-0", "ALB-1", "ALB-2", "ALB-10", "ALB-11", "ALB-4", "MNE-0", "MNE-1", "MNE-2", "MNE-3", "MNE-6", "MNE-7", "MNE-18"].includes(province.id) &&
@@ -170,10 +167,7 @@ export function allCountryIso3s(): string[] {
 export const PROVINCE_AREAS: Record<string, number> = provinceAreasData as Record<string, number>;
 
 /** Real-world (approx.) total population per country ISO3, used to scale in-game populations. */
-export const COUNTRY_POPULATIONS: Record<string, number> = {
-  ...(countryPopulationsData as Record<string, number>),
-  CYN: 281_000,
-};
+export const COUNTRY_POPULATIONS: Record<string, number> = countryPopulationsData as Record<string, number>;
 
 /**
  * Per-province real-world population data.
