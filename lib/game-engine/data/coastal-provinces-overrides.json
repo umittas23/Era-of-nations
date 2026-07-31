@@ -80,7 +80,8 @@
     "GBR-81",
     "NOR-6",
     "NOR-16",
-    "NOR-4"
+    "NOR-4",
+    "SWE-0"
   ],
   "remove": [
     "ESP-0",
