@@ -1041,6 +1041,12 @@ export function createInitialState(
       }
       continue;
     }
+    if (iso3 === "ALB") {
+      for (const provinceId of ["ALB-2", "ALB-10", "ALB-11", "ALB-7", "ALB-4"]) {
+        if (provinces[provinceId]) provincePorts[provinceId] = 1;
+      }
+      continue;
+    }
     // Lithuania's designated harbour is Klaipėda County.
     if (iso3 === "LTU" && provinces["LTU-8"]) {
       provincePorts["LTU-8"] = 1;

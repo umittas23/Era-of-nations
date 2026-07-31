@@ -111,7 +111,7 @@ export function isPortAllowedProvince(provinceId: string): boolean {
 }
 
 export const PROVINCES: ProvinceStatic[] = (provincesData as ProvinceStatic[]).map((province) =>
-  ["LTU-8", "POL-0", "POL-1", "POL-3"].includes(province.id) &&
+  ["LTU-8", "POL-0", "POL-1", "POL-3", "ALB-2", "ALB-10", "ALB-11", "ALB-7", "ALB-4"].includes(province.id) &&
   !province.neighbors.includes("SEA_BALTIC")
     ? { ...province, neighbors: [...province.neighbors, "SEA_BALTIC"] }
     : province,
