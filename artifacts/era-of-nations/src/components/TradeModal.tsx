@@ -222,39 +222,51 @@ function BalanceCard({ label, oilBalance, goldBalance }: { label: string; oilBal
 }
 
 function TradeRow({
-  label, icon, value, max, goldImpact, goldImpactLabel, positive, onChange,
+  label, oilIcon, goldIcon, oilValue, oilMax, goldValue, goldMax,
+  goldColor, goldLabel, perUnitHint, onOilChange, onGoldChange,
 }: {
-  label: string; icon: React.ReactNode; value: number; max: number;
-  goldImpact: number; goldImpactLabel: string; positive: boolean;
-  onChange: (v: number) => void;
+  label: string;
+  oilIcon: React.ReactNode;
+  goldIcon: React.ReactNode;
+  oilValue: number;
+  oilMax: number;
+  goldValue: number;
+  goldMax: number;
+  goldColor: string;
+  goldLabel: string;
+  perUnitHint?: string;
+  onOilChange: (v: number) => void;
+  onGoldChange: (v: number) => void;
 }) {
-  const disabled = max <= 0;
+  const disabled = oilMax <= 0;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
-          {icon}
+          {oilIcon}
           <span>{label}</span>
         </div>
         {disabled && <span className="text-[9px] text-zinc-600">Petrol yok</span>}
       </div>
       {!disabled && (
-        <div className="flex items-center gap-3">
-          <input
-            type="range"
-            min={0}
-            max={max}
-            value={value}
-            onChange={(e) => onChange(Number(e.target.value))}
-            className="flex-1 h-1.5 accent-amber-500"
-          />
-          <span className="text-[11px] font-mono text-zinc-300 w-8 text-right">{value}</span>
-          {value > 0 && (
-            <span className={`text-[10px] font-mono ${positive ? "text-amber-400" : "text-red-400"} w-20`}>
-              {positive ? "+" : "-"}{fmt(goldImpact)}₺ {goldImpactLabel}
+        <>
+          <div className="flex items-center gap-3">
+            <input type="range" min={0} max={oilMax} value={oilValue}
+              onChange={(e) => onOilChange(Number(e.target.value))}
+              className="flex-1 h-1.5 accent-amber-500" />
+            <span className="text-[11px] font-mono text-zinc-300 w-8 text-right">{oilValue}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            {goldIcon}
+            <input type="range" min={0} max={goldMax} value={goldValue}
+              onChange={(e) => onGoldChange(Number(e.target.value))}
+              className="flex-1 h-1.5 accent-amber-500" />
+            <span className={`text-[11px] font-mono ${goldColor} w-20 text-right`}>
+              {fmt(goldValue)}₺ {goldLabel}
             </span>
-          )}
-        </div>
+          </div>
+          {perUnitHint && <span className="text-[10px] text-zinc-500 text-right">{perUnitHint}</span>}
+        </>
       )}
     </div>
   );

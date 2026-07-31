@@ -1035,6 +1035,11 @@ export function createInitialState(
   const provincePorts: Record<string, number> = {};
   const allCountryIso3s = new Set(PROVINCES.map((p) => p.countryIso3));
   for (const iso3 of allCountryIso3s) {
+    // Lithuania's designated harbour is Klaipėda County.
+    if (iso3 === "LTU" && provinces["LTU-8"]) {
+      provincePorts["LTU-8"] = 1;
+      continue;
+    }
     const capId = capitalByCountry.get(iso3);
     // Prefer the capital if it is a coastal land province
     if (capId && isCoastalProvince(capId) && provinces[capId]) {

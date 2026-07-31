@@ -110,7 +110,11 @@ export function isPortAllowedProvince(provinceId: string): boolean {
   return PORT_ALLOWED_PROVINCE_SET.has(provinceId) && COASTAL_PROVINCE_SET.has(provinceId);
 }
 
-export const PROVINCES: ProvinceStatic[] = provincesData as ProvinceStatic[];
+export const PROVINCES: ProvinceStatic[] = (provincesData as ProvinceStatic[]).map((province) =>
+  province.id === "LTU-8" && !province.neighbors.includes("SEA_BALTIC")
+    ? { ...province, neighbors: [...province.neighbors, "SEA_BALTIC"] }
+    : province,
+);
 
 export const PROVINCES_BY_ID: Map<string, ProvinceStatic> = new Map(
   PROVINCES.map((p) => [p.id, p]),
