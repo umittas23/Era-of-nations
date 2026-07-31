@@ -71,6 +71,20 @@ export interface GameMapProvinceFeature {
   id?: string | number;
 }
 
+// Kıbrıs'ın kuzeyindeki beş oynanabilir il için görsel sınır çizgileri.
+// Bunlar TopoJSON geometrisine eklenmez; yalnızca base canvas üzerinde çizilir.
+// Böylece dünya geometrisi, ülke dolguları ve province picking etkilenmez.
+const CYPRUS_DISTRICT_LINES: Array<Array<[number, number]>> = [
+  // Güzelyurt — Lefkoşa
+  [[33.02, 34.60], [33.08, 34.92], [33.06, 35.28]],
+  // Lefkoşa — Girne
+  [[32.78, 35.34], [33.28, 35.34], [33.78, 35.32], [34.18, 35.30]],
+  // Lefkoşa — Gazimağusa
+  [[33.06, 34.92], [33.42, 35.02], [33.84, 35.18], [34.10, 35.30]],
+  // Gazimağusa — İskele
+  [[34.10, 35.30], [34.10, 34.72]],
+];
+
 export interface GameMapProps {
   /** Live province state — used so click handlers see the current owner, not the static GeoJSON value. */
   provinces?: Record<string, { ownerCountryIso3: string; army: number; population: number }>;
@@ -1558,6 +1572,18 @@ export function GameMap({
     return map;
   }, [projection]);
 
+  const cyprusDistrictLinePath = useMemo(() => {
+    let d = "";
+    for (const line of CYPRUS_DISTRICT_LINES) {
+      line.forEach((point, index) => {
+        const projected = projection(point);
+        if (!projected || Number.isNaN(projected[0])) return;
+        d += `${index === 0 ? "M" : "L"}${projected[0].toFixed(2)},${projected[1].toFixed(2)}`;
+      });
+    }
+    return d;
+  }, [projection]);
+
   // ── Sea zones sorted smallest-polygon-first for click hit-testing ─────────
   // When polygons overlap (e.g. Balear contains Gulf of Lion), iterating
   // smallest-first ensures the most specific zone wins on the first match.
@@ -1990,7 +2016,11 @@ export function GameMap({
     const rowKey = (y: number) => Math.floor(y / wLineH);
 
     const candidates = provinceCentroids
-      .filter((p) => p.name && p.area * kLabelQ * kLabelQ >= PROV_MIN_AREA)
+      .filter((p) =>
+        p.name &&
+        !["CYN-0", "ESB-0"].includes(p.id) &&
+        p.area * kLabelQ * kLabelQ >= PROV_MIN_AREA,
+      )
       .sort((a, b) => b.area - a.area);
 
     for (const c of candidates) {
@@ -2045,6 +2075,7 @@ export function GameMap({
     occupiedProvinces, occupationTimers, liberationTimers, atWarWith, warsByCountry,
     fogOfWar, selectedBuildProvinceIds, missileImpactsRef, missileFlightsRef, wastelands,
     seaZonePathStrings: new Map<string, string>(),
+    cyprusDistrictLinePath: "",
     featureBounds: new Map<string, [number, number, number, number]>(),
   });
   drawSnapshotRef.current = {
@@ -2061,6 +2092,7 @@ export function GameMap({
     occupiedProvinces, occupationTimers, liberationTimers, atWarWith, warsByCountry,
     fogOfWar, selectedBuildProvinceIds, missileImpactsRef, missileFlightsRef, wastelands,
     seaZonePathStrings,
+    cyprusDistrictLinePath,
     featureBounds,
   };
 
@@ -2336,6 +2368,23 @@ export function GameMap({
       ctx.strokeStyle = PROVINCE_BORDER_HI_COLOR;
       ctx.lineWidth = STROKE_WIDTH.provinceBorderHi / d3K;
       ctx.stroke(provP2D);
+    }
+
+    // Kıbrıs'ın kuzeyindeki oynanabilir iller kaynak TopoJSON'da tek parça
+    // olduğundan, harita geometrisini değiştirmeden yalnızca sınır çizgisi
+    // olarak gösterilir. Bu katman dolguları ve picking buffer'ını etkilemez.
+    if (d3K >= 3 && snap.cyprusDistrictLinePath && !isGesturingRef.current) {
+      const cyprusLines = getP2D("cyprus-district-lines", snap.cyprusDistrictLinePath);
+      ctx.save();
+      ctx.strokeStyle = "rgba(18, 24, 32, 0.92)";
+      ctx.lineWidth = 2.2 / d3K;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.stroke(cyprusLines);
+      ctx.strokeStyle = "rgba(226, 196, 126, 0.78)";
+      ctx.lineWidth = 0.8 / d3K;
+      ctx.stroke(cyprusLines);
+      ctx.restore();
     }
 
     // ── Lakes ────────────────────────────────────────────────────────────
