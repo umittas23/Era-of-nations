@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { countryDisplayName } from "@/lib/countryNamesTr";
-import { iso2ForCountry } from "@/lib/countryIso2";
 import { leaderForCountry, leaderPhotoSrc, formatBirthDate } from "@/lib/countryLeaders";
 import { useLanguage } from "@/lib/i18n";
 import { getReligionForCountry } from "@workspace/game-engine";
+import { CountryFlag } from "@/components/CountryFlag";
 
 interface CountryInfoPanelProps {
   countryIso3: string | null;
@@ -27,7 +27,6 @@ export function CountryInfoPanel({ countryIso3 }: CountryInfoPanelProps) {
   if (!countryIso3) return null;
 
   const name = countryDisplayName(countryIso3, countryIso3);
-  const iso2 = iso2ForCountry(countryIso3);
   const leader = leaderForCountry(countryIso3);
   const photoSrc = leaderPhotoSrc(leader?.photo);
   const birthDate = formatBirthDate(leader?.birthDate, t.locale);
@@ -45,15 +44,12 @@ export function CountryInfoPanel({ countryIso3 }: CountryInfoPanelProps) {
       >
         <div className="w-64 p-4 flex flex-col gap-3">
           <div className="flex items-center gap-3">
-            {iso2 ? (
-              <span
-                className={`fi fi-${iso2} rounded-sm shrink-0`}
-                style={{ width: "40px", height: "28px" }}
-                data-testid="img-country-flag"
-              />
-            ) : (
-              <div className="w-10 h-7 rounded-sm bg-border/50 shrink-0" />
-            )}
+            <CountryFlag
+              iso3={countryIso3}
+              width={40}
+              height={28}
+              className="border border-border/50"
+            />
             <p className="font-serif text-foreground text-base leading-tight" data-testid="text-panel-country-name">
               {name}
             </p>

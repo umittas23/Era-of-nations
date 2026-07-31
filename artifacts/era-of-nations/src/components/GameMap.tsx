@@ -402,6 +402,21 @@ type RawWorldData = {
 
 let rawDataPromise: Promise<RawWorldData> | null = null;
 
+// Natural Earth keeps the British Sovereign Base Areas as separate
+// cartographic countries. In the game they are provinces of the two Cyprus
+// countries, so every map interaction must use the engine's country codes.
+const GEODATA_COUNTRY_OVERRIDES: Record<string, { iso3: string; admin: string }> = {
+  ESB: { iso3: "CYN", admin: "Northern Cyprus" },
+  WSB: { iso3: "CYP", admin: "Cyprus" },
+};
+
+function normalizeGeodataCountry(properties: ProvinceProperties): ProvinceProperties {
+  const override = GEODATA_COUNTRY_OVERRIDES[properties.adm0_a3];
+  return override
+    ? { ...properties, adm0_a3: override.iso3, admin: override.admin }
+    : properties;
+}
+
 function loadRawData(): Promise<RawWorldData> {
   if (!rawDataPromise) {
     const base = import.meta.env.BASE_URL;
@@ -410,7 +425,18 @@ function loadRawData(): Promise<RawWorldData> {
       .then((topo: TopoData) => {
         const objectName = Object.keys(topo.objects)[0]!;
         const fc = topojson.feature(topo as never, topo.objects[objectName] as never) as unknown as { features: GameMapProvinceFeature[] };
-        return { features: fc.features, rawGeoms: topo.objects[objectName].geometries as RawGeometry[], topo, objectName };
+        const features = fc.features.map((feature) => ({
+          ...feature,
+          properties: normalizeGeodataCountry(feature.properties),
+        }));
+        const rawGeoms = topo.objects[objectName].geometries as RawGeometry[];
+        for (const geometry of rawGeoms) {
+          if (geometry.properties) {
+            const normalized = normalizeGeodataCountry(geometry.properties as ProvinceProperties);
+            geometry.properties = normalized;
+          }
+        }
+        return { features, rawGeoms, topo, objectName };
       });
   }
   return rawDataPromise;

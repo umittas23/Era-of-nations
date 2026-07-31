@@ -84,6 +84,7 @@ export const COUNTRY_RELIGIONS: Record<string, ReligionInfo> = {
   COM: SUNNI(),
   CRI: CATHOLIC(),
   CUB: CATHOLIC(),
+  CYN: SUNNI(),
   CYP: ORTHODOX(),
   CZE: MIXED_CHRISTIAN("Karma (Katolik/Ateist)"),
 

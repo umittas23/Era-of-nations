@@ -12,6 +12,14 @@ import type { Difficulty } from "@workspace/game-engine";
 
 const DIFFICULTIES: Difficulty[] = ["easy", "normal", "hard", "very_hard"];
 
+// Natural Earth gives the two Cyprus Sovereign Base Areas their own
+// cartographic country codes, while the game engine treats them as provinces
+// of the playable Cyprus countries.
+const COUNTRY_SELECT_ISO_OVERRIDES: Record<string, string> = {
+  ESB: "CYN", // Dhekelia → Northern Cyprus in the game data
+  WSB: "CYP", // Akrotiri → Cyprus in the game data
+};
+
 export default function CountrySelect() {
   const [, navigate] = useLocation();
   const params = useParams<{ scenarioId: string }>();
@@ -65,7 +73,9 @@ export default function CountrySelect() {
           className="w-full h-full min-h-[60vh]"
           highlightCountryIso3={selected}
           countrySelectMode
-          onProvinceClick={(_provinceId, countryIso3) => setSelected(countryIso3)}
+          onProvinceClick={(_provinceId, countryIso3) =>
+            setSelected(COUNTRY_SELECT_ISO_OVERRIDES[countryIso3] ?? countryIso3)
+          }
         />
         <CountryInfoPanel countryIso3={selected} />
       </div>
