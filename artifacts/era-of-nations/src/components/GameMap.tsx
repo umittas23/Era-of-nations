@@ -93,6 +93,22 @@ function fillProvinceInteriorWaterGaps(geometry: unknown): unknown {
   return geometry;
 }
 
+function stripRawGeometryInteriorRings(geometry: RawGeometry): RawGeometry {
+  const source = geometry.arcs;
+  if (geometry.type === "Polygon" && Array.isArray(source)) {
+    return { ...geometry, arcs: source.length > 0 ? [source[0]] : [] };
+  }
+  if (geometry.type === "MultiPolygon" && Array.isArray(source)) {
+    return {
+      ...geometry,
+      arcs: source.map((polygon) => (
+        Array.isArray(polygon) && polygon.length > 0 ? [polygon[0]] : []
+      )),
+    };
+  }
+  return geometry;
+}
+
 export interface GameMapProps {
   /** Live province state — used so click handlers see the current owner, not the static GeoJSON value. */
   provinces?: Record<string, { ownerCountryIso3: string; army: number; population: number }>;
@@ -491,7 +507,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v24-clean-province-land-mask";
+const FORCED_MERGES_VERSION = "v25-solid-country-land-mask";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -670,11 +686,33 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
       if (d) borderParts.push(d);
     }
   }
-  // Use the same cleaned province paths for the ocean mask as for visible
-  // province/country fills. Do not merge raw TopoJSON country geometries here:
-  // their topology can reintroduce interior rings and make whole provinces
-  // look like ocean holes after minor water fragments are removed.
+  // Build a solid land mask per country from admin1 exterior rings only.
+  // Interior rings are removed before merging, so every point inside a
+  // country's province envelope remains land instead of falling through to
+  // the ocean layer.
   const fullLandPath = landParts.join(" ");
+  const solidLandParts: string[] = [];
+  const countryGeometries = new Map<string, RawGeometry[]>();
+  for (const geometry of rawGeoms) {
+    const country = geometry.properties?.adm0_a3;
+    if (!country) continue;
+    const group = countryGeometries.get(country);
+    const cleanedGeometry = stripRawGeometryInteriorRings(geometry);
+    if (group) group.push(cleanedGeometry);
+    else countryGeometries.set(country, [cleanedGeometry]);
+  }
+  for (const geometries of countryGeometries.values()) {
+    try {
+      const solidCountryGeometry = topojson.merge(topo as never, geometries as never);
+      const d = pathGen(solidCountryGeometry as GeoPermissibleObjects) ?? "";
+      if (d) solidLandParts.push(d);
+    } catch {
+      // The cleaned province paths remain a safe fallback for this country.
+    }
+  }
+  const solidFullLandPath = solidLandParts.length > 0
+    ? solidLandParts.join(" ")
+    : fullLandPath;
   const provinceBorderPath = borderParts.join(" ");
 
   // Override geodata display names for disputed / non-Latin-named provinces.
@@ -688,7 +726,7 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     if (n) { f.properties.name = n; f.properties.admin = n; }
   }
 
-  worldFeaturesCache = { features: mergedFeatures, mergeMap, countryBorderPath, provinceBorderPath, coastlinePath, sphereCentroids, provincePathStrings, fullLandPath, _version: FORCED_MERGES_VERSION };
+  worldFeaturesCache = { features: mergedFeatures, mergeMap, countryBorderPath, provinceBorderPath, coastlinePath, sphereCentroids, provincePathStrings, fullLandPath: solidFullLandPath, _version: FORCED_MERGES_VERSION };
   return worldFeaturesCache;
 }
 

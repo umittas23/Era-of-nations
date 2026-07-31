@@ -77,6 +77,13 @@ raw province geometries can make entire provinces appear as water.
 **How to apply:** Filter lake data to named major features, keep rivers separate,
 and build fullLandPath from the same cleaned province paths used for fills.
 
+Country interiors use a separate solid mask built per country from admin1
+exterior rings.
+**Why:** Concatenated province paths can expose their interior rings to the
+evenodd ocean mask, making holes inside otherwise land provinces look like sea.
+**How to apply:** Strip raw admin1 interior rings before country-level mask
+unioning; use this mask only for ocean exclusion, not visible province fills.
+
 Country borders use only admin1 arcs shared by different countries.
 **Why:** Coast/exterior arcs can mistake small water fragments for country
 borders, while the user requested those fragments to have no boundary lines.
