@@ -34,6 +34,13 @@ Three stacked canvases in `GameMap.tsx`:
 - `PROVINCE_BORDER_COLOR` + `PROVINCE_BORDER_HI_COLOR` — two-pass bevel
 - `STROKE_WIDTH.countryBorderGlow` — wide faded pass width
 
+Country borders should remain visibly stronger than province borders at world
+zoom: use a dark high-opacity keyline with a warm, high-contrast outer pass.
+**Why:** Muted border colours became indistinguishable from neighbouring land
+fills in the country-selection/world view.
+**How to apply:** Adjust `COUNTRY_BORDER_*` and `STROKE_WIDTH.countryBorder*`
+before changing province border rendering or hiding country borders at low zoom.
+
 ## landRelief flag
 `graphicsFlags()` in graphicsSettings.tsx: enabled for quality !== "low" (medium + high). Uses `ctx.globalCompositeOperation = "multiply"` over the terrain texture — cheap in canvas renderer.
 

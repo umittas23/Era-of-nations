@@ -16,8 +16,8 @@ export const GRATICULE_COLOR = "rgba(100, 150, 185, 0.13)";
 
 /** Country borders — near-black with a stronger luminous edge.
  *  Rendered in two passes: wide faded shadow + thin crisp line. */
-export const COUNTRY_BORDER_COLOR       = "#05050a";
-export const COUNTRY_BORDER_GLOW_COLOR  = "rgba(220, 210, 185, 0.32)";
+export const COUNTRY_BORDER_COLOR       = "rgba(3, 5, 9, 0.96)";
+export const COUNTRY_BORDER_GLOW_COLOR  = "rgba(255, 232, 180, 0.68)";
 
 /** Province borders — bright outline on top of any country fill.
  *  Pass 1: thick warm-white line. Pass 2: thin dark core for crispness. */
@@ -33,8 +33,8 @@ export const RIVER_COLOR_MINOR = "rgba(52, 102, 152, 0.72)";
 
 /** Screen-pixel stroke widths (world units / d3K at draw time). */
 export const STROKE_WIDTH = {
-  countryBorder:      2.4,   // crisp pass — thicker for a bold political boundary
-  countryBorderGlow:  6.0,   // soft glow pass (wider, transparent)
+  countryBorder:      3.4,   // crisp pass — clearly separates neighbouring countries
+  countryBorderGlow:  8.5,   // high-contrast outer keyline for every zoom level
   provinceBorder:     3.2,   // thick warm-white outer line (pass 1) — sharper/bolder
   provinceBorderHi:   1.1,   // thin dark core on top (pass 2) — crisp edge
   riverMajor:         1.4,
