@@ -57,6 +57,12 @@ outlines look too simplified and lose the desired shape detail.
 **How to apply:** Keep admin1 for both province fills/picking and the shaped
 country-boundary path; reserve admin0 geometry for reference only.
 
+Admin1 interior rings can render as stray blue holes inside country fills.
+**Why:** The ocean mask uses the land path with even-odd fill, while actual
+inland lakes/rivers are drawn from dedicated water data.
+**How to apply:** Strip interior rings from display province geometries and keep
+the dedicated lakes/rivers layers for intentional inland water.
+
 ## landRelief flag
 `graphicsFlags()` in graphicsSettings.tsx: enabled for quality !== "low" (medium + high). Uses `ctx.globalCompositeOperation = "multiply"` over the terrain texture — cheap in canvas renderer.
 

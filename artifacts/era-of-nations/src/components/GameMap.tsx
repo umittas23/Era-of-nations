@@ -71,6 +71,28 @@ export interface GameMapProvinceFeature {
   id?: string | number;
 }
 
+function fillProvinceInteriorWaterGaps(geometry: unknown): unknown {
+  if (!geometry || typeof geometry !== "object") return geometry;
+  const source = geometry as { type?: string; coordinates?: unknown };
+  if (!source.type || !Array.isArray(source.coordinates)) return geometry;
+
+  if (source.type === "Polygon") {
+    const rings = source.coordinates as unknown[];
+    return { ...source, coordinates: rings.length > 0 ? [rings[0]] : [] };
+  }
+  if (source.type === "MultiPolygon") {
+    const polygons = source.coordinates as unknown[];
+    return {
+      ...source,
+      coordinates: polygons.map((polygon) => {
+        if (!Array.isArray(polygon)) return polygon;
+        return polygon.length > 0 ? [polygon[0]] : [];
+      }),
+    };
+  }
+  return geometry;
+}
+
 export interface GameMapProps {
   /** Live province state — used so click handlers see the current owner, not the static GeoJSON value. */
   provinces?: Record<string, { ownerCountryIso3: string; army: number; population: number }>;
@@ -430,6 +452,7 @@ function loadRawData(): Promise<RawWorldData> {
         const fc = topojson.feature(topo as never, topo.objects[objectName] as never) as unknown as { features: GameMapProvinceFeature[] };
         const features = fc.features.map((feature) => ({
           ...feature,
+          geometry: fillProvinceInteriorWaterGaps(feature.geometry),
           properties: normalizeGeodataCountry(feature.properties),
         }));
         const rawGeoms = topo.objects[objectName].geometries as RawGeometry[];
@@ -511,7 +534,7 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
       const geomObjects = group.map((id) => rawGeoms[idToRawIdx.get(id) ?? -1]).filter(Boolean);
       try {
         const merged = topojson.merge(topo as never, geomObjects as never);
-        mergedFeatures.push({ ...f, geometry: merged });
+        mergedFeatures.push({ ...f, geometry: fillProvinceInteriorWaterGaps(merged) });
       } catch {
         mergedFeatures.push(f);
       }
