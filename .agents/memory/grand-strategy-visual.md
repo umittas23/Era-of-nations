@@ -97,6 +97,12 @@ while admin1 follows the province geometry the user expects.
 **How to apply:** Strip admin1 interior rings, mesh its exterior arcs with
 `a === b`, and combine that path with cross-country shared land arcs.
 
+Admin1 coastline candidates must be checked against admin0 land on both sides.
+**Why:** An admin1 exterior ring can represent a small inland water fragment;
+rendering every exterior arc adds a false border inside the country.
+**How to apply:** Keep an exterior arc only when offset samples on its two sides
+have different admin0 containment (land versus sea); retain admin1 arc geometry.
+
 ## landRelief flag
 `graphicsFlags()` in graphicsSettings.tsx: enabled for quality !== "low" (medium + high). Uses `ctx.globalCompositeOperation = "multiply"` over the terrain texture — cheap in canvas renderer.
 

@@ -24,6 +24,7 @@ import {
   geoGraticule,
   geoArea,
   geoCentroid,
+  geoContains,
   type GeoPath,
   type GeoPermissibleObjects,
 } from "d3-geo";
@@ -507,7 +508,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v27-admin1-shaped-country-borders";
+const FORCED_MERGES_VERSION = "v28-admin1-coast-sea-filter";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -557,10 +558,10 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     }
   }
 
-  // Keep only admin1 arcs shared by provinces from different countries.
-  // Province exterior/coast arcs are intentionally excluded here so small
-  // water fragments cannot become country-border lines.
+  // Keep admin1 arcs shared by provinces from different countries for land
+  // borders, and separately track exterior arcs as coastline candidates.
   const arcCountries = new Map<number, Set<string>>();
+  const exteriorArcIndices = new Set<number>();
   for (const geometry of rawGeoms) {
     const country = geometry.properties?.adm0_a3;
     if (!country) continue;
@@ -581,6 +582,19 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
       }
       countries.add(country);
     }
+    const collectExteriorRing = (ring: unknown): void => {
+      if (!Array.isArray(ring)) return;
+      for (const value of ring) {
+        if (typeof value === "number") exteriorArcIndices.add(value < 0 ? ~value : value);
+      }
+    };
+    if (geometry.type === "Polygon") {
+      collectExteriorRing((geometry.arcs as unknown[])[0]);
+    } else if (geometry.type === "MultiPolygon") {
+      for (const polygon of geometry.arcs as unknown[]) {
+        if (Array.isArray(polygon)) collectExteriorRing(polygon[0]);
+      }
+    }
   }
   const countryBoundaryObject = {
     type: "MultiLineString",
@@ -593,19 +607,83 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     countryBoundaryObject as never,
   );
   const countryLandBorderPath = pathGen(countryBoundaryFeature as GeoPermissibleObjects) ?? "";
-  // Use the detailed admin1 topology for coastlines too. Strip interior rings
-  // before meshing, so the visible country border follows real province
-  // geometry while small inland water holes cannot become border lines.
-  const cleanedAdmin1Object = {
-    type: "GeometryCollection",
-    geometries: rawGeoms.map(stripRawGeometryInteriorRings),
+
+  const admin0FeatureCollection = topojson.feature(
+    countryTopo as never,
+    countryTopo.objects[countryObjectName] as never,
+  ) as unknown as { features: Array<{ type: string; geometry: unknown }> };
+  const countryRepresentative = new Map<string, RawGeometry>();
+  for (const geometry of rawGeoms) {
+    const country = geometry.properties?.adm0_a3;
+    if (country && !countryRepresentative.has(country)) countryRepresentative.set(country, geometry);
+  }
+  const countryAdmin0 = new Map<string, { type: string; geometry: unknown }>();
+  for (const [country, representative] of countryRepresentative) {
+    const representativeFeature = topojson.feature(topo as never, representative as never) as never;
+    const centroid = geoCentroid(representativeFeature as GeoPermissibleObjects);
+    if (Number.isNaN(centroid[0])) continue;
+    const admin0 = admin0FeatureCollection.features.find((feature) =>
+      geoContains(feature as never, centroid),
+    );
+    if (admin0) countryAdmin0.set(country, admin0);
+  }
+
+  const arcHasSeaSide = (arcIndex: number, country: string): boolean => {
+    const admin0 = countryAdmin0.get(country);
+    if (!admin0) return false;
+    const line = topojson.feature(topo as never, {
+      type: "LineString",
+      arcs: [arcIndex],
+    } as never) as unknown as { geometry?: { coordinates?: [number, number][] } };
+    const coordinates = line.geometry?.coordinates;
+    if (!coordinates || coordinates.length < 2) return false;
+
+    const sampleIndices = [
+      0,
+      Math.floor((coordinates.length - 1) / 2),
+      coordinates.length - 2,
+    ];
+    for (const index of sampleIndices) {
+      const a = coordinates[index]!;
+      const b = coordinates[index + 1]!;
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const length = Math.hypot(dx, dy);
+      if (length === 0) continue;
+      const nx = -dy / length;
+      const ny = dx / length;
+      const midpoint: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      for (const offset of [0.02, 0.08, 0.2]) {
+        const plus: [number, number] = [midpoint[0] + nx * offset, midpoint[1] + ny * offset];
+        const minus: [number, number] = [midpoint[0] - nx * offset, midpoint[1] - ny * offset];
+        if (geoContains(admin0 as never, plus) !== geoContains(admin0 as never, minus)) {
+          return true;
+        }
+      }
+    }
+    return false;
   };
-  const countryCoastlineMesh = topojson.mesh(
+
+  // Exterior admin1 arcs are rendered only when one side is truly outside
+  // the country's admin0 land. If both sides are land, the arc is an inland
+  // water fragment and must not become a country border.
+  const coastArcs = [...arcCountries.entries()]
+    .filter(([index, countries]) => {
+      if (countries.size !== 1 || !exteriorArcIndices.has(index)) return false;
+      const country = [...countries][0]!;
+      return arcHasSeaSide(index, country);
+    })
+    .map(([index]) => [index]);
+  const coastlineObject = {
+    type: "MultiLineString",
+    arcs: coastArcs,
+  };
+  const countryCoastlineFeature = topojson.feature(
     topo as never,
-    cleanedAdmin1Object as never,
-    (a: unknown, b: unknown) => a === b,
+    coastlineObject as never,
   );
-  const countryCoastlinePath = pathGen(countryCoastlineMesh as GeoPermissibleObjects) ?? "";
+  const countryCoastlinePath = pathGen(countryCoastlineFeature as GeoPermissibleObjects) ?? "";
+
   const countryBorderPath = [countryLandBorderPath, countryCoastlinePath]
     .filter(Boolean)
     .join(" ");
