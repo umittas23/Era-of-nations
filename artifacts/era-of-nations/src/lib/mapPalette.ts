@@ -16,8 +16,8 @@ export const GRATICULE_COLOR = "rgba(100, 150, 185, 0.13)";
 
 /** Country borders — near-black with a stronger luminous edge.
  *  Rendered in two passes: wide faded shadow + thin crisp line. */
-export const COUNTRY_BORDER_COLOR       = "rgba(3, 5, 9, 0.96)";
-export const COUNTRY_BORDER_GLOW_COLOR  = "rgba(255, 232, 180, 0.68)";
+export const COUNTRY_BORDER_COLOR       = "#000000";
+export const COUNTRY_BORDER_GLOW_COLOR  = "rgba(0, 0, 0, 0.88)";
 
 /** Province borders — bright outline on top of any country fill.
  *  Pass 1: thick warm-white line. Pass 2: thin dark core for crispness. */

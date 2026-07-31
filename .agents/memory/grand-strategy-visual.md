@@ -35,9 +35,9 @@ Three stacked canvases in `GameMap.tsx`:
 - `STROKE_WIDTH.countryBorderGlow` — wide faded pass width
 
 Country borders should remain visibly stronger than province borders at world
-zoom: use a dark high-opacity keyline with a warm, high-contrast outer pass.
-**Why:** Muted border colours became indistinguishable from neighbouring land
-fills in the country-selection/world view.
+zoom: use a black high-opacity keyline and black outer pass.
+**Why:** Warm or light border colours became indistinguishable from province
+lines and neighbouring land fills in the country-selection/world view.
 **How to apply:** Adjust `COUNTRY_BORDER_*` and `STROKE_WIDTH.countryBorder*`
 before changing province border rendering or hiding country borders at low zoom.
 
