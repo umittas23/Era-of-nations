@@ -71,20 +71,6 @@ export interface GameMapProvinceFeature {
   id?: string | number;
 }
 
-// Kıbrıs'ın kuzeyindeki beş oynanabilir il için görsel sınır çizgileri.
-// Bunlar TopoJSON geometrisine eklenmez; yalnızca base canvas üzerinde çizilir.
-// Böylece dünya geometrisi, ülke dolguları ve province picking etkilenmez.
-const CYPRUS_DISTRICT_LINES: Array<Array<[number, number]>> = [
-  // Güzelyurt — Lefkoşa
-  [[33.02, 34.60], [33.08, 34.92], [33.06, 35.28]],
-  // Lefkoşa — Girne
-  [[32.78, 35.34], [33.28, 35.34], [33.78, 35.32], [34.18, 35.30]],
-  // Lefkoşa — Gazimağusa
-  [[33.06, 34.92], [33.42, 35.02], [33.84, 35.18], [34.10, 35.30]],
-  // Gazimağusa — İskele
-  [[34.10, 35.30], [34.10, 34.72]],
-];
-
 export interface GameMapProps {
   /** Live province state — used so click handlers see the current owner, not the static GeoJSON value. */
   provinces?: Record<string, { ownerCountryIso3: string; army: number; population: number }>;
@@ -419,12 +405,19 @@ let rawDataPromise: Promise<RawWorldData> | null = null;
 function loadRawData(): Promise<RawWorldData> {
   if (!rawDataPromise) {
     const base = import.meta.env.BASE_URL;
-    rawDataPromise = fetch(`${base}geodata/world-admin1.json`)
-      .then((r) => r.json())
-      .then((topo: TopoData) => {
+    rawDataPromise = Promise.all([
+      fetch(`${base}geodata/world-admin1.json`).then((r) => r.json() as Promise<TopoData>),
+      fetch(`${base}geodata/northern-cyprus-districts.json`).then((r) => r.json() as Promise<{ features: GameMapProvinceFeature[] }>),
+    ]).then(([topo, northernCyprus]) => {
         const objectName = Object.keys(topo.objects)[0]!;
         const fc = topojson.feature(topo as never, topo.objects[objectName] as never) as unknown as { features: GameMapProvinceFeature[] };
-        return { features: fc.features, rawGeoms: topo.objects[objectName].geometries as RawGeometry[], topo, objectName };
+        const features = fc.features.filter((feature) => !["CYN-0", "ESB-0"].includes(feature.properties.id));
+        return {
+          features: [...features, ...northernCyprus.features],
+          rawGeoms: topo.objects[objectName].geometries as RawGeometry[],
+          topo,
+          objectName,
+        };
       });
   }
   return rawDataPromise;
@@ -497,13 +490,18 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
   }
 
 
-  const mesh = topojson.mesh(topo as never, topo.objects[objectName] as never, (a: unknown, b: unknown) => {
+  const mapObject = topo.objects[objectName];
+  const visibleRawGeometries = mapObject.geometries.filter(
+    (geometry) => !["CYN-0", "ESB-0"].includes((geometry as RawGeometry).properties?.id),
+  );
+  const visibleMapObject = { ...mapObject, geometries: visibleRawGeometries };
+  const mesh = topojson.mesh(topo as never, visibleMapObject as never, (a: unknown, b: unknown) => {
     const ra = a as RawGeometry; const rb = b as RawGeometry;
     return ra !== rb && ra.properties?.adm0_a3 !== rb.properties?.adm0_a3;
   });
   const countryBorderPath = pathGen(mesh as GeoPermissibleObjects) ?? "";
 
-  const coastlineMesh = topojson.mesh(topo as never, topo.objects[objectName] as never, (a: unknown, b: unknown) => a === b);
+  const coastlineMesh = topojson.mesh(topo as never, visibleMapObject as never, (a: unknown, b: unknown) => a === b);
   const coastlinePath = pathGen(coastlineMesh as GeoPermissibleObjects) ?? "";
 
   const sphereCentroids = new Map<string, [number, number]>();
@@ -597,17 +595,6 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
   }
   const fullLandPath = landParts.join(" ");
   const provinceBorderPath = borderParts.join(" ");
-
-  // Override geodata display names for disputed / non-Latin-named provinces.
-  // Fixes both province labels (f.properties.name) and country label fallback
-  // (f.properties.admin) without touching the large topojson asset file.
-  const GEODATA_NAME_OVERRIDES: Record<string, string> = {
-    'CYN-0': 'Kuzey Kıbrıs',
-  };
-  for (const f of mergedFeatures) {
-    const n = GEODATA_NAME_OVERRIDES[f.properties.id];
-    if (n) { f.properties.name = n; f.properties.admin = n; }
-  }
 
   worldFeaturesCache = { features: mergedFeatures, mergeMap, countryBorderPath, provinceBorderPath, coastlinePath, sphereCentroids, provincePathStrings, fullLandPath, _version: FORCED_MERGES_VERSION };
   return worldFeaturesCache;
@@ -1572,18 +1559,6 @@ export function GameMap({
     return map;
   }, [projection]);
 
-  const cyprusDistrictLinePath = useMemo(() => {
-    let d = "";
-    for (const line of CYPRUS_DISTRICT_LINES) {
-      line.forEach((point, index) => {
-        const projected = projection(point);
-        if (!projected || Number.isNaN(projected[0])) return;
-        d += `${index === 0 ? "M" : "L"}${projected[0].toFixed(2)},${projected[1].toFixed(2)}`;
-      });
-    }
-    return d;
-  }, [projection]);
-
   // ── Sea zones sorted smallest-polygon-first for click hit-testing ─────────
   // When polygons overlap (e.g. Balear contains Gulf of Lion), iterating
   // smallest-first ensures the most specific zone wins on the first match.
@@ -2075,7 +2050,6 @@ export function GameMap({
     occupiedProvinces, occupationTimers, liberationTimers, atWarWith, warsByCountry,
     fogOfWar, selectedBuildProvinceIds, missileImpactsRef, missileFlightsRef, wastelands,
     seaZonePathStrings: new Map<string, string>(),
-    cyprusDistrictLinePath: "",
     featureBounds: new Map<string, [number, number, number, number]>(),
   });
   drawSnapshotRef.current = {
@@ -2092,7 +2066,6 @@ export function GameMap({
     occupiedProvinces, occupationTimers, liberationTimers, atWarWith, warsByCountry,
     fogOfWar, selectedBuildProvinceIds, missileImpactsRef, missileFlightsRef, wastelands,
     seaZonePathStrings,
-    cyprusDistrictLinePath,
     featureBounds,
   };
 
@@ -2368,23 +2341,6 @@ export function GameMap({
       ctx.strokeStyle = PROVINCE_BORDER_HI_COLOR;
       ctx.lineWidth = STROKE_WIDTH.provinceBorderHi / d3K;
       ctx.stroke(provP2D);
-    }
-
-    // Kıbrıs'ın kuzeyindeki oynanabilir iller kaynak TopoJSON'da tek parça
-    // olduğundan, harita geometrisini değiştirmeden yalnızca sınır çizgisi
-    // olarak gösterilir. Bu katman dolguları ve picking buffer'ını etkilemez.
-    if (d3K >= 3 && snap.cyprusDistrictLinePath && !isGesturingRef.current) {
-      const cyprusLines = getP2D("cyprus-district-lines", snap.cyprusDistrictLinePath);
-      ctx.save();
-      ctx.strokeStyle = "rgba(18, 24, 32, 0.92)";
-      ctx.lineWidth = 2.2 / d3K;
-      ctx.lineJoin = "round";
-      ctx.lineCap = "round";
-      ctx.stroke(cyprusLines);
-      ctx.strokeStyle = "rgba(226, 196, 126, 0.78)";
-      ctx.lineWidth = 0.8 / d3K;
-      ctx.stroke(cyprusLines);
-      ctx.restore();
     }
 
     // ── Lakes ────────────────────────────────────────────────────────────

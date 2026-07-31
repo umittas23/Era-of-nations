@@ -84,7 +84,9 @@ const NORTHERN_CYPRUS_PROVINCES: ProvinceStatic[] = [
   { id: "CYN-4", name: "İskele", nameLocal: "İskele", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-2", "CYN-5", "CYP-3"] },
   { id: "CYN-5", name: "Güzelyurt", nameLocal: "Güzelyurt", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-3", "CYP-1"] },
 ];
-const BASE_PROVINCES = (provincesData as ProvinceStatic[]).filter((province) => province.id !== "CYN-0");
+const BASE_PROVINCES = (provincesData as ProvinceStatic[]).filter(
+  (province) => !["CYN-0", "ESB-0"].includes(province.id),
+);
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -168,7 +170,10 @@ export function allCountryIso3s(): string[] {
 export const PROVINCE_AREAS: Record<string, number> = provinceAreasData as Record<string, number>;
 
 /** Real-world (approx.) total population per country ISO3, used to scale in-game populations. */
-export const COUNTRY_POPULATIONS: Record<string, number> = countryPopulationsData as Record<string, number>;
+export const COUNTRY_POPULATIONS: Record<string, number> = {
+  ...(countryPopulationsData as Record<string, number>),
+  CYN: 281_000,
+};
 
 /**
  * Per-province real-world population data.
