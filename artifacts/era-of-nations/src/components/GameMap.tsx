@@ -491,7 +491,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v15-admin1-shaped-country-borders";
+const FORCED_MERGES_VERSION = "v16-merged-interior-water-artifacts";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -671,7 +671,15 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
       if (d) borderParts.push(d);
     }
   }
-  const fullLandPath = landParts.join(" ");
+  // The province topology is intentionally detailed for fills and borders, but
+  // its interior rings can create tiny false water holes in the ocean mask.
+  // Use the dedicated country land geometry only for masking ocean; keep the
+  // admin1-derived paths above for the visible province shapes and borders.
+  const countryLandFeature = topojson.feature(
+    countryTopo as never,
+    countryTopo.objects[countryObjectName] as never,
+  );
+  const fullLandPath = pathGen(countryLandFeature as GeoPermissibleObjects) ?? landParts.join(" ");
   const provinceBorderPath = borderParts.join(" ");
 
   // Override geodata display names for disputed / non-Latin-named provinces.
@@ -697,7 +705,7 @@ type WaterFeature = {
 };
 type WaterData = {
   riverPaths: { id: string; d: string; major: boolean }[];
-  lakes: { id: string; d: string; major: boolean }[];
+  lakes: { id: string; d: string; major: boolean; area: number }[];
 };
 
 let waterDataPromise: Promise<WaterData> | null = null;
@@ -712,8 +720,18 @@ function loadWaterData(pathGen: GeoPath): Promise<WaterData> {
       const riverPaths = riversFc.features
         .map((f, i) => ({ id: `riv-${i}`, d: pathGen(f.geometry) ?? "", major: (f.properties.scalerank ?? 6) <= 3 }))
         .filter((r) => r.d);
+      // Natural Earth includes unnamed cartographic water fragments alongside
+      // the actual lakes. Those fragments appear as stray blue specks inside
+      // countries at the game's world view. Keep named lakes; rivers remain
+      // sourced and rendered independently below.
       const lakes = lakesFc.features
-        .map((f, i) => ({ id: `lake-${i}`, d: pathGen(f.geometry) ?? "", major: (f.properties.scalerank ?? 6) <= 1 }))
+        .filter((f) => Boolean(f.properties.name?.trim()))
+        .map((f, i) => ({
+          id: `lake-${i}`,
+          d: pathGen(f.geometry) ?? "",
+          major: (f.properties.scalerank ?? 6) <= 1,
+          area: geoArea(f.geometry),
+        }))
         .filter((l) => l.d);
       return { riverPaths, lakes };
     });
@@ -2439,6 +2457,11 @@ export function GameMap({
       }
       for (const l of snap.waterData.lakes) {
         if (!l.d) continue;
+        // At world view tiny Natural Earth lake polygons read as stray blue
+        // specks inside countries. Keep them available, but reveal them only
+        // once the map is close enough for their real shape to be meaningful.
+        const minimumVisibleArea = 0.00002 / Math.max(1, d3K * d3K);
+        if (!l.major && l.area < minimumVisibleArea) continue;
         const opacity = l.major ? snap.lakeMajorOpacity : snap.lakeMinorOpacity;
         if (opacity <= 0) continue;
         ctx.globalAlpha = opacity;
