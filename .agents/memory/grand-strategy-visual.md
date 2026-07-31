@@ -34,30 +34,13 @@ Three stacked canvases in `GameMap.tsx`:
 - `PROVINCE_BORDER_COLOR` + `PROVINCE_BORDER_HI_COLOR` — two-pass bevel
 - `STROKE_WIDTH.countryBorderGlow` — wide faded pass width
 
-Country borders should remain visibly stronger than province borders at world
-zoom: use a black high-opacity keyline and black outer pass.
-**Why:** Warm or light border colours became indistinguishable from province
-lines and neighbouring land fills in the country-selection/world view.
-**How to apply:** Adjust `COUNTRY_BORDER_*` and `STROKE_WIDTH.countryBorder*`
-before changing province border rendering or hiding country borders at low zoom.
-
-Country borders should be rendered from an explicit list of TopoJSON arcs whose
-full geometry membership contains more than one country; do not rely on a
-`topojson.mesh` first/last-geometry filter or a synthetic merged-country mesh.
-**Why:** Multi-province junctions and merged TopoJSON geometries caused some
-international borders to be dropped or appear half-drawn.
-**How to apply:** Collect every geometry's normalized country membership per arc,
-then convert all arcs with multiple countries into the border path.
-
-The visible country border is split by semantic source: international land
-borders use detailed admin1 shared arcs, while sea-facing borders use admin0
-outer rings with all inner rings removed.
-**Why:** Admin1 exterior rings contain inland cartographic water fragments, but
-admin0 outer rings provide a clean sea-facing country boundary without those
-false internal lines.
-**How to apply:** Build the land path from admin1 arcs shared by different
-countries; build the sea path from admin0 outer rings only, and keep both out
-of fills and ocean masks.
+Country boundary strokes are intentionally disabled; countries are separated
+visually by a subtle borderless relief overlay.
+**Why:** Admin1 and admin0 boundary sources both produced unwanted internal
+water-fragment lines or overly artificial outlines in the map.
+**How to apply:** Keep country paths for fills/masks only, use a low-opacity
+tonal light-to-dark overlay for country-mass separation, and reserve strokes
+for province borders, rivers, lakes, and the outer coastline.
 
 Admin1 interior rings can render as stray blue holes inside country fills.
 **Why:** The ocean mask uses the land path with even-odd fill, while actual
@@ -85,12 +68,6 @@ exterior rings.
 evenodd ocean mask, making holes inside otherwise land provinces look like sea.
 **How to apply:** Strip raw admin1 interior rings before country-level mask
 unioning; use this mask only for ocean exclusion, not visible province fills.
-
-Sea-facing country borders must not be inferred from admin1 exterior arcs.
-**Why:** Admin1 exterior rings can represent inland water fragments and create
-false borders inside a country even when their province geometry looks detailed.
-**How to apply:** Use admin0 outer rings only for the sea-facing stroke; omit
-admin0 inner rings and never reuse the solid land-mask geometry as a border.
 
 ## landRelief flag
 `graphicsFlags()` in graphicsSettings.tsx: enabled for quality !== "low" (medium + high). Uses `ctx.globalCompositeOperation = "multiply"` over the terrain texture — cheap in canvas renderer.

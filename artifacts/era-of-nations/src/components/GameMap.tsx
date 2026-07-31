@@ -46,8 +46,6 @@ import {
   LAKE_STROKE,
   RIVER_COLOR_MAJOR,
   RIVER_COLOR_MINOR,
-  COUNTRY_BORDER_COLOR,
-  COUNTRY_BORDER_GLOW_COLOR,
   PROVINCE_BORDER_COLOR,
   PROVINCE_BORDER_HI_COLOR,
   GRATICULE_COLOR,
@@ -102,23 +100,6 @@ function stripRawGeometryInteriorRings(geometry: RawGeometry): RawGeometry {
     return {
       ...geometry,
       arcs: source.map((polygon) => (
-        Array.isArray(polygon) && polygon.length > 0 ? [polygon[0]] : []
-      )),
-    };
-  }
-  return geometry;
-}
-
-function stripTopoGeometryInteriorRings(geometry: unknown): unknown {
-  if (!geometry || typeof geometry !== "object") return geometry;
-  const source = geometry as { type?: string; arcs?: unknown };
-  if (source.type === "Polygon" && Array.isArray(source.arcs)) {
-    return { ...source, arcs: source.arcs.length > 0 ? [source.arcs[0]] : [] };
-  }
-  if (source.type === "MultiPolygon" && Array.isArray(source.arcs)) {
-    return {
-      ...source,
-      arcs: source.arcs.map((polygon) => (
         Array.isArray(polygon) && polygon.length > 0 ? [polygon[0]] : []
       )),
     };
@@ -453,8 +434,6 @@ type RawWorldData = {
   rawGeoms: RawGeometry[];
   topo: TopoData;
   objectName: string;
-  countryTopo: TopoData;
-  countryObjectName: string;
 };
 
 let rawDataPromise: Promise<RawWorldData> | null = null;
@@ -477,10 +456,9 @@ function normalizeGeodataCountry(properties: ProvinceProperties): ProvinceProper
 function loadRawData(): Promise<RawWorldData> {
   if (!rawDataPromise) {
     const base = import.meta.env.BASE_URL;
-    rawDataPromise = Promise.all([
-      fetch(`${base}geodata/world-admin1.json`).then((r) => r.json() as Promise<TopoData>),
-      fetch(`${base}geodata/world-admin0.json`).then((r) => r.json() as Promise<TopoData>),
-    ]).then(([topo, countryTopo]) => {
+    rawDataPromise = fetch(`${base}geodata/world-admin1.json`)
+      .then((r) => r.json() as Promise<TopoData>)
+      .then((topo) => {
         const objectName = Object.keys(topo.objects)[0]!;
         const fc = topojson.feature(topo as never, topo.objects[objectName] as never) as unknown as { features: GameMapProvinceFeature[] };
         const features = fc.features.map((feature) => ({
@@ -500,8 +478,6 @@ function loadRawData(): Promise<RawWorldData> {
           rawGeoms,
           topo,
           objectName,
-          countryTopo,
-          countryObjectName: Object.keys(countryTopo.objects)[0]!,
         };
       });
   }
@@ -511,7 +487,6 @@ function loadRawData(): Promise<RawWorldData> {
 type WorldFeatures = {
   features: GameMapProvinceFeature[];
   mergeMap: ProvinceMergeMap;
-  countryBorderPath: string;
   provinceBorderPath: string;
   coastlinePath: string;
   sphereCentroids: Map<string, [number, number]>;
@@ -524,7 +499,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v31-admin0-exterior-sea-borders";
+const FORCED_MERGES_VERSION = "v32-country-relief-no-border-lines";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -533,7 +508,7 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
   worldFeaturesCache = null; // stale — rebuild
 
   const raw = await loadRawData();
-  const { features, topo, objectName, rawGeoms, countryTopo, countryObjectName } = raw;
+  const { features, topo, objectName, rawGeoms } = raw;
   const mergeMap = buildProvinceMergeMap(topo, objectName, features);
 
   // Apply forced merges on top of auto-computed merge map.
@@ -573,61 +548,6 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
       }
     }
   }
-
-  // Keep only admin1 arcs shared by provinces from different countries for
-  // international land borders. Country outlines are built from dissolved
-  // per-country geometry below, not from individual province exteriors.
-  const arcCountries = new Map<number, Set<string>>();
-  for (const geometry of rawGeoms) {
-    const country = geometry.properties?.adm0_a3;
-    if (!country) continue;
-    const indices = new Set<number>();
-    const collectGeometryArcs = (value: unknown): void => {
-      if (typeof value === "number") {
-        indices.add(value < 0 ? ~value : value);
-      } else if (Array.isArray(value)) {
-        for (const child of value) collectGeometryArcs(child);
-      }
-    };
-    collectGeometryArcs(geometry.arcs);
-    for (const index of indices) {
-      let countries = arcCountries.get(index);
-      if (!countries) {
-        countries = new Set<string>();
-        arcCountries.set(index, countries);
-      }
-      countries.add(country);
-    }
-  }
-  const countryBoundaryObject = {
-    type: "MultiLineString",
-    arcs: [...arcCountries.entries()]
-      .filter(([, countries]) => countries.size > 1)
-      .map(([index]) => [index]),
-  };
-  const countryBoundaryFeature = topojson.feature(
-    topo as never,
-    countryBoundaryObject as never,
-  );
-  const countryLandBorderPath = pathGen(countryBoundaryFeature as GeoPermissibleObjects) ?? "";
-
-  // Sea-facing country borders come from admin0 outer rings only. Admin0
-  // interior rings are deliberately removed: they represent lakes or other
-  // cartographic water fragments and must never become lines inside a country.
-  const countryOuterObject = {
-    type: "GeometryCollection",
-    geometries: countryTopo.objects[countryObjectName].geometries.map(
-      stripTopoGeometryInteriorRings,
-    ),
-  };
-  const countryOuterFeature = topojson.feature(
-    countryTopo as never,
-    countryOuterObject as never,
-  );
-  const countrySeaBorderPath = pathGen(countryOuterFeature as GeoPermissibleObjects) ?? "";
-  const countryBorderPath = [countryLandBorderPath, countrySeaBorderPath]
-    .filter(Boolean)
-    .join(" ");
 
   const coastlineMesh = topojson.mesh(topo as never, topo.objects[objectName] as never, (a: unknown, b: unknown) => a === b);
   const coastlinePath = pathGen(coastlineMesh as GeoPermissibleObjects) ?? "";
@@ -763,7 +683,7 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     if (n) { f.properties.name = n; f.properties.admin = n; }
   }
 
-  worldFeaturesCache = { features: mergedFeatures, mergeMap, countryBorderPath, provinceBorderPath, coastlinePath, sphereCentroids, provincePathStrings, fullLandPath: solidFullLandPath, _version: FORCED_MERGES_VERSION };
+  worldFeaturesCache = { features: mergedFeatures, mergeMap, provinceBorderPath, coastlinePath, sphereCentroids, provincePathStrings, fullLandPath: solidFullLandPath, _version: FORCED_MERGES_VERSION };
   return worldFeaturesCache;
 }
 
@@ -1446,6 +1366,7 @@ export function GameMap({
   // so the same object is valid across frames and zoom levels. Saves 3 allocations/frame.
   const oceanGradCacheRef = useRef<CanvasGradient | null>(null);
   const waterGradCacheRef = useRef<CanvasGradient | null>(null);
+  const countryReliefGradCacheRef = useRef<CanvasGradient | null>(null);
   const vigGradCacheRef   = useRef<CanvasGradient | null>(null);
   // Gesture state — true while the user is actively panning/zooming.
   // drawBase skips expensive-but-invisible work (province borders, occupation stripes)
@@ -2410,6 +2331,25 @@ export function GameMap({
     }
     if (useMultiply) ctx.globalCompositeOperation = "source-over";
 
+    // ── Country relief — borderless visual separation ─────────────────────
+    // Country paths are used only as clipping/fill regions here. No country
+    // boundary stroke is drawn: the low-contrast vertical relief gives each
+    // country's land mass a readable surface without false interior lines.
+    if (!countryReliefGradCacheRef.current) {
+      const relief = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+      relief.addColorStop(0, "rgba(255,255,255,0.12)");
+      relief.addColorStop(0.42, "rgba(255,255,255,0)");
+      relief.addColorStop(1, "rgba(0,0,0,0.14)");
+      countryReliefGradCacheRef.current = relief;
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = countryReliefGradCacheRef.current;
+    for (const c of snap.countryFillLayer) {
+      if (c.d) ctx.fill(getP2D(`country-relief-${c.iso3}`, c.d));
+    }
+    ctx.restore();
+
     // ── İstanbul Boğazı label — drawn AFTER land fills so Turkey doesn't cover it ──
     if (d3K >= 3 && snap.provinceCentroidMap.size > 0) {
       const szFontSzB = 9 / Math.sqrt(d3K);
@@ -2549,20 +2489,6 @@ export function GameMap({
         ctx.stroke(getP2D(r.id, r.d));
       }
       ctx.globalAlpha = 1;
-    }
-
-    // ── Country borders — two-pass: soft glow + crisp dark line ─────────
-    if (snap.featureCollection.countryBorderPath) {
-      const cntP2D = getP2D("countryborder", snap.featureCollection.countryBorderPath);
-      ctx.lineJoin = "round"; ctx.lineCap = "round";
-      // Pass 1: wide soft glow (gives parchment atlas depth)
-      ctx.strokeStyle = COUNTRY_BORDER_GLOW_COLOR;
-      ctx.lineWidth = STROKE_WIDTH.countryBorderGlow / d3K;
-      ctx.stroke(cntP2D);
-      // Pass 2: crisp dark anthracite line on top
-      ctx.strokeStyle = COUNTRY_BORDER_COLOR;
-      ctx.lineWidth = STROKE_WIDTH.countryBorder / d3K;
-      ctx.stroke(cntP2D);
     }
 
     // ── Coastline ────────────────────────────────────────────────────────
