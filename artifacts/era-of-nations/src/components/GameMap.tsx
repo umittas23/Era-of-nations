@@ -441,27 +441,7 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
   worldFeaturesCache = null; // stale — rebuild
 
   const raw = await loadRawData();
-  const { features: rawFeatures, topo, objectName, rawGeoms } = raw;
-  // The source map has Northern Cyprus as one disputed-area feature. Split it
-  // into the five playable districts so they are individually drawable/clickable.
-  const northCyprusDistricts: GameMapProvinceFeature[] = [
-    ["CYN-1", "Lefkoşa", 32.25, 34.95, 33.05, 35.35],
-    ["CYN-2", "Gazimağusa", 33.05, 34.85, 34.60, 35.35],
-    ["CYN-3", "Girne", 32.55, 35.35, 34.60, 35.70],
-    ["CYN-4", "İskele", 34.05, 34.55, 34.60, 34.85],
-    ["CYN-5", "Güzelyurt", 32.25, 34.55, 33.05, 34.95],
-  ].map(([id, name, west, south, east, north]) => ({
-    properties: { id: id as string, name: name as string, name_local: name as string, admin: "Northern Cyprus", adm0_a3: "CYN" },
-    geometry: { type: "Polygon", coordinates: [[
-      [west as number, south as number], [east as number, south as number],
-      [east as number, north as number], [west as number, north as number],
-      [west as number, south as number],
-    ]] },
-  }));
-  const features = [
-    ...rawFeatures.filter((feature) => !["CYN-0", "ESB-0"].includes(feature.properties.id)),
-    ...northCyprusDistricts,
-  ];
+  const { features, topo, objectName, rawGeoms } = raw;
   const mergeMap = buildProvinceMergeMap(topo, objectName, features);
 
   // Apply forced merges on top of auto-computed merge map.
