@@ -458,7 +458,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v9-no-merges";
+const FORCED_MERGES_VERSION = "v10-complete-country-borders";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -508,11 +508,45 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     }
   }
 
-  const mesh = topojson.mesh(topo as never, topo.objects[objectName] as never, (a: unknown, b: unknown) => {
-    const ra = a as RawGeometry; const rb = b as RawGeometry;
-    return ra !== rb && ra.properties?.adm0_a3 !== rb.properties?.adm0_a3;
-  });
-  const countryBorderPath = pathGen(mesh as GeoPermissibleObjects) ?? "";
+  // topojson.mesh's filter only receives the first and last geometry using an
+  // arc. Admin1 data can share one arc between three or more provinces; if
+  // those first/last provinces belong to the same country, the old filter
+  // silently dropped a real country boundary in the middle. Build the
+  // boundary arc set from every geometry using each arc instead.
+  const arcCountries = new Map<number, Set<string>>();
+  for (const geometry of rawGeoms) {
+    const country = geometry.properties?.adm0_a3;
+    if (!country) continue;
+    const indices = new Set<number>();
+    const collectGeometryArcs = (value: unknown): void => {
+      if (typeof value === "number") {
+        indices.add(value < 0 ? ~value : value);
+      } else if (Array.isArray(value)) {
+        for (const child of value) collectGeometryArcs(child);
+      }
+    };
+    collectGeometryArcs(geometry.arcs);
+    for (const index of indices) {
+      let countries = arcCountries.get(index);
+      if (!countries) {
+        countries = new Set<string>();
+        arcCountries.set(index, countries);
+      }
+      countries.add(country);
+    }
+  }
+  const countryBoundaryArcs = [...arcCountries.entries()]
+    .filter(([, countries]) => countries.size > 1)
+    .map(([index]) => [index]);
+  const countryBoundaryObject = {
+    type: "MultiLineString",
+    arcs: countryBoundaryArcs,
+  };
+  const countryBorderMesh = topojson.mesh(
+    topo as never,
+    countryBoundaryObject as never,
+  );
+  const countryBorderPath = pathGen(countryBorderMesh as GeoPermissibleObjects) ?? "";
 
   const coastlineMesh = topojson.mesh(topo as never, topo.objects[objectName] as never, (a: unknown, b: unknown) => a === b);
   const coastlinePath = pathGen(coastlineMesh as GeoPermissibleObjects) ?? "";
