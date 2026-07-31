@@ -41,12 +41,13 @@ lines and neighbouring land fills in the country-selection/world view.
 **How to apply:** Adjust `COUNTRY_BORDER_*` and `STROKE_WIDTH.countryBorder*`
 before changing province border rendering or hiding country borders at low zoom.
 
-Country border meshes must collect every TopoJSON arc's full set of owning
-countries; filtering only the first/last geometry can drop boundaries when an
-arc is shared by three or more admin1 provinces.
-**Why:** Multi-province junctions made some country borders appear half-drawn.
-**How to apply:** Build the border arc set from all geometry memberships before
-passing it to `topojson.mesh`.
+Country borders should be rendered from an explicit list of TopoJSON arcs whose
+full geometry membership contains more than one country; do not rely on a
+`topojson.mesh` first/last-geometry filter or a synthetic merged-country mesh.
+**Why:** Multi-province junctions and merged TopoJSON geometries caused some
+international borders to be dropped or appear half-drawn.
+**How to apply:** Collect every geometry's normalized country membership per arc,
+then convert all arcs with multiple countries into the border path.
 
 ## landRelief flag
 `graphicsFlags()` in graphicsSettings.tsx: enabled for quality !== "low" (medium + high). Uses `ctx.globalCompositeOperation = "multiply"` over the terrain texture — cheap in canvas renderer.

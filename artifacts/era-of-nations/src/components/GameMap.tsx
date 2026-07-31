@@ -458,7 +458,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v10-complete-country-borders";
+const FORCED_MERGES_VERSION = "v12-explicit-country-boundary-arcs";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -508,11 +508,11 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     }
   }
 
-  // topojson.mesh's filter only receives the first and last geometry using an
-  // arc. Admin1 data can share one arc between three or more provinces; if
-  // those first/last provinces belong to the same country, the old filter
-  // silently dropped a real country boundary in the middle. Build the
-  // boundary arc set from every geometry using each arc instead.
+  // Collect every TopoJSON arc's complete country membership. A country
+  // boundary is any arc shared by provinces from two different countries.
+  // This explicit arc list is more reliable than mesh filters at junctions:
+  // no segment can disappear merely because the first/last geometry on an arc
+  // happens to belong to the same country.
   const arcCountries = new Map<number, Set<string>>();
   for (const geometry of rawGeoms) {
     const country = geometry.properties?.adm0_a3;
@@ -535,18 +535,17 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
       countries.add(country);
     }
   }
-  const countryBoundaryArcs = [...arcCountries.entries()]
-    .filter(([, countries]) => countries.size > 1)
-    .map(([index]) => [index]);
   const countryBoundaryObject = {
     type: "MultiLineString",
-    arcs: countryBoundaryArcs,
+    arcs: [...arcCountries.entries()]
+      .filter(([, countries]) => countries.size > 1)
+      .map(([index]) => [index]),
   };
-  const countryBorderMesh = topojson.mesh(
+  const countryBoundaryFeature = topojson.feature(
     topo as never,
     countryBoundaryObject as never,
   );
-  const countryBorderPath = pathGen(countryBorderMesh as GeoPermissibleObjects) ?? "";
+  const countryBorderPath = pathGen(countryBoundaryFeature as GeoPermissibleObjects) ?? "";
 
   const coastlineMesh = topojson.mesh(topo as never, topo.objects[objectName] as never, (a: unknown, b: unknown) => a === b);
   const coastlinePath = pathGen(coastlineMesh as GeoPermissibleObjects) ?? "";
