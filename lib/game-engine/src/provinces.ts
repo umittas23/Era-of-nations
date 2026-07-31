@@ -78,12 +78,11 @@ export function getSeaZonesForProvince(provinceId: string): SeaZone[] {
  */
 const _overrides = coastalOverridesData as { add: string[]; remove: string[] };
 const NORTHERN_CYPRUS_PROVINCES: ProvinceStatic[] = [
-  { id: "CYN-1", name: "Nicosia North", nameLocal: "Lefkoşa", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-2", "CYN-3", "CYP-1"] },
-  { id: "CYN-2", name: "Famagusta North", nameLocal: "Gazimağusa", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-1", "CYN-4", "CYP-3"] },
-  { id: "CYN-3", name: "Kyrenia", nameLocal: "Girne", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-1", "CYN-5"] },
+  { id: "CYN-1", name: "Lefkoşa", nameLocal: "Lefkoşa", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-2", "CYN-3", "CYP-1"] },
+  { id: "CYN-2", name: "Gazimağusa", nameLocal: "Gazimağusa", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-1", "CYN-4", "CYP-3"] },
+  { id: "CYN-3", name: "Girne", nameLocal: "Girne", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-1", "CYN-5"] },
   { id: "CYN-4", name: "İskele", nameLocal: "İskele", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-2", "CYN-5", "CYP-3"] },
-  { id: "CYN-5", name: "Güzelyurt", nameLocal: "Güzelyurt", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-3", "CYN-6", "CYP-1"] },
-  { id: "CYN-6", name: "Lefke", nameLocal: "Lefke", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-5", "CYP-2"] },
+  { id: "CYN-5", name: "Güzelyurt", nameLocal: "Güzelyurt", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-3", "CYP-1"] },
 ];
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
@@ -185,6 +184,15 @@ const PROVINCE_POPULATIONS: Record<string, number> = provincePopulationsData as 
  * from the dataset (should be none after generation).
  */
 export function realWorldPopulationFor(provinceId: string): number {
+  const northernCyprusPopulation: Record<string, number> = {
+    "CYN-1": 118_000,
+    "CYN-2": 75_000,
+    "CYN-3": 33_000,
+    "CYN-4": 24_000,
+    "CYN-5": 31_000,
+  };
+  const northernCyprusValue = northernCyprusPopulation[provinceId];
+  if (northernCyprusValue !== undefined) return northernCyprusValue;
   const direct = PROVINCE_POPULATIONS[provinceId];
   if (direct !== undefined) return Math.max(1, direct);
 
