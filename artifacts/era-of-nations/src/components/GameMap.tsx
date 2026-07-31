@@ -499,7 +499,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v32-country-relief-no-border-lines";
+const FORCED_MERGES_VERSION = "v33-no-country-mask-hungary-fix";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -641,35 +641,10 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
       if (d) borderParts.push(d);
     }
   }
-  // Build a solid land mask per country from admin1 exterior rings only.
-  // Interior rings are removed before merging, so every point inside a
-  // country's province envelope remains land instead of falling through to
-  // the ocean layer.
+  // Build the ocean mask from the same cleaned visible province surfaces.
+  // Do not dissolve them into country-level MultiPolygons: that operation can
+  // leave topology gaps in countries such as Hungary.
   const fullLandPath = landParts.join(" ");
-  const solidLandParts: string[] = [];
-  const countryGeometries = new Map<string, RawGeometry[]>();
-  for (const geometry of rawGeoms) {
-    const country = geometry.properties?.adm0_a3;
-    if (!country) continue;
-    const group = countryGeometries.get(country);
-    const cleanedGeometry = stripRawGeometryInteriorRings(geometry);
-    if (group) group.push(cleanedGeometry);
-    else countryGeometries.set(country, [cleanedGeometry]);
-  }
-  for (const geometries of countryGeometries.values()) {
-    try {
-      const solidCountryGeometry = topojson.merge(topo as never, geometries as never);
-      const d = pathGen(solidCountryGeometry as GeoPermissibleObjects) ?? "";
-      if (d) {
-        solidLandParts.push(d);
-      }
-    } catch {
-      // The cleaned province paths remain a safe fallback for this country.
-    }
-  }
-  const solidFullLandPath = solidLandParts.length > 0
-    ? solidLandParts.join(" ")
-    : fullLandPath;
   const provinceBorderPath = borderParts.join(" ");
 
   // Override geodata display names for disputed / non-Latin-named provinces.
@@ -683,7 +658,7 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     if (n) { f.properties.name = n; f.properties.admin = n; }
   }
 
-  worldFeaturesCache = { features: mergedFeatures, mergeMap, provinceBorderPath, coastlinePath, sphereCentroids, provincePathStrings, fullLandPath: solidFullLandPath, _version: FORCED_MERGES_VERSION };
+  worldFeaturesCache = { features: mergedFeatures, mergeMap, provinceBorderPath, coastlinePath, sphereCentroids, provincePathStrings, fullLandPath, _version: FORCED_MERGES_VERSION };
   return worldFeaturesCache;
 }
 
@@ -2330,6 +2305,22 @@ export function GameMap({
       ctx.fill(getP2D(`cf-${c.iso3}`, c.d));
     }
     if (useMultiply) ctx.globalCompositeOperation = "source-over";
+
+    // Soft country-mass separation without a boundary stroke. The grouped
+    // country path is filled as one composite shape, so the shadow reads on
+    // the country's outside edge rather than drawing province border lines.
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.34)";
+    ctx.shadowBlur = 7 / d3K;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 1.5 / d3K;
+    ctx.fillStyle = "#111820";
+    for (const c of snap.countryFillLayer) {
+      if (c.d) ctx.fill(getP2D(`country-edge-relief-${c.iso3}`, c.d));
+    }
+    ctx.restore();
 
     // ── Country relief — borderless visual separation ─────────────────────
     // Country paths are used only as clipping/fill regions here. No country
