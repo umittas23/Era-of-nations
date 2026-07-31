@@ -1061,7 +1061,7 @@ export function createInitialState(
       if (provinces["BIH-4"]) provincePorts["BIH-4"] = 1;
       continue;
     }
-    if (["ISL", "MLT", "CYP", "MCO"].includes(iso3)) {
+    if (["ISL", "MLT", "CYP", "CYN", "MCO"].includes(iso3)) {
       for (const provinceId of PROVINCE_IDS_BY_COUNTRY.get(iso3) ?? []) {
         if (provinces[provinceId]) provincePorts[provinceId] = 1;
       }
