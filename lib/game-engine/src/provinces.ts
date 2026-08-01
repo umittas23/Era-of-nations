@@ -92,6 +92,21 @@ const NORTHERN_CYPRUS_PROVINCES: ProvinceStatic[] = [
   { id: "CYN-4", name: "İskele", nameLocal: "İskele", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-2", "CYN-5", "CYP-3"] },
   { id: "CYN-5", name: "Güzelyurt", nameLocal: "Güzelyurt", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-3", "CYP-1"] },
 ];
+// Japan has eight explicitly inland provinces in the game rules. Every other
+// Japanese province should be eligible for a port in both game modes.
+const JAPAN_INLAND_PROVINCE_IDS = new Set([
+  "JPN-18", // Nagano
+  "JPN-15", // Gifu
+  "JPN-25", // Nara
+  "JPN-27", // Shiga
+  "JPN-32", // Saitama
+  "JPN-33", // Tochigi
+  "JPN-35", // Yamanashi
+  "JPN-46", // Gunma
+]);
+const JAPAN_PORT_PROVINCE_IDS = (provincesData as ProvinceStatic[])
+  .filter((province) => province.countryIso3 === "JPN" && !JAPAN_INLAND_PROVINCE_IDS.has(province.id))
+  .map((province) => province.id);
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -100,6 +115,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   // in the generated source list. Keep the port whitelist and coastal check
   // aligned so single-player and multiplayer share the same port rules.
   s.add("CHN-11");
+  for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
   for (const province of [...(provincesData as ProvinceStatic[]), ...NORTHERN_CYPRUS_PROVINCES]) {
     if (["ISL", "MLT", "CYP", "CYN", "MCO"].includes(province.countryIso3)) s.add(province.id);
   }
@@ -122,6 +139,7 @@ export function isCoastalProvince(provinceId: string): boolean {
  * "coastal" in the geometric sense is not sufficient on its own.
  */
 const PORT_ALLOWED_PROVINCE_SET: Set<string> = new Set(portAllowedProvincesData as string[]);
+for (const id of JAPAN_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.

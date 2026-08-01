@@ -31,6 +31,15 @@ the whitelist entry unusable.
 `isCoastalProvince()` for every newly requested port province, then fix missing
 generated coastline entries in the engine data layer only.
 
+Japan's port rule is intentionally explicit: only Tochigi, Gunma, Saitama,
+Yamanashi, Nagano, Gifu, Shiga, and Nara remain inland; every other Japanese
+province is port-enabled.
+**Why:** The generated coastline dataset contains both false inland/coastal
+classifications for Japan, so relying on it alone does not match the requested
+game rule.
+**How to apply:** Preserve the Japan inland ID set and derive the enabled set
+from all other `JPN` provinces in the shared engine layer.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).
