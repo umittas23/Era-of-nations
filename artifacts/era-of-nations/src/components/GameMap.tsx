@@ -685,10 +685,10 @@ function loadWaterData(pathGen: GeoPath): Promise<WaterData> {
 const WIDTH = 6000;
 const HEIGHT = 3000;
 const MIN_WORLD_ZOOM = 1.0;
-// Province borders only show when zoomed in ≥ 4× (hides them at world view)
+// Province borders only show when zoomed in ≥ 25× (hides them at world view).
 // Province borders hidden when d3K < SOLID_ZOOM (far view = country-only).
 // User explicitly asked for no province lines at world zoom.
-const SOLID_ZOOM = 30.0;  // user: province borders visible at zoom ≥ 30
+const SOLID_ZOOM = 25.0;  // user: province borders visible at zoom ≥ 25
 // Dhekelia and Akrotiri are tiny but distinct British provinces. In country
 // selection mode their outlines are drawn at every zoom level so they remain
 // selectable even on the initial world view.
