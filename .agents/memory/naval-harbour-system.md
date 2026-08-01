@@ -47,6 +47,14 @@ port-eligibility override is needed.
 **How to apply:** Keep `IND-12` in the engine port override and do not broaden
 the port rule to other Indian provinces.
 
+Indonesia's provinces are all port-enabled under the island-country rule.
+West Java and West Sulawesi require shared coastal overrides because generated
+coastline data omits them.
+**Why:** The port whitelist already covered all Indonesian provinces, but the
+coastal predicate blocked those two entries from actually accepting ports.
+**How to apply:** Preserve the `IDN-2` and `IDN-16` coastal overrides and keep
+the rule scoped to `IDN` provinces.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).
