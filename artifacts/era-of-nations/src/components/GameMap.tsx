@@ -867,7 +867,10 @@ function culledFeatures(
 }
 
 function viewBoxScale(rect: { width: number; height: number }): number {
-  const scale = Math.min(rect.width / WIDTH, rect.height / HEIGHT);
+  // Cover the viewport instead of letterboxing the 2:1 world into it.
+  // This keeps the map flush with the top and bottom of the screen; the
+  // horizontal edges are intentionally cropped when the viewport is narrower.
+  const scale = Math.max(rect.width / WIDTH, rect.height / HEIGHT);
   return scale > 0 ? WIDTH / (scale * WIDTH) : 1;
 }
 
@@ -1407,7 +1410,7 @@ export function GameMap({
   // it synchronously from the actual container rect before first paint.
   const [viewParams, setViewParams] = useState(() => {
     const w = window.innerWidth, h = window.innerHeight;
-    const cssScale = Math.min(w / WIDTH, h / HEIGHT);
+    const cssScale = Math.max(w / WIDTH, h / HEIGHT);
     return { cssScale, letterboxX: (w - WIDTH * cssScale) / 2, letterboxY: (h - HEIGHT * cssScale) / 2, containerW: w, containerH: h };
   });
   useLayoutEffect(() => {
@@ -1415,7 +1418,7 @@ export function GameMap({
     if (!el) return;
     const { width: w, height: h } = el.getBoundingClientRect();
     if (w > 0 && h > 0) {
-      const cssScale = Math.min(w / WIDTH, h / HEIGHT);
+      const cssScale = Math.max(w / WIDTH, h / HEIGHT);
       setViewParams({ cssScale, letterboxX: (w - WIDTH * cssScale) / 2, letterboxY: (h - HEIGHT * cssScale) / 2, containerW: w, containerH: h });
     }
   }, []);
@@ -2167,7 +2170,7 @@ export function GameMap({
   /** Returns the letterbox offset and css scale for the current container size. */
   function getViewInfo() {
     const rect = containerRef.current?.getBoundingClientRect() ?? { width: WIDTH, height: HEIGHT };
-    const cssScale = Math.min(rect.width / WIDTH, rect.height / HEIGHT);
+    const cssScale = Math.max(rect.width / WIDTH, rect.height / HEIGHT);
     const letterboxX = (rect.width  - WIDTH  * cssScale) / 2;
     const letterboxY = (rect.height - HEIGHT * cssScale) / 2;
     return { cssScale, letterboxX, letterboxY, containerW: rect.width, containerH: rect.height };
@@ -2211,7 +2214,7 @@ export function GameMap({
     const last = lastResizeDimRef.current;
     if (last.w === w && last.h === h && last.dpr === dpr) return;
     lastResizeDimRef.current = { w, h, dpr };
-    const cssScale = Math.min(w / WIDTH, h / HEIGHT);
+    const cssScale = Math.max(w / WIDTH, h / HEIGHT);
     setViewParams({
       cssScale,
       letterboxX: (w - WIDTH  * cssScale) / 2,
@@ -2496,12 +2499,8 @@ export function GameMap({
       ctx.globalAlpha = 1;
     }
 
-    // ── Coastline ────────────────────────────────────────────────────────
-    if (snap.spherePath) {
-      ctx.strokeStyle = "#2c4356";
-      ctx.lineWidth = STROKE_WIDTH.coastline / d3K;
-      ctx.stroke(getP2D("sphere", snap.spherePath));
-    }
+    // The sphere path is retained as the ocean mask above, but is not stroked.
+    // Stroking it draws a straight vertical edge at each wrapped world seam.
 
     // ── Vignette ─────────────────────────────────────────────────────────
     if (!vigGradCacheRef.current) {
@@ -3553,8 +3552,20 @@ export function GameMap({
 
     const zb: ZoomBehavior<HTMLDivElement, unknown> = zoom<HTMLDivElement, unknown>()
       .scaleExtent([MIN_WORLD_ZOOM, 600])
-      // World wrap: x is unbounded (horizontal infinite scroll); y stays clamped
-      .translateExtent([[-Infinity, 0], [Infinity, HEIGHT]])
+      // World wrap: x is unbounded (horizontal infinite scroll). Keep the
+      // vertically covering map inside the viewport so dragging can never
+      // expose the background above or below it.
+      .translateExtent([[-Infinity, -Infinity], [Infinity, Infinity]])
+      .constrain((nextTransform) => {
+        const rect = container.getBoundingClientRect();
+        const cssScale = Math.max(rect.width / WIDTH, rect.height / HEIGHT);
+        const mapHeight = HEIGHT * cssScale * nextTransform.k;
+        const letterboxY = (rect.height - HEIGHT * cssScale) / 2;
+        const minY = rect.height - mapHeight - letterboxY;
+        const maxY = -letterboxY;
+        const y = Math.min(maxY, Math.max(minY, nextTransform.y));
+        return zoomIdentity.translate(nextTransform.x, y).scale(nextTransform.k);
+      })
       .filter((event: Event) => {
         if (qHeldRef.current) return false;
         return !(event as MouseEvent).ctrlKey && !(event as MouseEvent).button;
@@ -3677,7 +3688,7 @@ export function GameMap({
       if (!containerRect) return [];
       const { x: d3X, y: d3Y, k: d3K } = d3TransformRef.current;
       const cW = containerRect.width; const cH = containerRect.height;
-      const cssScale = Math.min(cW / WIDTH, cH / HEIGHT);
+      const cssScale = Math.max(cW / WIDTH, cH / HEIGHT);
       const lbX = (cW - WIDTH  * cssScale) / 2;
       const lbY = (cH - HEIGHT * cssScale) / 2;
       const toWorld = (sx: number, sy: number) => ({
@@ -3769,7 +3780,7 @@ export function GameMap({
       const containerRect = containerRef.current?.getBoundingClientRect();
       if (!containerRect) return;
       // World wrap: compare against the token copy nearest the box center.
-      const bsPeriod = WIDTH * d3TransformRef.current.k * Math.min(containerRect.width / WIDTH, containerRect.height / HEIGHT);
+      const bsPeriod = WIDTH * d3TransformRef.current.k * Math.max(containerRect.width / WIDTH, containerRect.height / HEIGHT);
       const boxCx = (minX + maxX) / 2;
       for (const [armyId, bounds] of armyHitBoundsRef.current) {
         const army = armyRenderDataRef.current.find((a) => a.army.id === armyId);
@@ -3885,7 +3896,7 @@ export function GameMap({
     // Check army hit bounds first
     if (onArmyClick) {
       // World wrap: measure x distance to the nearest world copy of the token.
-      const period = WIDTH * d3TransformRef.current.k * Math.min(containerRect.width / WIDTH, containerRect.height / HEIGHT);
+      const period = WIDTH * d3TransformRef.current.k * Math.max(containerRect.width / WIDTH, containerRect.height / HEIGHT);
       for (const [armyId, bounds] of armyHitBoundsRef.current) {
         const screenCx = containerRect.left + bounds.csx;
         const screenCy = containerRect.top  + bounds.csy;
@@ -3960,7 +3971,7 @@ export function GameMap({
 
     // Check army hit bounds first
     // World wrap: measure x distance to the nearest world copy of the token.
-    const cmPeriod = WIDTH * d3TransformRef.current.k * Math.min(containerRect.width / WIDTH, containerRect.height / HEIGHT);
+    const cmPeriod = WIDTH * d3TransformRef.current.k * Math.max(containerRect.width / WIDTH, containerRect.height / HEIGHT);
     for (const [armyId, bounds] of armyHitBoundsRef.current) {
       const screenCx = containerRect.left + bounds.csx;
       const screenCy = containerRect.top  + bounds.csy;

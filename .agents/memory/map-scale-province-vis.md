@@ -4,7 +4,7 @@ description: World canvas is 6000×3000 (6× base); all zoom thresholds scale ac
 ---
 
 ## Rule
-WIDTH=6000, HEIGHT=3000. scaleExtent=[0.17, 600]. All zoom-dependent constants are ×6 versus the old 1000×500 base (×2 vs previous 3000×1500 step).
+WIDTH=6000, HEIGHT=3000. Viewport uses cover scale (`max(width/WIDTH, height/HEIGHT)`) with `scaleExtent` starting at 1.0. All zoom-dependent constants are ×6 versus the old 1000×500 base (×2 vs previous 3000×1500 step).
 
 ## Key constants (GameMap.tsx)
 - SOLID_ZOOM=4.0 — province borders hidden below this; country-only view at world zoom
@@ -23,3 +23,8 @@ WIDTH=6000, HEIGHT=3000. scaleExtent=[0.17, 600]. All zoom-dependent constants a
 **Why:** User wanted all real-world admin1 provinces visible for every country (incl. small Balkan states like Slovenia/Macedonia), and the map to feel large like HOI4 — provinces visible only when zoomed in, country-level overview when far away. Map doubled again (3000→6000) so provinces appear physically larger.
 
 **How to apply:** If adding new zoom-dependent thresholds (k values), they should match the 6000×3000 space — i.e. the same physical zoom level corresponds to k values that are ×6 the natural value on a 1000×500 base. If centroid overrides are needed: x=(lon+180)/360*6000, y=(90-lat)/180*3000. If reverting scale, revert all constants together and bump FORCED_MERGES_VERSION.
+
+## Viewport framing
+- Use the same cover-scale calculation in rendering, screen-to-world conversion, wrap periods, and hit testing.
+- Keep vertical camera translation constrained to the covered map bounds; horizontal translation remains unbounded for world wrap.
+- Do not stroke the outer sphere path: its vertical edges appear as unwanted seam lines between wrapped copies.
