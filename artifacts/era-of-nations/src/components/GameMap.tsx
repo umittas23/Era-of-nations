@@ -423,10 +423,12 @@ function loadRawData(): Promise<RawWorldData> {
       .then((topo) => {
         const objectName = Object.keys(topo.objects)[0]!;
         const fc = topojson.feature(topo as never, topo.objects[objectName] as never) as unknown as { features: GameMapProvinceFeature[] };
-        const features = fc.features.map((feature) => ({
-          ...feature,
-          properties: normalizeGeodataCountry(feature.properties),
-        }));
+        const features = fc.features
+          .filter((feature) => feature.properties.id !== "ESB-0")
+          .map((feature) => ({
+            ...feature,
+            properties: normalizeGeodataCountry(feature.properties),
+          }));
         const rawGeoms = topo.objects[objectName].geometries as RawGeometry[];
         for (const geometry of rawGeoms) {
           if (geometry.properties) {
@@ -460,7 +462,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v34-water-settings-restored";
+const FORCED_MERGES_VERSION = "v35-visible-province-sync";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 
@@ -605,15 +607,13 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
   const fullLandPath = landParts.join(" ");
   const provinceBorderPath = borderParts.join(" ");
 
-  // Override geodata display names for disputed / non-Latin-named provinces.
-  // Fixes both province labels (f.properties.name) and country label fallback
-  // (f.properties.admin) without touching the large topojson asset file.
+  // Override geodata display names without touching the large topojson asset.
   const GEODATA_NAME_OVERRIDES: Record<string, string> = {
-    'CYN-0': 'Kuzey Kıbrıs',
+    'CYN-0': 'Lefkoşa',
   };
   for (const f of mergedFeatures) {
     const n = GEODATA_NAME_OVERRIDES[f.properties.id];
-    if (n) { f.properties.name = n; f.properties.admin = n; }
+    if (n) f.properties.name = n;
   }
 
   worldFeaturesCache = { features: mergedFeatures, mergeMap, provinceBorderPath, coastlinePath, sphereCentroids, provincePathStrings, fullLandPath, _version: FORCED_MERGES_VERSION };

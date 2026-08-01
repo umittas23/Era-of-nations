@@ -85,13 +85,6 @@ export function getSeaZonesForProvince(provinceId: string): SeaZone[] {
  * Manual corrections are applied from coastal-provinces-overrides.json.
  */
 const _overrides = coastalOverridesData as { add: string[]; remove: string[] };
-const NORTHERN_CYPRUS_PROVINCES: ProvinceStatic[] = [
-  { id: "CYN-1", name: "Lefkoşa", nameLocal: "Lefkoşa", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-2", "CYN-3", "CYP-1"] },
-  { id: "CYN-2", name: "Gazimağusa", nameLocal: "Gazimağusa", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-1", "CYN-4", "CYP-3"] },
-  { id: "CYN-3", name: "Girne", nameLocal: "Girne", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-1", "CYN-5"] },
-  { id: "CYN-4", name: "İskele", nameLocal: "İskele", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-2", "CYN-5", "CYP-3"] },
-  { id: "CYN-5", name: "Güzelyurt", nameLocal: "Güzelyurt", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-3", "CYP-1"] },
-];
 // The public admin-1 geometry contains these provinces, but the original
 // engine export omitted them. Keep the IDs and neighbour graph identical to
 // the geometry data so map picking, province ownership and both game modes
@@ -109,7 +102,21 @@ const GEODATA_ONLY_PROVINCES: ProvinceStatic[] = [
   { id: "SYR-14", name: "UNDOF", nameLocal: null, country: "Syria", countryIso3: "SYR", neighbors: ["ISR-3", "SYR-10", "SYR-11", "SYR-12", "JOR-5", "LBN-0", "LBN-4"] },
 ];
 const ALL_DATA_PROVINCES = [
-  ...(provincesData as ProvinceStatic[]),
+  ...(provincesData as ProvinceStatic[])
+    .filter((province) => province.id !== "ESB-0")
+    .map((province) =>
+      province.id === "CYN-0"
+        ? {
+            ...province,
+            name: "Lefkoşa",
+            nameLocal: "Lefkoşa",
+            neighbors: province.neighbors.filter((id) => id !== "ESB-0"),
+          }
+        : {
+            ...province,
+            neighbors: province.neighbors.filter((id) => id !== "ESB-0"),
+          },
+    ),
   ...GEODATA_ONLY_PROVINCES,
 ];
 const GEODATA_ONLY_PROVINCE_AREAS: Record<string, number> = {
@@ -347,7 +354,7 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of SAUDI_ARABIA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
-  for (const province of [...ALL_DATA_PROVINCES, ...NORTHERN_CYPRUS_PROVINCES]) {
+  for (const province of ALL_DATA_PROVINCES) {
     if (["ISL", "MLT", "CYP", "CYN", "MCO"].includes(province.countryIso3)) s.add(province.id);
   }
   return s;
@@ -393,7 +400,7 @@ for (const id of SAUDI_ARABIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.del
  * curated coastal-province whitelist AND have a sea-facing boundary.
  */
 export function isPortAllowedProvince(provinceId: string): boolean {
-  const province = [...ALL_DATA_PROVINCES, ...NORTHERN_CYPRUS_PROVINCES]
+  const province = ALL_DATA_PROVINCES
     .find((item) => item.id === provinceId);
   const islandOrCityState = province !== undefined &&
     ["ISL", "MLT", "CYP", "CYN", "MCO"].includes(province.countryIso3);
@@ -403,7 +410,6 @@ export function isPortAllowedProvince(provinceId: string): boolean {
 
 export const PROVINCES: ProvinceStatic[] = [
   ...ALL_DATA_PROVINCES,
-  ...NORTHERN_CYPRUS_PROVINCES,
 ].map((province) =>
   ["LTU-8", "POL-0", "POL-1", "POL-3", "ALB-0", "ALB-1", "ALB-2", "ALB-10", "ALB-11", "ALB-4", "MNE-0", "MNE-1", "MNE-2", "MNE-3", "MNE-6", "MNE-7", "MNE-18"].includes(province.id) &&
   !province.neighbors.includes("SEA_BALTIC")
@@ -463,15 +469,6 @@ const PROVINCE_POPULATIONS: Record<string, number> = provincePopulationsData as 
  * from the dataset (should be none after generation).
  */
 export function realWorldPopulationFor(provinceId: string): number {
-  const northernCyprusPopulation: Record<string, number> = {
-    "CYN-1": 118_000,
-    "CYN-2": 75_000,
-    "CYN-3": 33_000,
-    "CYN-4": 24_000,
-    "CYN-5": 31_000,
-  };
-  const northernCyprusValue = northernCyprusPopulation[provinceId];
-  if (northernCyprusValue !== undefined) return northernCyprusValue;
   const direct = PROVINCE_POPULATIONS[provinceId];
   if (direct !== undefined) return Math.max(1, direct);
 
