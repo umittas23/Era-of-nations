@@ -187,6 +187,17 @@ const THAILAND_COASTAL_PROVINCE_IDS = new Set([
   "THA-6", // Surat Thani
   "THA-7", // Krabi
   "THA-10", // Songkhla
+  "THA-12", // Yala
+  "THA-74", // Narathiwat
+  "THA-11", // Trang
+  "THA-9", // Satun
+  "THA-8", // Phatthalung
+  "THA-5", // Ranong
+  "THA-1", // Chumphon
+  "THA-44", // Prachuap Khiri Khan
+  "THA-47", // Samut Sakhon
+  "THA-55", // Chanthaburi
+  "THA-58", // Trat
 ]);
 const THAILAND_INLAND_PROVINCE_IDS = new Set(
   (provincesData as ProvinceStatic[])
