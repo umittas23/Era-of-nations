@@ -449,6 +449,7 @@ type WorldFeatures = {
   features: GameMapProvinceFeature[];
   mergeMap: ProvinceMergeMap;
   provinceBorderPath: string;
+  specialProvinceBorderPath: string;
   coastlinePath: string;
   sphereCentroids: Map<string, [number, number]>;
   provincePathStrings: Map<string, string>;
@@ -604,6 +605,11 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
   }
   const fullLandPath = landParts.join(" ");
   const provinceBorderPath = borderParts.join(" ");
+  const specialProvinceBorderPath = mergedFeatures
+    .filter((f) => ["ESB-0", "WSB-0"].includes(f.properties.id))
+    .map((f) => pathGen(f.geometry as GeoPermissibleObjects) ?? "")
+    .filter(Boolean)
+    .join(" ");
 
   // Override geodata display names without touching the large topojson asset.
   const GEODATA_NAME_OVERRIDES: Record<string, string> = {
@@ -614,7 +620,17 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     if (n) f.properties.name = n;
   }
 
-  worldFeaturesCache = { features: mergedFeatures, mergeMap, provinceBorderPath, coastlinePath, sphereCentroids, provincePathStrings, fullLandPath, _version: FORCED_MERGES_VERSION };
+  worldFeaturesCache = {
+    features: mergedFeatures,
+    mergeMap,
+    provinceBorderPath,
+    specialProvinceBorderPath,
+    coastlinePath,
+    sphereCentroids,
+    provincePathStrings,
+    fullLandPath,
+    _version: FORCED_MERGES_VERSION,
+  };
   return worldFeaturesCache;
 }
 
@@ -665,6 +681,9 @@ const HEIGHT = 3000;
 // Province borders hidden when d3K < SOLID_ZOOM (far view = country-only).
 // User explicitly asked for no province lines at world zoom.
 const SOLID_ZOOM = 30.0;  // user: province borders visible at zoom ≥ 30
+// Dhekelia and Akrotiri are tiny but distinct British provinces. Keep their
+// outlines and names visible earlier than the general province LOD.
+const SPECIAL_PROVINCE_ZOOM = 8.0;
 // ── Label thresholds ─────────────────────────────────────────────────────────
 // Strict LOD — province labels appear with province borders (SOLID_ZOOM):
 //   k < 0.2          → nothing
@@ -1528,6 +1547,13 @@ export function GameMap({
     });
   }, [featureCollection, pathGen, featureAreas, featureAngles, featureBounds]);
 
+  const specialProvinceLabels = useMemo(
+    () => provinceCentroids
+      .filter((p) => ["ESB-0", "WSB-0"].includes(p.id))
+      .map((p) => ({ id: p.id, x: p.x, y: p.y, name: p.name })),
+    [provinceCentroids],
+  );
+
   const provinceCentroidMap = useMemo(() => {
     const m = new Map<string, { x: number; y: number }>();
     for (const c of provinceCentroids) m.set(c.id, { x: c.x, y: c.y });
@@ -2009,7 +2035,11 @@ export function GameMap({
     const rowKey = (y: number) => Math.floor(y / wLineH);
 
     const candidates = provinceCentroids
-      .filter((p) => p.name && p.area * kLabelQ * kLabelQ >= PROV_MIN_AREA)
+      .filter((p) =>
+        p.name &&
+        !["ESB-0", "WSB-0"].includes(p.id) &&
+        p.area * kLabelQ * kLabelQ >= PROV_MIN_AREA,
+      )
       .sort((a, b) => b.area - a.area);
 
     for (const c of candidates) {
@@ -2052,7 +2082,7 @@ export function GameMap({
   // closure captures nothing stale.
   const drawSnapshotRef = useRef({
     provinces,
-    featureCollection, waterData, countryFillLayer,
+    featureCollection, waterData, countryFillLayer, specialProvinceLabels,
     hoveredPid, selectedSourceProvinceId, attackTargetIds,
     armyTargets, visibleArmyPathLines, visibleCountryLabels, visibleProvinceLabels,
     flags, k,
@@ -2068,7 +2098,7 @@ export function GameMap({
   });
   drawSnapshotRef.current = {
     provinces,
-    featureCollection, waterData, countryFillLayer,
+    featureCollection, waterData, countryFillLayer, specialProvinceLabels,
     hoveredPid, selectedSourceProvinceId, attackTargetIds,
     armyTargets, visibleArmyPathLines, visibleCountryLabels, visibleProvinceLabels,
     flags, k,
@@ -2341,6 +2371,24 @@ export function GameMap({
       }
     }
 
+    // ── Special tiny British province borders ────────────────────────────
+    // Dhekelia and Akrotiri remain distinct even in country-select mode.
+    if (
+      d3K >= SPECIAL_PROVINCE_ZOOM &&
+      snap.featureCollection.specialProvinceBorderPath &&
+      !isGesturingRef.current
+    ) {
+      const specialP2D = getP2D(
+        "special-provborder",
+        snap.featureCollection.specialProvinceBorderPath,
+      );
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#f2e4bd";
+      ctx.lineWidth = Math.max(2.2, STROKE_WIDTH.provinceBorder / d3K);
+      ctx.stroke(specialP2D);
+    }
+
     // ── Province borders — two-pass bevel (shadow + highlight) ─────────
     // Skipped during active gesture — giant path double-stroke is the #1 zoom-in cost.
     // Full-quality redraw fires automatically 150 ms after the gesture settles.
@@ -2457,6 +2505,33 @@ export function GameMap({
     const dynWrapOffs = visibleWrapOffsets(d3X, d3K, cssScale, letterboxX, dynContainerW);
 
     // ── Province labels — drawn BEFORE army tokens so armies render on top ───
+    if (
+      snap.specialProvinceLabels.length > 0 &&
+      d3K >= SPECIAL_PROVINCE_ZOOM
+    ) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.font = `700 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
+      ctx.strokeStyle = "rgba(0,0,0,0.9)";
+      ctx.lineWidth = 2;
+      ctx.shadowColor = "#0a1208";
+      ctx.shadowBlur = 2.5;
+      for (const wOff2 of dynWrapOffs) {
+        const d3Xw2 = d3X + wOff2 * WIDTH * d3K * cssScale;
+        for (const p of snap.specialProvinceLabels) {
+          const sx = d3Xw2 + letterboxX + p.x * d3K * cssScale;
+          const sy = d3Y + letterboxY + p.y * d3K * cssScale;
+          const label = p.name.toUpperCase();
+          ctx.strokeText(label, sx, sy);
+          ctx.fillStyle = "#f2e4bd";
+          ctx.fillText(label, sx, sy);
+        }
+      }
+      ctx.shadowBlur = 0;
+    }
+
     if (snap.visibleProvinceLabels.length > 0 && d3K >= PROV_LBL_ZOOM) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.textAlign    = "center";

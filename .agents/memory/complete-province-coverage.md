@@ -15,3 +15,9 @@ For Cyprus, the visible Northern Cyprus polygon `CYN-0` is the single playable p
 **Why:** A province listed in the panel but absent from the rendered feature collection cannot be selected or found on the map; sovereign-base-area polygons must also belong to their controlling country rather than Cyprus.
 
 **How to apply:** Keep the engine province IDs aligned with the rendered map IDs, rename the visible `CYN-0` record to `Lefkoşa`, and map both `ESB-0` and `WSB-0` to `GBR` in the map normalizer and engine registry.
+
+Tiny sovereign-base-area provinces need a dedicated low-zoom outline and label layer; relying only on the general province LOD makes Dhekelia and Akrotiri look like one undivided British region.
+
+**Why:** Their map areas are too small to pass the normal province label-area threshold, and country-select mode intentionally hides the general province border layer.
+
+**How to apply:** Keep their separate feature paths and render their labels/outlines at a lower zoom threshold than ordinary provinces, without changing the normal country fill behavior.
