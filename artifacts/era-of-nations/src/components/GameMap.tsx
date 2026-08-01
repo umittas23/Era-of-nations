@@ -688,6 +688,9 @@ const MIN_WORLD_ZOOM = 1.0;
 // Province borders and province labels use one shared zoom threshold for all
 // countries.
 const SOLID_ZOOM = 15.0;
+// Army and naval unit tokens, including their movement paths, appear earlier
+// than province borders so strategic unit positions are visible while zooming.
+const UNIT_ZOOM = 10.0;
 // Dhekelia and Akrotiri are tiny but distinct British provinces. In country
 // selection mode their outlines are drawn at every zoom level so they remain
 // selectable even on the initial world view.
@@ -2923,7 +2926,7 @@ export function GameMap({
     // ── Army tokens + path lines ──────────────────────────────────────────
     // Draw tokens FIRST so path lines render on top of them (tokens appear
     // behind the dashed movement line, not floating above it).
-    if (d3K >= SOLID_ZOOM) {
+    if (d3K >= UNIT_ZOOM) {
       // ── Army tokens (bottom layer) ──────────────────────────────────────
       // World wrap: clear once per frame (first copy) — later copies overwrite
       // entries with their own csx; the click hit-test is wrap-aware so any
