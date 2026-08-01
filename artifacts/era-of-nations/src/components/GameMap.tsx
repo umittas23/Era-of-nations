@@ -687,7 +687,7 @@ const HEIGHT = 3000;
 const MIN_WORLD_ZOOM = 1.0;
 // Province borders and province labels use one shared zoom threshold for all
 // countries.
-const SOLID_ZOOM = 20.0;
+const SOLID_ZOOM = 15.0;
 // Dhekelia and Akrotiri are tiny but distinct British provinces. In country
 // selection mode their outlines are drawn at every zoom level so they remain
 // selectable even on the initial world view.
