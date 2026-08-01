@@ -102,6 +102,12 @@ enabling every Malaysian province or territory, then added three more states.
 **How to apply:** Preserve the explicit `MYS` coastal set and remove every
 other `MYS` ID from both coastal and port sets in the shared engine layer.
 
+Pakistan uses an explicit two-province coastal/port set: Sindh and Baluchistan;
+the other six Pakistani records remain inland.
+**Why:** The user requested only Pakistan's Sindh and Baluchistan provinces.
+**How to apply:** Preserve the explicit `PAK` coastal set and remove every
+other `PAK` ID from both coastal and port sets in the shared engine layer.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).
