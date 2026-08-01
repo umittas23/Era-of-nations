@@ -25,3 +25,4 @@
 - [Unified trade inbox](trade-inbox-architecture.md) — military equipment and oil proposals share one response inbox in both single and multiplayer.
 - [Armored vehicle icon](armored-vehicle-icon.md) — use the shared custom SVG instead of generic transport symbols across military menus.
 - [Complete province coverage](complete-province-coverage.md) — keep every admin-1 geometry represented in the shared engine province registry.
+- [Map screen edge controls](map-screen-edge-controls.md) — use direct fixed screen positioning for controls that must stay at the viewport edge.

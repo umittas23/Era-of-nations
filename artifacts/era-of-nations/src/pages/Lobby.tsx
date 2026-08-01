@@ -373,9 +373,10 @@ export default function Lobby() {
 
       <Button
         variant="secondary"
-        className="absolute bottom-4 left-4 z-40 flex items-center gap-2 shadow-lg"
+        className="flex items-center gap-2 shadow-lg"
         onClick={handleBack}
         data-testid="button-leave-room"
+        style={{ position: "fixed", left: 16, bottom: 16, zIndex: 10000 }}
       >
         <LogOut className="h-4 w-4" />
         {t.lobby.leave}

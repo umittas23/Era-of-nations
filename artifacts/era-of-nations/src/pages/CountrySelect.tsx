@@ -139,9 +139,10 @@ export default function CountrySelect() {
 
       <Button
         variant="secondary"
-        className="absolute bottom-4 left-4 z-30 flex items-center gap-2 shadow-lg"
+        className="flex items-center gap-2 shadow-lg"
         onClick={() => navigate("/senaryo")}
         data-testid="button-exit"
+        style={{ position: "fixed", left: 16, bottom: 16, zIndex: 10000 }}
       >
         <LogOut className="h-4 w-4" />
         {t.lobby.leave}
