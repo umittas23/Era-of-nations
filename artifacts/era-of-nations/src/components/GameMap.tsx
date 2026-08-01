@@ -2457,8 +2457,7 @@ export function GameMap({
     // selection just like the regular province borders.
     if (
       !snap.countrySelectMode &&
-      snap.featureCollection.specialProvinceBorderPath &&
-      !isGesturingRef.current
+       snap.featureCollection.specialProvinceBorderPath
     ) {
       const specialP2D = getP2D(
         "special-provborder",
@@ -2477,12 +2476,12 @@ export function GameMap({
     }
 
     // ── Province borders — shared zoom threshold for every country ───────
-    // Skipped during active gesture; the settled redraw restores the bevel.
+    // Draw during zoom gestures as well; skipping this pass makes borders
+    // visibly blink away and return on every wheel/pinch event.
     if (
       !snap.countrySelectMode &&
       d3K >= SOLID_ZOOM &&
-      snap.featureCollection.provinceBorderPath &&
-      !isGesturingRef.current
+      snap.featureCollection.provinceBorderPath
     ) {
       const provP2D = getP2D("provborder", snap.featureCollection.provinceBorderPath);
       ctx.lineJoin = "round"; ctx.lineCap = "round";
