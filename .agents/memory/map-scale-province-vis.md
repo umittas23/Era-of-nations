@@ -7,7 +7,7 @@ description: World canvas is 6000×3000 (6× base); all zoom thresholds scale ac
 WIDTH=6000, HEIGHT=3000. Viewport uses cover scale (`max(width/WIDTH, height/HEIGHT)`) with `scaleExtent` starting at 1.0. All zoom-dependent constants are ×6 versus the old 1000×500 base (×2 vs previous 3000×1500 step).
 
 ## Key constants (GameMap.tsx)
-- Province visibility uses a country-area threshold from 8–44 zoom; large countries reveal provinces earlier, small countries later
+- Province borders and labels use one shared `SOLID_ZOOM=20` threshold for every country
 - CNT_LBL_MIN_ZOOM=0.2 — nothing rendered below this
 - COUNTRY_MIN_AREA=60, PROV_MIN_AREA=150 (these are invariant across coordinate-system changes due to the area×k² filter)
 - River fades: major 0.65–1.2, minor 1.4–2.3
@@ -30,4 +30,3 @@ WIDTH=6000, HEIGHT=3000. Viewport uses cover scale (`max(width/WIDTH, height/HEI
 - Do not stroke the outer sphere path: its vertical edges appear as unwanted seam lines between wrapped copies.
 - Fill the projected world rectangle for ocean continuity; use the land path only as a clip for terrain texture.
 - Omit the antimeridian lines from the graticule because they become visible seams at wrapped-copy boundaries.
-- Group province borders by live owner and scale their threshold from the owner's projected area; keep country labels until that owner's province threshold.
