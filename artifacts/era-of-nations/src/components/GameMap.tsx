@@ -775,11 +775,10 @@ const graticuleGen = geoGraticule();
 
 // ── Helpers (same as SVG version) ────────────────────────────────────────────
 
-// ── World transition (single-map horizontal wrapping) ────────────────────────
-// The camera can pan freely across the date line, but only one world copy is
-// rendered at a time. When the viewport crosses the date line, the active copy
-// changes to the adjacent world copy; this gives the map a continuous
-// transition without putting unlabeled duplicate maps beside the main map.
+// ── World transition (capped two-copy horizontal wrapping) ─────────────────
+// The camera can pan freely across the date line. We render the visible world
+// copy plus at most one adjacent copy, so the transition is continuous without
+// allowing an unbounded row of duplicate maps.
 
 /** True if world-x `px` is inside the camera x-range [x0, x1] on ANY world copy. */
 function xInWrappedRange(px: number, x0: number, x1: number): boolean {
@@ -796,32 +795,53 @@ function xRangeWrappedIntersects(bx0: number, bx1: number, x0: number, x1: numbe
   return start <= span || start + (bx1 - bx0) >= WIDTH;
 }
 
-/** Keep both canvas layers on the one logical map copy. */
-function visibleWrapOffsets(): number[] {
-  return [0];
-}
-
 /**
- * Wrap the camera translation without rendering a second world copy.
- * `base` is the screen-space x position of world x=0. When the map is wider
- * than the viewport, keep it in the usual covering range. At world view the
- * map is narrower than the viewport because of its fixed aspect ratio, so use
- * the letterboxed position as the wrap anchor instead of allowing the map to
- * drift into a permanently empty side.
+ * Return the visible world-copy offsets, capped at two.
+ *
+ * At ordinary world view the viewport can intersect the tail of one copy and
+ * the head of its neighbour. At very small zoom levels more copies could
+ * mathematically intersect, but the product intentionally caps this at two.
  */
-function normalizeMapTranslation(
-  rawD3X: number,
+function visibleWrapOffsets(
+  d3X: number,
   d3K: number,
   cssScale: number,
   letterboxX: number,
   containerW: number,
-): number {
+): number[] {
   const period = WIDTH * d3K * cssScale;
-  const base = rawD3X + letterboxX;
-  if (!(period > 0)) return rawD3X;
-  const anchor = period > containerW ? containerW - period : letterboxX;
-  const wrappedBase = anchor + ((((base - anchor) % period) + period) % period);
-  return wrappedBase - letterboxX;
+  if (!(period > 0)) return [0];
+
+  const base = d3X + letterboxX;
+  const first = Math.floor((0 - base) / period) - 1;
+  const last = Math.ceil((containerW - base) / period) + 1;
+  const candidates: number[] = [];
+  for (let n = first; n <= last; n++) {
+    const left = base + n * period;
+    if (left + period > 0 && left < containerW) candidates.push(n);
+  }
+  if (candidates.length <= 2) return candidates.length ? candidates : [0];
+
+  // Prefer a consecutive pair with the greatest viewport coverage, then the
+  // pair whose centre is closest to the viewport centre. Consecutive copies
+  // avoid a visible gap while keeping the hard two-copy limit.
+  let best = [candidates[0], candidates[1]];
+  let bestScore = -Infinity;
+  for (let i = 0; i < candidates.length - 1; i++) {
+    const a = candidates[i];
+    const b = candidates[i + 1];
+    const left = Math.max(0, base + a * period);
+    const right = Math.min(containerW, base + (b + 1) * period);
+    const coverage = Math.max(0, right - left);
+    const pairCenter = (base + a * period + base + (b + 1) * period) / 2;
+    const centerDistance = Math.abs(pairCenter - containerW / 2);
+    const score = coverage - centerDistance * 0.001;
+    if (score > bestScore) {
+      bestScore = score;
+      best = [a, b];
+    }
+  }
+  return best;
 }
 
 /** Shift a CSS-px x coordinate to the world copy nearest the container center. */
@@ -2043,7 +2063,8 @@ export function GameMap({
     return countryLabels.filter((p) => {
       const sx = d3X + lbx + p.x * k * csl;
       const sy = d3Y + lby + p.y * k * csl;
-      return sx > -200 && sx < cW + 200 && sy > -30 && sy < cH + 30;
+      const wrappedSx = wrapCssX(sx, WIDTH * k * csl, cW);
+      return wrappedSx > -200 && wrappedSx < cW + 200 && sy > -30 && sy < cH + 30;
     });
   }, [countryLabels, transform, k, viewParams]);
 
@@ -2099,7 +2120,8 @@ export function GameMap({
     return provinceLabels.filter((p) => {
       const sx = d3X + lbx + p.x * k * csl;
       const sy = d3Y + lby + p.y * k * csl;
-      return sx > -120 && sx < cW + 120 && sy > -20 && sy < cH + 20;
+      const wrappedSx = wrapCssX(sx, WIDTH * k * csl, cW);
+      return wrappedSx > -120 && wrappedSx < cW + 120 && sy > -20 && sy < cH + 20;
     });
   }, [provinceLabels, transform, k, viewParams]);
 
@@ -2220,10 +2242,9 @@ export function GameMap({
     ctx.fillStyle = "#06080f";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Draw exactly one world copy. Its horizontal offset follows the viewport
-    // centre so crossing the date line feels like a continuous transition
-    // instead of exposing a second, unlabeled map.
-    const wrapOffs = visibleWrapOffsets();
+    // Draw the visible world copy plus at most one adjacent copy. This keeps
+    // the date-line transition continuous without creating a third map.
+    const wrapOffs = visibleWrapOffsets(d3X, d3K, cssScale, letterboxX, container.clientWidth);
     for (const wOff of wrapOffs) {
     // Apply world transform (shifted by wOff world-copies)
     ctx.setTransform(d3K * cssScale * dpr, 0, 0, d3K * cssScale * dpr,
@@ -2534,8 +2555,8 @@ export function GameMap({
 
     if (!snap.featureCollection) return;
 
-    // Keep dynamic content on the same single world copy as the base canvas.
-    const dynWrapOffs = visibleWrapOffsets();
+    // Keep dynamic content on exactly the same (maximum two) copies as base.
+    const dynWrapOffs = visibleWrapOffsets(d3X, d3K, cssScale, letterboxX, container.clientWidth);
 
     // ── Province labels — drawn BEFORE army tokens so armies render on top ───
     if (
@@ -3555,21 +3576,11 @@ export function GameMap({
         const s    = viewBoxScale(rect);
         const tx   = event.transform.x * s;
         const ty   = event.transform.y * s;
-        const mapCssScale = Math.min(rect.width / WIDTH, rect.height / HEIGHT);
-        const letterboxX = (rect.width - WIDTH * mapCssScale) / 2;
-        // Keep the camera inside the single rendered world's horizontal span.
-        // d3-zoom itself remains unbounded so dragging never hits a wall; the
-        // equivalent wrapped transform is used by both canvas layers.
-        const wrappedD3X = normalizeMapTranslation(
-          event.transform.x,
-          kk,
-          mapCssScale,
-          letterboxX,
-          rect.width,
-        );
-        // Store the wrapped transform (CSS px) for canvas drawing math.
-        d3TransformRef.current = { x: wrappedD3X, y: event.transform.y, k: kk };
-        latest = { x: wrappedD3X * s, y: ty, k: kk };
+        // Keep d3-zoom's camera unbounded. The renderer wraps the visible
+        // world copies and caps them at two, so dragging can continue across
+        // the date line without ever producing a third map.
+        d3TransformRef.current = { x: event.transform.x, y: event.transform.y, k: kk };
+        latest = { x: event.transform.x * s, y: ty, k: kk };
         // Throttle drawBase to one rAF per zoom burst — prevents pan stutter on
         // slow devices where drawBase (country fills + borders) is expensive.
         if (rafId == null) {
