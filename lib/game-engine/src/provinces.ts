@@ -92,6 +92,38 @@ const NORTHERN_CYPRUS_PROVINCES: ProvinceStatic[] = [
   { id: "CYN-4", name: "İskele", nameLocal: "İskele", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-2", "CYN-5", "CYP-3"] },
   { id: "CYN-5", name: "Güzelyurt", nameLocal: "Güzelyurt", country: "Northern Cyprus", countryIso3: "CYN", neighbors: ["CYN-3", "CYP-1"] },
 ];
+// The public admin-1 geometry contains these provinces, but the original
+// engine export omitted them. Keep the IDs and neighbour graph identical to
+// the geometry data so map picking, province ownership and both game modes
+// operate on the same complete province set.
+const GEODATA_ONLY_PROVINCES: ProvinceStatic[] = [
+  { id: "EGY-0", name: "Al Gharbiyah", nameLocal: null, country: "Egypt", countryIso3: "EGY", neighbors: ["EGY-11", "EGY-4", "EGY-17", "EGY-2"] },
+  { id: "EGY-13", name: "Al Iskandariyah", nameLocal: null, country: "Egypt", countryIso3: "EGY", neighbors: ["EGY-11", "EGY-10"] },
+  { id: "EGY-16", name: "Bani Suwayf", nameLocal: null, country: "Egypt", countryIso3: "EGY", neighbors: ["EGY-12", "EGY-14", "EGY-15"] },
+  { id: "EGY-4", name: "Al Qalyubiyah", nameLocal: null, country: "Egypt", countryIso3: "EGY", neighbors: ["EGY-3", "EGY-14", "EGY-0", "EGY-2"] },
+  { id: "EGY-8", name: "Bur Sa`id", nameLocal: null, country: "Egypt", countryIso3: "EGY", neighbors: ["EGY-1"] },
+  { id: "EGY-9", name: "Dumyat", nameLocal: null, country: "Egypt", countryIso3: "EGY", neighbors: [] },
+  { id: "JOR-6", name: "Ajlun", nameLocal: null, country: "Jordan", countryIso3: "JOR", neighbors: ["JOR-5", "JOR-7", "JOR-8"] },
+  { id: "JOR-7", name: "Jarash", nameLocal: null, country: "Jordan", countryIso3: "JOR", neighbors: ["JOR-1", "JOR-5", "JOR-6", "JOR-8", "JOR-11"] },
+  { id: "SYR-11", name: "Quneitra", nameLocal: null, country: "Syria", countryIso3: "SYR", neighbors: ["SYR-14", "SYR-10", "SYR-12"] },
+  { id: "SYR-14", name: "UNDOF", nameLocal: null, country: "Syria", countryIso3: "SYR", neighbors: ["ISR-3", "SYR-10", "SYR-11", "SYR-12", "JOR-5", "LBN-0", "LBN-4"] },
+];
+const ALL_DATA_PROVINCES = [
+  ...(provincesData as ProvinceStatic[]),
+  ...GEODATA_ONLY_PROVINCES,
+];
+const GEODATA_ONLY_PROVINCE_AREAS: Record<string, number> = {
+  "EGY-0": 0.00004834788572686391,
+  "EGY-4": 0.00002325716837657383,
+  "EGY-8": 0.00001013307601014915,
+  "EGY-9": 0.000016960252138981894,
+  "EGY-13": 0.00005520893970893258,
+  "EGY-16": 0.00011769387875350945,
+  "JOR-6": 0.00000979429847989909,
+  "JOR-7": 0.000010460927881942618,
+  "SYR-11": 0.000006368200660033976,
+  "SYR-14": 0.000006748338509906626,
+};
 // Japan has eight explicitly inland provinces in the game rules. Every other
 // Japanese province should be eligible for a port in both game modes.
 const JAPAN_INLAND_PROVINCE_IDS = new Set([
@@ -315,7 +347,7 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of SAUDI_ARABIA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
-  for (const province of [...(provincesData as ProvinceStatic[]), ...NORTHERN_CYPRUS_PROVINCES]) {
+  for (const province of [...ALL_DATA_PROVINCES, ...NORTHERN_CYPRUS_PROVINCES]) {
     if (["ISL", "MLT", "CYP", "CYN", "MCO"].includes(province.countryIso3)) s.add(province.id);
   }
   return s;
@@ -361,7 +393,7 @@ for (const id of SAUDI_ARABIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.del
  * curated coastal-province whitelist AND have a sea-facing boundary.
  */
 export function isPortAllowedProvince(provinceId: string): boolean {
-  const province = [...(provincesData as ProvinceStatic[]), ...NORTHERN_CYPRUS_PROVINCES]
+  const province = [...ALL_DATA_PROVINCES, ...NORTHERN_CYPRUS_PROVINCES]
     .find((item) => item.id === provinceId);
   const islandOrCityState = province !== undefined &&
     ["ISL", "MLT", "CYP", "CYN", "MCO"].includes(province.countryIso3);
@@ -370,7 +402,7 @@ export function isPortAllowedProvince(provinceId: string): boolean {
 }
 
 export const PROVINCES: ProvinceStatic[] = [
-  ...(provincesData as ProvinceStatic[]),
+  ...ALL_DATA_PROVINCES,
   ...NORTHERN_CYPRUS_PROVINCES,
 ].map((province) =>
   ["LTU-8", "POL-0", "POL-1", "POL-3", "ALB-0", "ALB-1", "ALB-2", "ALB-10", "ALB-11", "ALB-4", "MNE-0", "MNE-1", "MNE-2", "MNE-3", "MNE-6", "MNE-7", "MNE-18"].includes(province.id) &&
@@ -408,7 +440,10 @@ export function allCountryIso3s(): string[] {
 }
 
 /** Spherical surface area (steradians) per province id, from Natural Earth geometry. */
-export const PROVINCE_AREAS: Record<string, number> = provinceAreasData as Record<string, number>;
+export const PROVINCE_AREAS: Record<string, number> = {
+  ...(provinceAreasData as Record<string, number>),
+  ...GEODATA_ONLY_PROVINCE_AREAS,
+};
 
 /** Real-world (approx.) total population per country ISO3, used to scale in-game populations. */
 export const COUNTRY_POPULATIONS: Record<string, number> = countryPopulationsData as Record<string, number>;

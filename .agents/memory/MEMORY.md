@@ -24,3 +24,4 @@
 - [Religion & Sect System](religion-system.md) — static lib/game-engine/src/religions.ts; engine applies +8/+15 bonus at init; displayed in ForeignCountryPanel BilgiTab + CountryInfoPanel.
 - [Unified trade inbox](trade-inbox-architecture.md) — military equipment and oil proposals share one response inbox in both single and multiplayer.
 - [Armored vehicle icon](armored-vehicle-icon.md) — use the shared custom SVG instead of generic transport symbols across military menus.
+- [Complete province coverage](complete-province-coverage.md) — keep every admin-1 geometry represented in the shared engine province registry.
