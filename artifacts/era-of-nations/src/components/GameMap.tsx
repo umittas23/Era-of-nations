@@ -454,7 +454,6 @@ type WorldFeatures = {
   features: GameMapProvinceFeature[];
   mergeMap: ProvinceMergeMap;
   provinceBorderPath: string;
-  specialProvincePaths: Array<{ id: string; d: string }>;
   specialProvinceBorderPath: string;
   coastlinePath: string;
   sphereCentroids: Map<string, [number, number]>;
@@ -611,14 +610,11 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
   }
   const fullLandPath = landParts.join(" ");
   const provinceBorderPath = borderParts.join(" ");
-  const specialProvincePaths = mergedFeatures
+  const specialProvinceBorderPath = mergedFeatures
     .filter((f) => ["ESB-0", "WSB-0"].includes(f.properties.id))
-    .map((f) => ({
-      id: f.properties.id,
-      d: pathGen(f.geometry as GeoPermissibleObjects) ?? "",
-    }))
-    .filter((entry) => entry.d);
-  const specialProvinceBorderPath = specialProvincePaths.map((entry) => entry.d).join(" ");
+    .map((f) => pathGen(f.geometry as GeoPermissibleObjects) ?? "")
+    .filter(Boolean)
+    .join(" ");
 
   // Override geodata display names without touching the large topojson asset.
   const GEODATA_NAME_OVERRIDES: Record<string, string> = {
@@ -635,7 +631,6 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     features: mergedFeatures,
     mergeMap,
     provinceBorderPath,
-    specialProvincePaths,
     specialProvinceBorderPath,
     coastlinePath,
     sphereCentroids,
@@ -693,9 +688,9 @@ const HEIGHT = 3000;
 // Province borders hidden when d3K < SOLID_ZOOM (far view = country-only).
 // User explicitly asked for no province lines at world zoom.
 const SOLID_ZOOM = 30.0;  // user: province borders visible at zoom ≥ 30
-// Dhekelia and Akrotiri are tiny but distinct British provinces. Keep their
-// outlines and names visible earlier than the general province LOD.
-const SPECIAL_PROVINCE_ZOOM = 0.45;
+// Dhekelia and Akrotiri are tiny but distinct British provinces. Render them
+// at the same LOD and with the same visual treatment as every other province.
+const SPECIAL_PROVINCE_ZOOM = SOLID_ZOOM;
 // ── Label thresholds ─────────────────────────────────────────────────────────
 // Strict LOD — province labels appear with province borders (SOLID_ZOOM):
 //   k < 0.2          → nothing
@@ -1564,11 +1559,9 @@ export function GameMap({
       .filter((p) => ["ESB-0", "WSB-0"].includes(p.id))
       .map((p) => ({
         id: p.id,
-        anchorX: p.x,
-        anchorY: p.y,
+        x: p.x,
+        y: p.y,
         name: p.id === "ESB-0" ? "DHEKELIA" : "AKROTIRI",
-        screenOffsetX: p.id === "ESB-0" ? 38 : -38,
-        screenOffsetY: p.id === "ESB-0" ? -14 : 14,
       })),
     [provinceCentroids],
   );
@@ -2300,19 +2293,6 @@ export function GameMap({
     }
     if (useMultiply) ctx.globalCompositeOperation = "source-over";
 
-    // Keep the two British sovereign-base provinces visually distinct from
-    // the mainland United Kingdom fill and from each other.
-    if (snap.featureCollection.specialProvincePaths.length > 0) {
-      const specialFills: Record<string, string> = {
-        "ESB-0": "#4c62b5",
-        "WSB-0": "#7288d0",
-      };
-      for (const province of snap.featureCollection.specialProvincePaths) {
-        ctx.fillStyle = specialFills[province.id] ?? "#6478c4";
-        ctx.fill(getP2D(`special-prov-fill-${province.id}`, province.d));
-      }
-    }
-
     // ── İstanbul Boğazı label — drawn AFTER land fills so Turkey doesn't cover it ──
     if (d3K >= 3 && snap.provinceCentroidMap.size > 0) {
       const szFontSzB = 9 / Math.sqrt(d3K);
@@ -2545,27 +2525,19 @@ export function GameMap({
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
-      ctx.font = `700 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
-      ctx.strokeStyle = "rgba(0,0,0,0.9)";
-      ctx.lineWidth = 2;
+      ctx.font = `600 ${PRV_FONT_PX}px 'Cinzel', 'Palatino Linotype', Georgia, serif`;
+      ctx.strokeStyle = "rgba(0,0,0,0.85)";
+      ctx.lineWidth = 1.8;
       ctx.shadowColor = "#0a1208";
       ctx.shadowBlur = 2.5;
       for (const wOff2 of dynWrapOffs) {
         const d3Xw2 = d3X + wOff2 * WIDTH * d3K * cssScale;
         for (const p of snap.specialProvinceLabels) {
-          const anchorSx = d3Xw2 + letterboxX + p.anchorX * d3K * cssScale;
-          const anchorSy = d3Y + letterboxY + p.anchorY * d3K * cssScale;
-          const sx = anchorSx + p.screenOffsetX;
-          const sy = anchorSy + p.screenOffsetY;
+          const sx = d3Xw2 + letterboxX + p.x * d3K * cssScale;
+          const sy = d3Y + letterboxY + p.y * d3K * cssScale;
           const label = p.name;
-          ctx.beginPath();
-          ctx.moveTo(anchorSx, anchorSy);
-          ctx.lineTo(sx, sy);
-          ctx.strokeStyle = "rgba(242,228,189,0.9)";
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
           ctx.strokeText(label, sx, sy);
-          ctx.fillStyle = "#f2e4bd";
+          ctx.fillStyle = "#e8d9b0";
           ctx.fillText(label, sx, sy);
         }
       }
