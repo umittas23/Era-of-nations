@@ -803,9 +803,11 @@ function visibleWrapOffsets(): number[] {
 
 /**
  * Wrap the camera translation without rendering a second world copy.
- * `base` is the screen-space x position of world x=0. Keeping it between
- * (viewportWidth - mapWidth) and 0 means the viewport always sees one
- * continuous map, including while crossing the date line.
+ * `base` is the screen-space x position of world x=0. When the map is wider
+ * than the viewport, keep it in the usual covering range. At world view the
+ * map is narrower than the viewport because of its fixed aspect ratio, so use
+ * the letterboxed position as the wrap anchor instead of allowing the map to
+ * drift into a permanently empty side.
  */
 function normalizeMapTranslation(
   rawD3X: number,
@@ -815,10 +817,10 @@ function normalizeMapTranslation(
   containerW: number,
 ): number {
   const period = WIDTH * d3K * cssScale;
-  if (!(period > containerW)) return rawD3X;
-  const minBase = containerW - period;
   const base = rawD3X + letterboxX;
-  const wrappedBase = minBase + ((((base - minBase) % period) + period) % period);
+  if (!(period > 0)) return rawD3X;
+  const anchor = period > containerW ? containerW - period : letterboxX;
+  const wrappedBase = anchor + ((((base - anchor) % period) + period) % period);
   return wrappedBase - letterboxX;
 }
 
