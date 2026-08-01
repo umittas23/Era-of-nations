@@ -133,6 +133,44 @@ const PHILIPPINES_COASTAL_OVERRIDE_IDS = new Set(
     )
     .map((province) => province.id),
 ); // Island-country rule: all Philippine provinces are port-capable
+const VIETNAM_COASTAL_PROVINCE_IDS = new Set([
+  "VNM-0", // Quang Ninh
+  "VNM-13", // Hai Phong
+  "VNM-23", // Thai Binh
+  "VNM-20", // Nam Dinh
+  "VNM-18", // Ninh Binh
+  "VNM-8", // Thanh Hoa
+  "VNM-25", // Nghe An
+  "VNM-24", // Ha Tinh
+  "VNM-26", // Quang Binh
+  "VNM-41", // Quang Tri
+  "VNM-42", // Thua Thien - Hue
+  "VNM-43", // Da Nang
+  "VNM-39", // Quang Nam
+  "VNM-40", // Quang Ngai
+  "VNM-37", // Binh Dinh
+  "VNM-32", // Phu Yen
+  "VNM-29", // Khanh Hoa
+  "VNM-31", // Ninh Thuan
+  "VNM-45", // Binh Thuan
+  "VNM-44", // Ba Ria - Vung Tau
+  "VNM-50", // Ho Chi Minh City
+  "VNM-34", // Tien Giang
+  "VNM-53", // Ben Tre
+  "VNM-58", // Tra Vinh
+  "VNM-57", // Soc Trang
+  "VNM-55", // Bac Lieu
+  "VNM-56", // Ca Mau
+  "VNM-51", // Kien Giang
+]);
+const VIETNAM_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "VNM" &&
+      !VIETNAM_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -144,6 +182,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of INDONESIA_COASTAL_OVERRIDE_IDS) s.add(id);
   for (const id of PHILIPPINES_COASTAL_OVERRIDE_IDS) s.add(id);
   for (const id of PHILIPPINES_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of VIETNAM_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of VIETNAM_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
   for (const province of [...(provincesData as ProvinceStatic[]), ...NORTHERN_CYPRUS_PROVINCES]) {
@@ -171,6 +211,8 @@ const PORT_ALLOWED_PROVINCE_SET: Set<string> = new Set(portAllowedProvincesData 
 for (const id of JAPAN_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of INDIA_PORT_OVERRIDE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of PHILIPPINES_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of VIETNAM_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of VIETNAM_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.
