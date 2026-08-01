@@ -114,6 +114,12 @@ and Barisal; the other four Bangladeshi records remain inland.
 **How to apply:** Preserve the explicit `BGD` coastal set and remove every
 other `BGD` ID from both coastal and port sets in the shared engine layer.
 
+Myanmar uses an explicit five-state coastal/port set: Rakhine, Ayeyarwady,
+Yangon, Mon, and Tanintharyi; the other nine Myanmar records remain inland.
+**Why:** The user requested only these five Myanmar states.
+**How to apply:** Preserve the explicit `MMR` coastal set and remove every
+other `MMR` ID from both coastal and port sets in the shared engine layer.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).
