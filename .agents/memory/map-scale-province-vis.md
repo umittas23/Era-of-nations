@@ -28,3 +28,5 @@ WIDTH=6000, HEIGHT=3000. Viewport uses cover scale (`max(width/WIDTH, height/HEI
 - Use the same cover-scale calculation in rendering, screen-to-world conversion, wrap periods, and hit testing.
 - Keep vertical camera translation constrained to the covered map bounds; horizontal translation remains unbounded for world wrap.
 - Do not stroke the outer sphere path: its vertical edges appear as unwanted seam lines between wrapped copies.
+- Fill the projected world rectangle for ocean continuity; use the land path only as a clip for terrain texture.
+- Omit the antimeridian lines from the graticule because they become visible seams at wrapped-copy boundaries.

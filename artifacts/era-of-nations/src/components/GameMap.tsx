@@ -1449,8 +1449,21 @@ export function GameMap({
     loadWaterData(pathGen).then(setWaterData);
   }, [pathGen]);
 
-  const spherePath    = useMemo(() => pathGen({ type: "Sphere" } as GeoPermissibleObjects) ?? "", [pathGen]);
-  const graticulePath = useMemo(() => pathGen(graticuleGen() as GeoPermissibleObjects) ?? "", [pathGen]);
+  const spherePath = useMemo(() => pathGen({ type: "Sphere" } as GeoPermissibleObjects) ?? "", [pathGen]);
+  const graticulePath = useMemo(() => {
+    // The default graticule includes the -180°/180° meridian. Because the
+    // world is rendered as horizontally wrapped copies, that boundary becomes
+    // a visible vertical seam at every transition. Keep the interior grid but
+    // omit any line whose points all lie on either antimeridian.
+    const grid = graticuleGen();
+    const interiorLines = grid.coordinates.filter((line) =>
+      !line.every(([lon]) => Math.abs(Math.abs(lon) - 180) < 1e-6),
+    );
+    return pathGen({
+      type: "MultiLineString",
+      coordinates: interiorLines,
+    } as GeoPermissibleObjects) ?? "";
+  }, [pathGen]);
 
   // ── Path2D cache — keyed by (key, d) so stale paths are invalidated ────
   // Previously the cache only checked `key`, so when a province transferred
@@ -2266,12 +2279,6 @@ export function GameMap({
       }
     }
 
-    // ── Terrain texture ──────────────────────────────────────────────────
-    const terrainImg = terrainImgRef.current;
-    if (terrainImg?.complete && terrainImg.naturalWidth > 0) {
-      ctx.drawImage(terrainImg, 0, 0, WIDTH, HEIGHT);
-    }
-
     // ── Ocean (evenodd: sphere + all land masks sea area) ────────────────
     // Gradient cached — world-space coords (0→HEIGHT) are constant; safe to reuse.
     if (!oceanGradCacheRef.current) {
@@ -2283,18 +2290,21 @@ export function GameMap({
       oceanGradCacheRef.current = g;
     }
     ctx.fillStyle = oceanGradCacheRef.current;
-    // Ocean mask cache — sphere+fullLandPath are enormous; rebuild only when they actually change.
-    const sphereD   = snap.spherePath ?? "";
     const fullLandD = snap.featureCollection.fullLandPath ?? "";
-    const cached    = oceanMaskCacheRef.current;
-    if (!cached || cached.sphere !== sphereD || cached.fullLand !== fullLandD) {
-      const newMask = new Path2D();
-      if (snap.spherePath)                        newMask.addPath(getP2D("sphere-mask",  snap.spherePath));
-      if (snap.featureCollection.fullLandPath)    newMask.addPath(getP2D("fullland-mask", snap.featureCollection.fullLandPath));
-      oceanMaskCacheRef.current = { sphere: sphereD, fullLand: fullLandD, mask: newMask };
+    // Fill the full projected world rectangle instead of stroking/filling the
+    // sphere path. The sphere boundary is antialiased independently for each
+    // wrapped copy and can leave a one-pixel vertical seam between copies.
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    // Keep the relief texture on land only. The ocean itself is now a
+    // continuous rectangle, while country fills still cover the texture below.
+    const terrainImg = terrainImgRef.current;
+    if (terrainImg?.complete && terrainImg.naturalWidth > 0 && fullLandD) {
+      ctx.save();
+      ctx.clip(getP2D("fullland-terrain", fullLandD));
+      ctx.drawImage(terrainImg, 0, 0, WIDTH, HEIGHT);
+      ctx.restore();
     }
-    const oceanMask = oceanMaskCacheRef.current!.mask;
-    ctx.fill(oceanMask, "evenodd");
 
     // ── Sea zone name labels ─────────────────────────────────────────────
     // Drawn AFTER the ocean fill but BEFORE country fills so any coastal text
