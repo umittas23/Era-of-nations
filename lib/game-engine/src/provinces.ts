@@ -278,6 +278,7 @@ const SAUDI_ARABIA_COASTAL_PROVINCE_IDS = new Set([
   "SAU-11", // Jizan (Cizan)
   "SAU-10", // `Asir (Asir)
   "SAU-2", // Ash Sharqiyah (Doğu Bölgesi)
+  "SAU-8", // Al Jawf
 ]);
 const SAUDI_ARABIA_INLAND_PROVINCE_IDS = new Set(
   (provincesData as ProvinceStatic[])
