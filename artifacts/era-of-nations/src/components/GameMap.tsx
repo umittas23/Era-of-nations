@@ -418,19 +418,12 @@ function normalizeGeodataCountry(properties: ProvinceProperties): ProvinceProper
 function loadRawData(): Promise<RawWorldData> {
   if (!rawDataPromise) {
     const base = import.meta.env.BASE_URL;
-    rawDataPromise = Promise.all([
-      fetch(`${base}geodata/world-admin1.json`).then((r) => r.json() as Promise<TopoData>),
-      fetch(`${base}geodata/northern-cyprus-districts.json`).then((r) => r.json() as Promise<{ features: GameMapProvinceFeature[] }>),
-    ]).then(([topo, northernCyprus]) => {
+    rawDataPromise = fetch(`${base}geodata/world-admin1.json`)
+      .then((r) => r.json() as Promise<TopoData>)
+      .then((topo) => {
         const objectName = Object.keys(topo.objects)[0]!;
         const fc = topojson.feature(topo as never, topo.objects[objectName] as never) as unknown as { features: GameMapProvinceFeature[] };
-        const features = fc.features
-          .filter((feature) => !["CYN-0", "ESB-0"].includes(feature.properties.id))
-          .map((feature) => ({
-          ...feature,
-          properties: normalizeGeodataCountry(feature.properties),
-          }));
-        const districtFeatures = northernCyprus.features.map((feature) => ({
+        const features = fc.features.map((feature) => ({
           ...feature,
           properties: normalizeGeodataCountry(feature.properties),
         }));
@@ -442,7 +435,7 @@ function loadRawData(): Promise<RawWorldData> {
           }
         }
         return {
-          features: [...features, ...districtFeatures],
+          features,
           rawGeoms,
           topo,
           objectName,
@@ -467,7 +460,7 @@ type WorldFeatures = {
 const FORCED_MERGES: [string, string][] = [
   // All merges removed — all provinces now shown as real-world boundaries.
 ];
-const FORCED_MERGES_VERSION = "v35-cyprus-district-geometries";
+const FORCED_MERGES_VERSION = "v34-water-settings-restored";
 
 let worldFeaturesCache: (WorldFeatures & { _version: string }) | null = null;
 

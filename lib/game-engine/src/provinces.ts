@@ -112,9 +112,6 @@ const ALL_DATA_PROVINCES = [
   ...(provincesData as ProvinceStatic[]),
   ...GEODATA_ONLY_PROVINCES,
 ];
-const PLAYABLE_DATA_PROVINCES = ALL_DATA_PROVINCES.filter(
-  (province) => !["CYN-0", "ESB-0"].includes(province.id),
-);
 const GEODATA_ONLY_PROVINCE_AREAS: Record<string, number> = {
   "EGY-0": 0.00004834788572686391,
   "EGY-4": 0.00002325716837657383,
@@ -350,7 +347,7 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of SAUDI_ARABIA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
-  for (const province of [...PLAYABLE_DATA_PROVINCES, ...NORTHERN_CYPRUS_PROVINCES]) {
+  for (const province of [...ALL_DATA_PROVINCES, ...NORTHERN_CYPRUS_PROVINCES]) {
     if (["ISL", "MLT", "CYP", "CYN", "MCO"].includes(province.countryIso3)) s.add(province.id);
   }
   return s;
@@ -396,7 +393,7 @@ for (const id of SAUDI_ARABIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.del
  * curated coastal-province whitelist AND have a sea-facing boundary.
  */
 export function isPortAllowedProvince(provinceId: string): boolean {
-  const province = [...PLAYABLE_DATA_PROVINCES, ...NORTHERN_CYPRUS_PROVINCES]
+  const province = [...ALL_DATA_PROVINCES, ...NORTHERN_CYPRUS_PROVINCES]
     .find((item) => item.id === provinceId);
   const islandOrCityState = province !== undefined &&
     ["ISL", "MLT", "CYP", "CYN", "MCO"].includes(province.countryIso3);
@@ -405,7 +402,7 @@ export function isPortAllowedProvince(provinceId: string): boolean {
 }
 
 export const PROVINCES: ProvinceStatic[] = [
-  ...PLAYABLE_DATA_PROVINCES,
+  ...ALL_DATA_PROVINCES,
   ...NORTHERN_CYPRUS_PROVINCES,
 ].map((province) =>
   ["LTU-8", "POL-0", "POL-1", "POL-3", "ALB-0", "ALB-1", "ALB-2", "ALB-10", "ALB-11", "ALB-4", "MNE-0", "MNE-1", "MNE-2", "MNE-3", "MNE-6", "MNE-7", "MNE-18"].includes(province.id) &&
