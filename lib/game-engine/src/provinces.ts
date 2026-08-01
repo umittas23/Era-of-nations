@@ -2,6 +2,7 @@ import provincesData from "../data/provinces.json";
 import provinceAreasData from "../data/provinceAreas.json";
 import countryPopulationsData from "../data/populations.json";
 import provincePopulationsData from "../data/province-populations.json";
+import provincePopulationOverridesData from "../data/province-population-overrides.json";
 import seaZonesData from "../data/sea-zones.json";
 import provinceSeaZonesData from "../data/province-sea-zones.json";
 import coastalProvincesData from "../data/coastal-provinces.json";
@@ -469,7 +470,10 @@ export const COUNTRY_POPULATIONS: Record<string, number> = countryPopulationsDat
  * census / UN data for major countries and area-weighted fallback for the rest.
  * All country totals sum exactly to COUNTRY_POPULATIONS values.
  */
-const PROVINCE_POPULATIONS: Record<string, number> = provincePopulationsData as Record<string, number>;
+const PROVINCE_POPULATIONS: Record<string, number> = {
+  ...(provincePopulationsData as Record<string, number>),
+  ...(provincePopulationOverridesData as Record<string, number>),
+};
 
 /**
  * Real-world-based population for a province.

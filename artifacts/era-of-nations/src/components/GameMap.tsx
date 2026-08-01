@@ -688,8 +688,9 @@ const HEIGHT = 3000;
 // Province borders hidden when d3K < SOLID_ZOOM (far view = country-only).
 // User explicitly asked for no province lines at world zoom.
 const SOLID_ZOOM = 30.0;  // user: province borders visible at zoom ≥ 30
-// Dhekelia and Akrotiri are tiny but distinct British provinces. Render them
-// at the same LOD and with the same visual treatment as every other province.
+// Dhekelia and Akrotiri are tiny but distinct British provinces. In country
+// selection mode their outlines are drawn at every zoom level so they remain
+// selectable even on the initial world view.
 const SPECIAL_PROVINCE_ZOOM = SOLID_ZOOM;
 // ── Label thresholds ─────────────────────────────────────────────────────────
 // Strict LOD — province labels appear with province borders (SOLID_ZOOM):
@@ -2387,7 +2388,6 @@ export function GameMap({
     // Dhekelia and Akrotiri remain distinct even in country-select mode.
     if (
       snap.countrySelectMode &&
-      d3K >= SPECIAL_PROVINCE_ZOOM &&
       snap.featureCollection.specialProvinceBorderPath &&
       !isGesturingRef.current
     ) {

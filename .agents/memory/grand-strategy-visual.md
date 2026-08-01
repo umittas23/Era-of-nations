@@ -38,6 +38,14 @@ visually by their distinct fills and the existing terrain treatment.
 **How to apply:** Keep country paths for fills/masks only; reserve strokes for
 province borders, rivers, lakes, and the outer coastline.
 
+Akrotiri and Dhekelia are exceptions in the country-selection screen: their
+separate province outlines must render even at world zoom so both tiny regions
+remain visibly selectable.
+**Why:** Their small size makes the normal close-zoom province-border threshold
+hide them from the initial country-selection view.
+**How to apply:** Use the dedicated special-province border path only when
+`countrySelectMode` is active, without applying the normal province zoom gate.
+
 The base map should use source admin1 land paths and source lake data without
 extra interior-ring stripping, country-level mask unioning, or minor-lake
 filters unless explicitly requested.
