@@ -187,28 +187,27 @@ export default function Lobby() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-background flex flex-col px-4 py-6 gap-4">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={handleBack} data-testid="button-back">
+    <div className="relative h-screen w-full overflow-hidden bg-background">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="absolute left-3 top-3 z-40 bg-background/70 shadow-lg backdrop-blur-sm"
+        onClick={handleBack}
+        aria-label="Geri"
+        data-testid="button-back"
+      >
           <ArrowLeft className="w-5 h-5" />
-        </Button>
-        <h1 className="text-2xl font-serif text-primary tracking-wide" data-testid="text-room-name">
-          {room.name}
-        </h1>
-        {room.game_state && (
-          <span className="text-xs text-muted-foreground ml-1">{t.lobby.continued}</span>
-        )}
-      </div>
+      </Button>
 
-      <div className="flex-1">
-        <div className="relative rounded-lg overflow-hidden border border-border min-h-[65vh]">
+      <div className="absolute inset-0">
+        <div className="relative h-full w-full overflow-hidden">
           <GameMap
             className="w-full h-full"
             highlightCountryIso3={me?.country_iso3 ?? null}
             onProvinceClick={handleSelectCountry}
             countrySelectMode
           />
-          <div className="absolute left-3 top-3 z-20">
+          <div className="absolute left-14 top-3 z-30">
             <Popover open={showSettings} onOpenChange={setShowSettings}>
               <PopoverTrigger asChild>
                 <Button

@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { useLocation, useParams } from "wouter";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ArrowLeft, CloudFog, Settings, Swords } from "lucide-react";
 import { GameMap } from "@/components/GameMap";
 import { CountryInfoPanel } from "@/components/CountryInfoPanel";
-import { countryDisplayName } from "@/lib/countryNamesTr";
 import { useSinglePlayerStore } from "@/lib/singlePlayerStore";
 import { useLanguage } from "@/lib/i18n";
 import type { Difficulty } from "@workspace/game-engine";
@@ -15,7 +14,6 @@ const DIFFICULTIES: Difficulty[] = ["easy", "normal", "hard", "very_hard"];
 
 export default function CountrySelect() {
   const [, navigate] = useLocation();
-  const params = useParams<{ scenarioId: string }>();
   const [selected, setSelected] = useState<string | null>(null);
   const [fogOfWar, setFogOfWar] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
@@ -53,25 +51,28 @@ export default function CountrySelect() {
   const diffColorInactive = "border-border bg-card/40 text-muted-foreground hover:border-muted-foreground/50";
 
   return (
-    <div className="min-h-screen w-full bg-background flex flex-col px-4 py-6 gap-4">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/senaryo")} data-testid="button-back">
+    <div className="relative h-screen w-full overflow-hidden bg-background">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="absolute left-3 top-3 z-30 bg-background/70 shadow-lg backdrop-blur-sm"
+        onClick={() => navigate("/senaryo")}
+        aria-label="Geri"
+        data-testid="button-back"
+      >
           <ArrowLeft className="w-5 h-5" />
-        </Button>
-        <h1 className="text-2xl font-serif text-primary tracking-wide">{t.countrySelect.title}</h1>
-        <span className="text-sm text-muted-foreground ml-2">({params.scenarioId})</span>
-      </div>
+      </Button>
 
-      <div className="relative flex-1 rounded-lg overflow-hidden border border-border">
+      <div className="absolute inset-0 overflow-hidden">
         <GameMap
-          className="w-full h-full min-h-[60vh]"
+          className="w-full h-full"
           highlightCountryIso3={selected}
           countrySelectMode
           onProvinceClick={(_provinceId, countryIso3) =>
             setSelected(countryIso3)
           }
         />
-        <div className="absolute left-3 top-3 z-20">
+        <div className="absolute left-14 top-3 z-30">
           <Popover open={showSettings} onOpenChange={setShowSettings}>
             <PopoverTrigger asChild>
               <Button
@@ -137,14 +138,16 @@ export default function CountrySelect() {
         <CountryInfoPanel countryIso3={selected} />
       </div>
 
-      <div className="flex items-center justify-between">
-        <p className="text-foreground font-serif text-lg" data-testid="text-selected-country">
-          {selected ? countryDisplayName(selected, selected) : t.countrySelect.selectFromMap}
-        </p>
-        <Button size="lg" disabled={!selected} onClick={handlePlay} data-testid="button-play">
+      <Button
+        className="absolute right-3 top-3 z-30 shadow-lg"
+        size="sm"
+        disabled={!selected}
+        onClick={handlePlay}
+        style={{ position: "absolute", right: 12, top: 12 }}
+        data-testid="button-play"
+      >
           {t.countrySelect.play}
-        </Button>
-      </div>
+      </Button>
     </div>
   );
 }
