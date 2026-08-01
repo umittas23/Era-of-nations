@@ -121,6 +121,14 @@ inland.
 **How to apply:** Preserve the explicit `MMR` coastal set and remove every
 other `MMR` ID from both coastal and port sets in the shared engine layer.
 
+Saudi Arabia uses an explicit six-region coastal/port set: Makkah, Al Madinah,
+Tabuk, Jizan, `Asir, and Ash Sharqiyah; the other seven Saudi records remain
+inland.
+**Why:** The user requested only the Red Sea regions plus Ash Sharqiyah on the
+Persian Gulf.
+**How to apply:** Preserve the explicit `SAU` coastal set and remove every
+other `SAU` ID from both coastal and port sets in the shared engine layer.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).
