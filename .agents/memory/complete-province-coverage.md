@@ -16,11 +16,11 @@ For Cyprus, the visible Northern Cyprus polygon `CYN-0` is the single playable p
 
 **How to apply:** Keep the engine province IDs aligned with the rendered map IDs, rename the visible `CYN-0` record to `Lefkoşa`, and map both `ESB-0` and `WSB-0` to `GBR` in the map normalizer and engine registry.
 
-Tiny sovereign-base-area provinces need a dedicated low-zoom outline and label layer; relying only on the general province LOD makes Dhekelia and Akrotiri look like one undivided British region.
+Tiny sovereign-base-area provinces need a dedicated protected outline and label layer; relying only on the general province LOD makes Dhekelia and Akrotiri look like one undivided British region.
 
 **Why:** Their map areas are too small to pass the normal province label-area threshold, and country-select mode intentionally hides the general province border layer.
 
-**How to apply:** Keep their separate feature paths and render their labels/outlines at a lower zoom threshold than ordinary provinces, without changing the normal country fill behavior.
+**How to apply:** Keep their separate feature paths and render their labels/outlines at the normal province visual style and zoom threshold, without changing the normal country fill behavior.
 
 They must also be included in the map renderer's protected display-province set so the automatic sliver merge cannot absorb them into another GBR feature before the special layer is built.
 

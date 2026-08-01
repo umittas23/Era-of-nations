@@ -2386,6 +2386,7 @@ export function GameMap({
     // ── Special tiny British province borders ────────────────────────────
     // Dhekelia and Akrotiri remain distinct even in country-select mode.
     if (
+      snap.countrySelectMode &&
       d3K >= SPECIAL_PROVINCE_ZOOM &&
       snap.featureCollection.specialProvinceBorderPath &&
       !isGesturingRef.current
@@ -2396,8 +2397,13 @@ export function GameMap({
       );
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
-      ctx.strokeStyle = "#f2e4bd";
-      ctx.lineWidth = Math.max(2.2, STROKE_WIDTH.provinceBorder / d3K);
+      // Keep this in screen-pixel scale, just like the normal province pass.
+      // A fixed world-space width becomes a huge white blob when zoomed in.
+      ctx.strokeStyle = PROVINCE_BORDER_COLOR;
+      ctx.lineWidth = STROKE_WIDTH.provinceBorder / d3K;
+      ctx.stroke(specialP2D);
+      ctx.strokeStyle = PROVINCE_BORDER_HI_COLOR;
+      ctx.lineWidth = STROKE_WIDTH.provinceBorderHi / d3K;
       ctx.stroke(specialP2D);
     }
 
