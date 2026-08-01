@@ -76,13 +76,22 @@ sets, leave `PHL-56` (Maguindanao) and `PHL-48` (Laguna) enabled, treat the
 dataset's `Maguindanao` name as Maguindanao del Sur, and leave the separate
 Cotabato City record unchanged.
 
-Vietnam uses an explicit 28-province coastal/port set, including Quang Ninh,
-Hai Phong, Thanh Hoa, Da Nang, Khanh Hoa, Ba Ria - Vung Tau, and Ho Chi Minh
-City; the other 35 Vietnamese records are inland.
+Vietnam uses an explicit 29-province coastal/port set, including Quang Ninh,
+Hai Phong, Thanh Hoa, Da Nang, Khanh Hoa, Ba Ria - Vung Tau, Ho Chi Minh City,
+and Đông Nam Bộ; the other 34 Vietnamese records are inland.
 **Why:** The generated whitelist incorrectly marked all 63 Vietnam records as
-port-eligible and the coastline data had omissions.
+port-eligible and the coastline data had omissions; Đông Nam Bộ was later
+explicitly restored to the coastal set.
 **How to apply:** Preserve the explicit `VNM` coastal set and remove every
 other `VNM` ID from both coastal and port sets in the shared engine layer.
+
+Thailand uses an explicit 8-province coastal/port set: Bangkok, Phuket,
+Chon Buri, Rayong, Samut Prakan, Surat Thani, Krabi, and Songkhla; the other
+69 Thai records are inland.
+**Why:** The generated Thai port and coastline lists included extra provinces
+and omitted some of the user-requested coastal entries.
+**How to apply:** Preserve the explicit `THA` coastal set and remove every
+other `THA` ID from both coastal and port sets in the shared engine layer.
 
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:

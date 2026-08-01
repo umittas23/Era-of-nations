@@ -154,6 +154,7 @@ const VIETNAM_COASTAL_PROVINCE_IDS = new Set([
   "VNM-31", // Ninh Thuan
   "VNM-45", // Binh Thuan
   "VNM-44", // Ba Ria - Vung Tau
+  "VNM-46", // Southeast
   "VNM-50", // Ho Chi Minh City
   "VNM-34", // Tien Giang
   "VNM-53", // Ben Tre
