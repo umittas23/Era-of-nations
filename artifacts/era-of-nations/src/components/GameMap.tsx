@@ -775,10 +775,11 @@ const graticuleGen = geoGraticule();
 
 // ── Helpers (same as SVG version) ────────────────────────────────────────────
 
-// ── World wrap (seamless horizontal scrolling) ───────────────────────────────
-// The world repeats every WIDTH world-units on the x axis. The camera can pan
-// freely; drawing loops render every visible copy of the world so the seam
-// (e.g. Bering Strait) is continuous.
+// ── World transition (single-map horizontal wrapping) ────────────────────────
+// The camera can pan freely across the date line, but only one world copy is
+// rendered at a time. When the viewport crosses the date line, the active copy
+// changes to the adjacent world copy; this gives the map a continuous
+// transition without putting unlabeled duplicate maps beside the main map.
 
 /** True if world-x `px` is inside the camera x-range [x0, x1] on ANY world copy. */
 function xInWrappedRange(px: number, x0: number, x1: number): boolean {
@@ -795,19 +796,30 @@ function xRangeWrappedIntersects(bx0: number, bx1: number, x0: number, x1: numbe
   return start <= span || start + (bx1 - bx0) >= WIDTH;
 }
 
-/** Integer world-copy offsets whose [n*WIDTH, (n+1)*WIDTH] span is visible in the container. */
-function visibleWrapOffsets(d3X: number, d3K: number, cssScale: number, letterboxX: number, containerW: number): number[] {
+/** Keep both canvas layers on the one logical map copy. */
+function visibleWrapOffsets(): number[] {
+  return [0];
+}
+
+/**
+ * Wrap the camera translation without rendering a second world copy.
+ * `base` is the screen-space x position of world x=0. Keeping it between
+ * (viewportWidth - mapWidth) and 0 means the viewport always sees one
+ * continuous map, including while crossing the date line.
+ */
+function normalizeMapTranslation(
+  rawD3X: number,
+  d3K: number,
+  cssScale: number,
+  letterboxX: number,
+  containerW: number,
+): number {
   const period = WIDTH * d3K * cssScale;
-  if (!(period > 0)) return [0];
-  const base = d3X + letterboxX;
-  const first = Math.floor((0 - base) / period) - 1;
-  const last  = Math.ceil((containerW - base) / period) + 1;
-  const offs: number[] = [];
-  for (let n = first; n <= last; n++) {
-    const sx0 = base + n * period;
-    if (sx0 + period > 0 && sx0 < containerW) offs.push(n);
-  }
-  return offs.length ? offs : [0];
+  if (!(period > containerW)) return rawD3X;
+  const minBase = containerW - period;
+  const base = rawD3X + letterboxX;
+  const wrappedBase = minBase + ((((base - minBase) % period) + period) % period);
+  return wrappedBase - letterboxX;
 }
 
 /** Shift a CSS-px x coordinate to the world copy nearest the container center. */
@@ -2206,9 +2218,10 @@ export function GameMap({
     ctx.fillStyle = "#06080f";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // World wrap: draw every visible copy of the world
-    const { containerW } = getViewInfo();
-    const wrapOffs = visibleWrapOffsets(d3X, d3K, cssScale, letterboxX, containerW);
+    // Draw exactly one world copy. Its horizontal offset follows the viewport
+    // centre so crossing the date line feels like a continuous transition
+    // instead of exposing a second, unlabeled map.
+    const wrapOffs = visibleWrapOffsets();
     for (const wOff of wrapOffs) {
     // Apply world transform (shifted by wOff world-copies)
     ctx.setTransform(d3K * cssScale * dpr, 0, 0, d3K * cssScale * dpr,
@@ -2519,9 +2532,8 @@ export function GameMap({
 
     if (!snap.featureCollection) return;
 
-    // World wrap: draw every visible copy of the world
-    const { containerW: dynContainerW } = getViewInfo();
-    const dynWrapOffs = visibleWrapOffsets(d3X, d3K, cssScale, letterboxX, dynContainerW);
+    // Keep dynamic content on the same single world copy as the base canvas.
+    const dynWrapOffs = visibleWrapOffsets();
 
     // ── Province labels — drawn BEFORE army tokens so armies render on top ───
     if (
@@ -3541,9 +3553,21 @@ export function GameMap({
         const s    = viewBoxScale(rect);
         const tx   = event.transform.x * s;
         const ty   = event.transform.y * s;
-        // Store raw d3 transform (CSS px) for canvas drawing math
-        d3TransformRef.current = { x: event.transform.x, y: event.transform.y, k: kk };
-        latest = { x: tx, y: ty, k: kk };
+        const mapCssScale = Math.min(rect.width / WIDTH, rect.height / HEIGHT);
+        const letterboxX = (rect.width - WIDTH * mapCssScale) / 2;
+        // Keep the camera inside the single rendered world's horizontal span.
+        // d3-zoom itself remains unbounded so dragging never hits a wall; the
+        // equivalent wrapped transform is used by both canvas layers.
+        const wrappedD3X = normalizeMapTranslation(
+          event.transform.x,
+          kk,
+          mapCssScale,
+          letterboxX,
+          rect.width,
+        );
+        // Store the wrapped transform (CSS px) for canvas drawing math.
+        d3TransformRef.current = { x: wrappedD3X, y: event.transform.y, k: kk };
+        latest = { x: wrappedD3X * s, y: ty, k: kk };
         // Throttle drawBase to one rAF per zoom burst — prevents pan stutter on
         // slow devices where drawBase (country fills + borders) is expensive.
         if (rafId == null) {
