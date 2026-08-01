@@ -38,6 +38,7 @@ export interface Translations {
     loading: string; continued: string; players: string; ready: string; notReady: string;
     starting: string; start: string; playerLeft: string; playerBanned: string;
     transferAdmin: (name: string) => string; reclaimedAdmin: string; startError: string;
+    openMenu: string; closeMenu: string; selectedCountries: string;
   };
   game: {
     selectCountryFirst: string; attackFailed: string;
@@ -122,7 +123,7 @@ export const tr: Translations = {
     fogOfWarDesc: "Açıksa, oyuncular sizinle savaşmayan diğer oyuncuların ordularını haritada göremez.",
   },
   joinRoom: { title: "Odaya Katıl", yourName: "Adınız", searchRoom: "Oda ara...", noRooms: "Şu anda açık oda yok.", players: "oyuncu", join: "Katıl", password: "Şifre", playerNameDefault: "Oyuncu", joinError: "Odaya katılınamadı" },
-  lobby: { loading: "Oda yükleniyor...", continued: "(kayıtlı oyundan devam)", players: "Oyuncular", ready: "Hazır", notReady: "Hazır Değil", starting: "Başlatılıyor...", start: "Oyunu Başlat", playerLeft: "odadan ayrıldı", playerBanned: "banlandı", transferAdmin: (name) => `Oda sahipliği ${name} adlı oyuncuya devredildi`, reclaimedAdmin: "Oda sahipliği geri alındı", startError: "Oyun başlatılamadı" },
+  lobby: { loading: "Oda yükleniyor...", continued: "(kayıtlı oyundan devam)", players: "Oyuncular", ready: "Hazır", notReady: "Hazır Değil", starting: "Başlatılıyor...", start: "Oyunu Başlat", playerLeft: "odadan ayrıldı", playerBanned: "banlandı", transferAdmin: (name) => `Oda sahipliği ${name} adlı oyuncuya devredildi`, reclaimedAdmin: "Oda sahipliği geri alındı", startError: "Oyun başlatılamadı", openMenu: "Lobi menüsünü aç", closeMenu: "Lobi menüsünü kapat", selectedCountries: "Seçilen Ülkeler" },
   game: {
     selectCountryFirst: "Önce bir ülke seçmelisiniz.",
     attackFailed: "Saldırı Başarısız",
@@ -222,7 +223,7 @@ export const en: Translations = {
     fogOfWarDesc: "When on, players can't see the armies of other players they aren't at war with.",
   },
   joinRoom: { title: "Join Room", yourName: "Your Name", searchRoom: "Search rooms...", noRooms: "No open rooms available.", players: "players", join: "Join", password: "Password", playerNameDefault: "Player", joinError: "Failed to join room" },
-  lobby: { loading: "Loading room...", continued: "(continued from save)", players: "Players", ready: "Ready", notReady: "Not Ready", starting: "Starting...", start: "Start Game", playerLeft: "left the room", playerBanned: "was banned", transferAdmin: (name) => `Room ownership transferred to ${name}`, reclaimedAdmin: "Room ownership reclaimed", startError: "Failed to start game" },
+  lobby: { loading: "Loading room...", continued: "(continued from save)", players: "Players", ready: "Ready", notReady: "Not Ready", starting: "Starting...", start: "Start Game", playerLeft: "left the room", playerBanned: "was banned", transferAdmin: (name) => `Room ownership transferred to ${name}`, reclaimedAdmin: "Room ownership reclaimed", startError: "Failed to start game", openMenu: "Open lobby menu", closeMenu: "Close lobby menu", selectedCountries: "Selected Countries" },
   game: {
     selectCountryFirst: "You must select a country first.",
     attackFailed: "Attack Failed",

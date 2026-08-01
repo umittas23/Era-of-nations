@@ -4,9 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ArrowLeft, Check, CloudFog, Crown, Settings, Users, Shield, Ban, ArrowRightLeft } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, CloudFog, Crown, Settings, Users, Shield, Ban, ArrowRightLeft } from "lucide-react";
 import { GameMap } from "@/components/GameMap";
 import { CountryInfoPanel } from "@/components/CountryInfoPanel";
+import { countryDisplayName } from "@/lib/countryNamesTr";
 import { getLocalPlayerId } from "@/lib/socketClient";
 import {
   fetchRoom,
@@ -50,7 +51,7 @@ export default function Lobby() {
   const [starting, setStarting] = useState(false);
   const [previewCountryIso3, setPreviewCountryIso3] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
-  const [showPlayers, setShowPlayers] = useState(false);
+  const [showSideMenu, setShowSideMenu] = useState(false);
 
   const prevPlayersRef = useRef<RoomPlayerRow[]>([]);
   const bannedRef = useRef<Record<string, BannedEntry>>({});
@@ -199,17 +200,15 @@ export default function Lobby() {
         )}
       </div>
 
-      <div className="grid md:grid-cols-[1fr_300px] gap-4 flex-1">
-        <div className="relative rounded-lg overflow-hidden border border-border min-h-[50vh]">
+      <div className="flex-1">
+        <div className="relative rounded-lg overflow-hidden border border-border min-h-[65vh]">
           <GameMap
             className="w-full h-full"
             highlightCountryIso3={me?.country_iso3 ?? null}
             onProvinceClick={handleSelectCountry}
             countrySelectMode
           />
-          {/* Multiplayer controls live over the map, matching the single-player
-              country-selection settings control. */}
-          <div className="absolute left-3 top-3 z-20 flex flex-col items-start gap-2">
+          <div className="absolute left-3 top-3 z-20">
             <Popover open={showSettings} onOpenChange={setShowSettings}>
               <PopoverTrigger asChild>
                 <Button
@@ -242,57 +241,101 @@ export default function Lobby() {
                 </div>
               </PopoverContent>
             </Popover>
-            <Button
-              variant={showPlayers ? "default" : "secondary"}
-              size="sm"
-              className="flex items-center gap-2 shadow-lg"
-              onClick={() => setShowPlayers((v) => !v)}
-              data-testid="button-players-panel"
-            >
-              <Users className="w-4 h-4" />
-              {t.lobby.players}
-              <span className="ml-1 rounded-full bg-primary/20 text-primary text-xs px-1.5 py-0.5 font-mono">
-                {players.length}
-              </span>
-            </Button>
-            {showPlayers && (
-              <div className="w-[min(90vw,24rem)] max-h-[min(70vh,38rem)] overflow-y-auto shadow-xl">
-                <PlayersPanel
-                  players={players}
-                  banned={banned}
-                  notifications={notifications}
-                  playerId={playerId}
-                  hostPlayerId={room.host_player_id}
-                  isAdmin={isAdmin}
-                  isOriginalHost={isOriginalHost}
-                  onTransfer={handleTransferAdmin}
-                  onReclaimAdmin={handleReclaimAdmin}
-                  onKick={handleKick}
-                  onBan={handleBan}
-                />
-              </div>
-            )}
           </div>
-          <CountryInfoPanel countryIso3={previewCountryIso3} />
-        </div>
 
-        <div className="flex flex-col gap-3">
-          {error && <p className="text-sm text-destructive">{error}</p>}
-
-          <Button
-            variant={me?.ready ? "default" : "secondary"}
-            disabled={!me?.country_iso3}
-            onClick={() => setReady(roomId, playerId, !me?.ready)}
-            data-testid="button-ready"
+          {/* The tab stays visible on the right edge so the whole multiplayer
+              control surface can be opened without covering the map permanently. */}
+          <button
+            type="button"
+            onClick={() => setShowSideMenu((open) => !open)}
+            className="absolute right-0 top-1/2 z-30 flex h-16 w-10 -translate-y-1/2 items-center justify-center rounded-l-md border border-r-0 border-border bg-card/95 text-primary shadow-xl backdrop-blur transition-colors hover:bg-accent focus:outline-none focus:ring-2 focus:ring-primary"
+            aria-label={showSideMenu ? t.lobby.closeMenu : t.lobby.openMenu}
+            data-testid="button-lobby-side-menu"
           >
-            {me?.ready ? t.lobby.ready : t.lobby.notReady}
-          </Button>
+            {showSideMenu ? <ChevronRight className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />}
+          </button>
 
-          {isAdmin && (
-            <Button onClick={handleStart} disabled={starting} data-testid="button-start-game">
-              {starting ? t.lobby.starting : t.lobby.start}
-            </Button>
+          {showSideMenu && (
+            <aside
+              className="absolute inset-y-0 right-0 z-20 flex w-[min(92vw,25rem)] flex-col gap-3 overflow-y-auto border-l border-border bg-background/95 p-3 pt-4 shadow-2xl backdrop-blur-md"
+              aria-label={t.lobby.openMenu}
+              data-testid="lobby-side-menu"
+            >
+              <div className="flex items-center justify-between border-b border-border/60 pb-2">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-primary" />
+                  <p className="text-sm font-semibold text-primary">{t.lobby.players} ({players.length})</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSideMenu(false)}
+                  className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                  aria-label={t.lobby.closeMenu}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+
+              {error && <p className="text-sm text-destructive">{error}</p>}
+
+              <div className="flex flex-col gap-2">
+                <Button
+                  variant={me?.ready ? "default" : "secondary"}
+                  disabled={!me?.country_iso3}
+                  onClick={() => setReady(roomId, playerId, !me?.ready)}
+                  data-testid="button-ready"
+                >
+                  {me?.ready ? t.lobby.ready : t.lobby.notReady}
+                </Button>
+
+                {isAdmin && (
+                  <Button onClick={handleStart} disabled={starting} data-testid="button-start-game">
+                    {starting ? t.lobby.starting : t.lobby.start}
+                  </Button>
+                )}
+              </div>
+
+              <Card className="flex flex-col gap-2 border-border p-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {t.lobby.selectedCountries}
+                </p>
+                {players.some((p) => p.country_iso3) ? (
+                  <div className="flex flex-col gap-1.5">
+                    {players.filter((p) => p.country_iso3).map((p) => (
+                      <div
+                        key={`selected-country-${p.id}`}
+                        className="flex items-center justify-between rounded-md bg-card/70 px-2.5 py-2 text-sm"
+                        data-testid={`selected-country-${p.id}`}
+                      >
+                        <span className="min-w-0 truncate text-foreground">
+                          {countryDisplayName(p.country_iso3!, p.country_iso3!)}
+                        </span>
+                        <span className="ml-2 shrink-0 text-xs text-muted-foreground">{p.name}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">{t.countrySelect.selectFromMap}</p>
+                )}
+              </Card>
+
+              <PlayersPanel
+                players={players}
+                banned={banned}
+                notifications={notifications}
+                playerId={playerId}
+                hostPlayerId={room.host_player_id}
+                isAdmin={isAdmin}
+                isOriginalHost={isOriginalHost}
+                onTransfer={handleTransferAdmin}
+                onReclaimAdmin={handleReclaimAdmin}
+                onKick={handleKick}
+                onBan={handleBan}
+              />
+            </aside>
           )}
+
+          <CountryInfoPanel countryIso3={previewCountryIso3} />
         </div>
       </div>
     </div>
