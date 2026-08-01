@@ -109,9 +109,30 @@ const JAPAN_PORT_PROVINCE_IDS = (provincesData as ProvinceStatic[])
   .map((province) => province.id);
 const INDIA_PORT_OVERRIDE_IDS = new Set(["IND-12"]); // Andaman and Nicobar
 const INDONESIA_COASTAL_OVERRIDE_IDS = new Set(["IDN-2", "IDN-16"]); // West Java, West Sulawesi
+const PHILIPPINES_INLAND_PROVINCE_IDS = new Set([
+  "PHL-25", // Abra
+  "PHL-28", // Apayao
+  "PHL-41", // Benguet
+  "PHL-33", // Ifugao
+  "PHL-78", // Kalinga
+  "PHL-34", // Mountain Province
+  "PHL-35", // Nueva Vizcaya
+  "PHL-36", // Quirino
+  "PHL-39", // Nueva Ecija
+  "PHL-38", // Tarlac
+  "PHL-48", // Laguna
+  "PHL-49", // Rizal
+  "PHL-67", // Bukidnon
+  "PHL-57", // Cotabato
+  "PHL-66", // Agusan del Sur
+  "PHL-56", // Maguindanao / Maguindanao del Sur
+]);
 const PHILIPPINES_COASTAL_OVERRIDE_IDS = new Set(
   (provincesData as ProvinceStatic[])
-    .filter((province) => province.countryIso3 === "PHL")
+    .filter((province) =>
+      province.countryIso3 === "PHL" &&
+      !PHILIPPINES_INLAND_PROVINCE_IDS.has(province.id)
+    )
     .map((province) => province.id),
 ); // Island-country rule: all Philippine provinces are port-capable
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
@@ -124,6 +145,7 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   s.add("CHN-11");
   for (const id of INDONESIA_COASTAL_OVERRIDE_IDS) s.add(id);
   for (const id of PHILIPPINES_COASTAL_OVERRIDE_IDS) s.add(id);
+  for (const id of PHILIPPINES_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
   for (const province of [...(provincesData as ProvinceStatic[]), ...NORTHERN_CYPRUS_PROVINCES]) {
@@ -150,6 +172,7 @@ export function isCoastalProvince(provinceId: string): boolean {
 const PORT_ALLOWED_PROVINCE_SET: Set<string> = new Set(portAllowedProvincesData as string[]);
 for (const id of JAPAN_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of INDIA_PORT_OVERRIDE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of PHILIPPINES_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.
