@@ -20,6 +20,17 @@ construction on country-level coastal sea-zone discovery.
 and use that helper for any country-to-sea-zone eligibility check instead of
 reading `seaZone.coastalCountries` directly.
 
+Generated coastal-province data can omit a real coastal province (for example,
+an island province such as Hainan). When that province is already in the port
+whitelist, add it through the shared `COASTAL_PROVINCE_SET` override rather than
+changing single-player or multiplayer UI logic.
+**Why:** Port construction, naval deployment, and both game modes consume the
+shared game-engine coastal predicate; a source-data omission otherwise makes
+the whitelist entry unusable.
+**How to apply:** Verify both `isPortAllowedProvince()` and
+`isCoastalProvince()` for every newly requested port province, then fix missing
+generated coastline entries in the engine data layer only.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).

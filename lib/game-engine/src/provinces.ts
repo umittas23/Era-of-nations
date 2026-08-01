@@ -96,6 +96,10 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
   for (const id of _overrides.remove) s.delete(id);
+  // Hainan is a coastal Chinese province but has no usable coastline entry
+  // in the generated source list. Keep the port whitelist and coastal check
+  // aligned so single-player and multiplayer share the same port rules.
+  s.add("CHN-11");
   for (const province of [...(provincesData as ProvinceStatic[]), ...NORTHERN_CYPRUS_PROVINCES]) {
     if (["ISL", "MLT", "CYP", "CYN", "MCO"].includes(province.countryIso3)) s.add(province.id);
   }
