@@ -2,13 +2,14 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { CloudFog, LogOut, Settings, Swords } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { ChevronLeft, ChevronRight, CloudFog, LogOut, Settings, Swords, Users } from "lucide-react";
 import { GameMap } from "@/components/GameMap";
 import { CountryInfoPanel } from "@/components/CountryInfoPanel";
+import { countryDisplayName } from "@/lib/countryNamesTr";
 import { useSinglePlayerStore } from "@/lib/singlePlayerStore";
 import { useLanguage } from "@/lib/i18n";
 import type { Difficulty } from "@workspace/game-engine";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const DIFFICULTIES: Difficulty[] = ["easy", "normal", "hard", "very_hard"];
 
@@ -17,7 +18,8 @@ export default function CountrySelect() {
   const [selected, setSelected] = useState<string | null>(null);
   const [fogOfWar, setFogOfWar] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
-  const [showSettings, setShowSettings] = useState(false);
+  const [showSideMenu, setShowSideMenu] = useState(false);
+  const [sidePanelTab, setSidePanelTab] = useState<"players" | "settings">("players");
   const start = useSinglePlayerStore((s) => s.start);
   const { t } = useLanguage();
 
@@ -61,33 +63,91 @@ export default function CountrySelect() {
             setSelected(countryIso3)
           }
         />
-        <div className="absolute left-14 top-3 z-30">
-          <Popover open={showSettings} onOpenChange={setShowSettings}>
-            <PopoverTrigger asChild>
-              <Button
-                variant={showSettings ? "default" : "secondary"}
-                size="sm"
-                className="flex items-center gap-2 shadow-lg"
-                data-testid="button-country-settings"
-              >
-                <Settings className="w-4 h-4" />
-                {t.countrySelect.settings}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              side="bottom"
-              align="start"
-              className="w-[min(90vw,30rem)] max-h-[min(70vh,34rem)] overflow-y-auto p-4"
-            >
-              <div className="flex flex-col gap-4">
-                <p className="text-xs font-serif uppercase tracking-widest text-primary">
-                  {t.countrySelect.settings}
-                </p>
 
-                {/* Fog of War */}
-                <div className="flex items-center gap-3">
-                  <CloudFog className="w-4 h-4 text-primary shrink-0" />
-                  <div className="flex-1 min-w-0">
+        <button
+          type="button"
+          onClick={() => setShowSideMenu((open) => !open)}
+          className="absolute top-1/2 z-30 flex h-16 w-10 -translate-y-1/2 items-center justify-center rounded-l-md border border-r-0 border-border bg-card/95 text-primary shadow-xl backdrop-blur hover:bg-accent focus:outline-none focus:ring-2 focus:ring-primary"
+          style={{ right: showSideMenu ? "min(92vw, 25rem)" : 0 }}
+          aria-label={showSideMenu ? t.lobby.closeMenu : t.lobby.openMenu}
+          aria-expanded={showSideMenu}
+          data-testid="button-country-side-menu"
+        >
+          {showSideMenu ? <ChevronRight className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />}
+        </button>
+
+        {showSideMenu && (
+          <aside
+            className="absolute inset-y-0 right-0 z-20 flex w-[min(92vw,25rem)] flex-col gap-3 overflow-y-auto border-l border-border bg-background/95 p-3 pt-4 shadow-2xl backdrop-blur-md"
+            aria-label={t.lobby.openMenu}
+            data-testid="country-side-menu"
+          >
+            <div className="flex items-center justify-between border-b border-border/60 pb-2">
+              <p className="text-sm font-semibold uppercase tracking-wider text-primary">{t.lobby.gameMenu}</p>
+              <button
+                type="button"
+                onClick={() => setShowSideMenu(false)}
+                className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                aria-label={t.lobby.closeMenu}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1 rounded-md border border-border/60 bg-card/50 p-1">
+              <button
+                type="button"
+                onClick={() => setSidePanelTab("players")}
+                className={`flex items-center justify-center gap-2 rounded px-3 py-2 text-sm font-medium transition-colors ${
+                  sidePanelTab === "players"
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                }`}
+                data-testid="button-country-players-tab"
+              >
+                <Users className="h-4 w-4" />
+                {t.lobby.players}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSidePanelTab("settings")}
+                className={`flex items-center justify-center gap-2 rounded px-3 py-2 text-sm font-medium transition-colors ${
+                  sidePanelTab === "settings"
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                }`}
+                data-testid="button-country-settings-tab"
+              >
+                <Settings className="h-4 w-4" />
+                {t.countrySelect.settings}
+              </button>
+            </div>
+
+            {sidePanelTab === "players" ? (
+              <Card className="flex flex-col gap-3 border-border p-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {t.lobby.selectedCountries}
+                </p>
+                {selected ? (
+                  <div className="rounded-md bg-card/70 px-2.5 py-2 text-sm text-foreground">
+                    {countryDisplayName(selected, selected)}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">{t.countrySelect.selectFromMap}</p>
+                )}
+                <Button
+                  disabled={!selected}
+                  onClick={handlePlay}
+                  data-testid="button-play"
+                >
+                  {t.countrySelect.play}
+                </Button>
+              </Card>
+            ) : (
+              <Card className="flex flex-col gap-4 border-border p-4">
+                <div className="flex items-start gap-3">
+                  <CloudFog className="h-4 w-4 shrink-0 text-primary" />
+                  <div className="min-w-0 flex-1">
                     <p className="text-sm text-foreground">{t.countrySelect.fogOfWar}</p>
                     <p className="text-xs text-muted-foreground">{t.countrySelect.fogOfWarDesc}</p>
                   </div>
@@ -97,45 +157,34 @@ export default function CountrySelect() {
                     data-testid="switch-fog-of-war"
                   />
                 </div>
-
-                {/* Difficulty */}
-                <div className="flex items-start gap-3">
-                  <Swords className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-foreground mb-2">{t.countrySelect.difficulty}</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {DIFFICULTIES.map((d) => (
-                        <button
-                          key={d}
-                          onClick={() => setDifficulty(d)}
-                          data-testid={`difficulty-${d}`}
-                          className={`rounded-md border px-3 py-2 text-xs font-medium transition-colors text-left ${
-                            difficulty === d ? diffColor[d] : diffColorInactive
-                          }`}
-                        >
-                          <span className="block font-semibold">{diffLabel[d]}</span>
-                          <span className="block text-[10px] leading-tight opacity-80 mt-0.5">{diffDesc[d]}</span>
-                        </button>
-                      ))}
-                    </div>
+                <div className="border-t border-border/60 pt-3">
+                  <div className="mb-2 flex items-center gap-2">
+                    <Swords className="h-4 w-4 text-primary" />
+                    <p className="text-sm font-medium text-foreground">{t.countrySelect.difficulty}</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {DIFFICULTIES.map((d) => (
+                      <button
+                        key={d}
+                        onClick={() => setDifficulty(d)}
+                        data-testid={`difficulty-${d}`}
+                        className={`rounded-md border px-3 py-2 text-xs font-medium transition-colors text-left ${
+                          difficulty === d ? diffColor[d] : diffColorInactive
+                        }`}
+                      >
+                        <span className="block font-semibold">{diffLabel[d]}</span>
+                        <span className="block text-[10px] leading-tight opacity-80 mt-0.5">{diffDesc[d]}</span>
+                      </button>
+                    ))}
                   </div>
                 </div>
-              </div>
-            </PopoverContent>
-          </Popover>
-        </div>
+              </Card>
+            )}
+          </aside>
+        )}
+
         <CountryInfoPanel countryIso3={selected} />
       </div>
-
-      <Button
-        className="absolute bottom-4 right-4 z-30 shadow-lg"
-        size="sm"
-        disabled={!selected}
-        onClick={handlePlay}
-        data-testid="button-play"
-      >
-          {t.countrySelect.play}
-      </Button>
 
       <Button
         variant="secondary"
