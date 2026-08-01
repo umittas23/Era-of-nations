@@ -685,27 +685,38 @@ function loadWaterData(pathGen: GeoPath): Promise<WaterData> {
 const WIDTH = 6000;
 const HEIGHT = 3000;
 const MIN_WORLD_ZOOM = 1.0;
-// Province borders only show when zoomed in ≥ 20× (hides them at world view).
-// Province borders hidden when d3K < SOLID_ZOOM (far view = country-only).
-// User explicitly asked for no province lines at world zoom.
-const SOLID_ZOOM = 20.0;  // user: province borders visible at zoom ≥ 20
+// Province visibility is country-size aware: large countries reveal their
+// provinces from farther away, while small countries wait for a closer zoom.
+// This is the fallback/base threshold; each live owner gets its own value.
+const SOLID_ZOOM = 20.0;
+const PROVINCE_ZOOM_MIN = 8.0;
+const PROVINCE_ZOOM_MAX = 44.0;
+const PROVINCE_AREA_REFERENCE = 180_000;
 // Dhekelia and Akrotiri are tiny but distinct British provinces. In country
 // selection mode their outlines are drawn at every zoom level so they remain
 // selectable even on the initial world view.
 const SPECIAL_PROVINCE_ZOOM = SOLID_ZOOM;
 // ── Label thresholds ─────────────────────────────────────────────────────────
-// Strict LOD — province labels appear with province borders (SOLID_ZOOM):
+// Province labels use the same country-size-aware threshold as borders:
 //   k < 0.2          → nothing
-//   0.2 ≤ k < SOLID_ZOOM → country labels only
-//   k ≥ SOLID_ZOOM   → province borders + province labels  (very close)
+//   0.2 ≤ k < province threshold → country labels
+//   k ≥ province threshold       → province borders + province labels
 const CNT_LBL_MIN_ZOOM  = 0.2;
-const PROV_LBL_ZOOM     = SOLID_ZOOM; // province labels appear exactly when province borders do
+const PROV_LBL_ZOOM     = PROVINCE_ZOOM_MIN;
 // Font sizes in CSS px (fixed — same visual size at every zoom level).
 const CNT_FONT_PX   = 11;
 const PRV_FONT_PX   = 8;
 // area × k² filter.  Memory note: invariant across coordinate-system changes.
 const COUNTRY_MIN_AREA = 60; // show all but the tiniest countries at medium zoom
 const PROV_MIN_AREA    = 150;
+
+function provinceZoomForArea(area: number): number {
+  if (!Number.isFinite(area) || area <= 0) return PROVINCE_ZOOM_MAX;
+  return Math.min(
+    PROVINCE_ZOOM_MAX,
+    Math.max(PROVINCE_ZOOM_MIN, SOLID_ZOOM * Math.sqrt(PROVINCE_AREA_REFERENCE / area)),
+  );
+}
 
 // Per-country label area overrides (overrides COUNTRY_MIN_AREA for specific iso3)
 const COUNTRY_MIN_AREA_OVERRIDES: Record<string, number> = {
@@ -1602,7 +1613,17 @@ export function GameMap({
       const b = featureBounds.get(pid);
       const bw = b ? b[2] - b[0] : 0;
       const bh = b ? b[3] - b[1] : 0;
-      return [{ id: pid, name: f.properties.name || f.properties.name_local || "", x: c[0], y: c[1], area, angle, bw, bh }];
+      return [{
+        id: pid,
+        iso3: f.properties.adm0_a3,
+        name: f.properties.name || f.properties.name_local || "",
+        x: c[0],
+        y: c[1],
+        area,
+        angle,
+        bw,
+        bh,
+      }];
     });
   }, [featureCollection, pathGen, featureAreas, featureAngles, featureBounds]);
 
@@ -1701,6 +1722,31 @@ export function GameMap({
     }
     return owners;
   }, [provincePathData, ownership]);
+
+  // Build province border paths and total land area by live owner. The
+  // live-owner grouping matters after a peace deal: a country that gains a
+  // large territory should reveal its provinces from the new larger extent.
+  const { provinceBorderPathsByCountry, provinceAreasByCountry } = useMemo(() => {
+    const pathGroups = new Map<string, string[]>();
+    const areaGroups = new Map<string, number>();
+
+    for (const { f, d } of provincePathData) {
+      if (!d) continue;
+      const pid = f.properties.id;
+      const iso3 = ownership?.[pid] ?? f.properties.adm0_a3;
+      const paths = pathGroups.get(iso3) ?? [];
+      paths.push(d);
+      pathGroups.set(iso3, paths);
+      areaGroups.set(iso3, (areaGroups.get(iso3) ?? 0) + (featureAreas.get(pid) ?? 0));
+    }
+
+    return {
+      provinceBorderPathsByCountry: new Map(
+        Array.from(pathGroups, ([iso3, paths]) => [iso3, paths.join(" ")] as const),
+      ),
+      provinceAreasByCountry: areaGroups,
+    };
+  }, [provincePathData, ownership, featureAreas]);
 
   // ── Country fill layer ───────────────────────────────────────────────────
   const countryFillLayer = useMemo(() => {
@@ -2001,8 +2047,10 @@ export function GameMap({
   }, [armyPathLines, transform, k]);
 
   // ── Label sets ───────────────────────────────────────────────────────────
-  // Strict LOD: only ONE layer at a time.
-  const showCountryLabels  = labelMode !== "none" && k >= CNT_LBL_MIN_ZOOM && k < PROV_LBL_ZOOM;
+  // Country labels remain available until the largest province threshold.
+  // Individual countries switch to province labels at their own size-aware
+  // threshold, so small countries do not become unlabeled in the meantime.
+  const showCountryLabels  = labelMode !== "none" && k >= CNT_LBL_MIN_ZOOM && k < PROVINCE_ZOOM_MAX;
   const showProvinceLabels = labelMode !== "none" && k >= PROV_LBL_ZOOM;
 
   // Quantised k for label placement memos — only recompute labels when zoom
@@ -2044,6 +2092,7 @@ export function GameMap({
         // conquered via peace deal).  currentOwners is built from the live
         // ownership map so it updates immediately after a peace transfer.
         if (!currentOwners.has(c.iso3)) return false;
+        if (kLabelQ >= provinceZoomForArea(countryAreas.get(c.iso3) ?? 0)) return false;
         const minArea = COUNTRY_MIN_AREA_OVERRIDES[c.iso3] ?? COUNTRY_MIN_AREA;
         return (countryAreas.get(c.iso3) ?? 0) * kLabelQ * kLabelQ >= minArea;
       })
@@ -2086,12 +2135,12 @@ export function GameMap({
   }, [countryLabels, transform, k, viewParams]);
 
   const provinceLabels = useMemo(() => {
-    if (!showProvinceLabels) return [] as { id: string; x: number; y: number; name: string }[];
+    if (!showProvinceLabels) return [] as { id: string; iso3: string; x: number; y: number; name: string }[];
     const csl = viewParams.cssScale;
     const wCharW = (PRV_FONT_PX * 0.56) / (kLabelQ * csl);
     const wLineH = (PRV_FONT_PX * 1.8)  / (kLabelQ * csl);
 
-    const placed: { id: string; x: number; y: number; name: string }[] = [];
+    const placed: { id: string; iso3: string; x: number; y: number; name: string }[] = [];
 
     // Row-bucket collision detection: O(n) instead of O(n²).
     // With 4584 provinces, the old linear scan caused thousands of comparisons
@@ -2103,7 +2152,10 @@ export function GameMap({
       .filter((p) =>
         p.name &&
         !["ESB-0", "WSB-0"].includes(p.id) &&
-        p.area * kLabelQ * kLabelQ >= PROV_MIN_AREA,
+        p.area * kLabelQ * kLabelQ >= PROV_MIN_AREA &&
+        kLabelQ >= provinceZoomForArea(
+          provinceAreasByCountry.get(ownership?.[p.id] ?? p.iso3) ?? 0,
+        ),
       )
       .sort((a, b) => b.area - a.area);
 
@@ -2119,14 +2171,21 @@ export function GameMap({
         }
       }
       if (!overlaps) {
-        placed.push({ id: c.id, x: c.x, y: c.y, name: c.name });
+        placed.push({ id: c.id, iso3: c.iso3, x: c.x, y: c.y, name: c.name });
         const bucket = rowBuckets.get(rk) ?? [];
         bucket.push({ xMin: c.x - hw, xMax: c.x + hw });
         rowBuckets.set(rk, bucket);
       }
     }
     return placed;
-  }, [showProvinceLabels, provinceCentroids, kLabelQ, viewParams.cssScale]);
+  }, [
+    showProvinceLabels,
+    provinceCentroids,
+    kLabelQ,
+    viewParams.cssScale,
+    provinceAreasByCountry,
+    ownership,
+  ]);
 
   const visibleProvinceLabels = useMemo(() => {
     const { x: tx, y: ty } = transform;
@@ -2149,6 +2208,7 @@ export function GameMap({
   const drawSnapshotRef = useRef({
     provinces,
     featureCollection, waterData, countryFillLayer, specialProvinceLabels,
+    provinceBorderPathsByCountry, provinceAreasByCountry,
     hoveredPid, selectedSourceProvinceId, attackTargetIds,
     armyTargets, visibleArmyPathLines, visibleCountryLabels, visibleProvinceLabels,
     flags, k,
@@ -2165,6 +2225,7 @@ export function GameMap({
   drawSnapshotRef.current = {
     provinces,
     featureCollection, waterData, countryFillLayer, specialProvinceLabels,
+    provinceBorderPathsByCountry, provinceAreasByCountry,
     hoveredPid, selectedSourceProvinceId, attackTargetIds,
     armyTargets, visibleArmyPathLines, visibleCountryLabels, visibleProvinceLabels,
     flags, k,
@@ -2458,20 +2519,25 @@ export function GameMap({
       ctx.stroke(specialP2D);
     }
 
-    // ── Province borders — two-pass bevel (shadow + highlight) ─────────
-    // Skipped during active gesture — giant path double-stroke is the #1 zoom-in cost.
-    // Full-quality redraw fires automatically 150 ms after the gesture settles.
-    if (!snap.countrySelectMode && d3K >= SOLID_ZOOM && snap.featureCollection.provinceBorderPath && !isGesturingRef.current) {
-      const provP2D = getP2D("provborder", snap.featureCollection.provinceBorderPath);
+    // ── Province borders — country-size-aware two-pass bevel ─────────────
+    // Large countries reveal internal borders earlier than small countries.
+    // Paths are grouped by live owner so a country that gains territory also
+    // gets the earlier threshold associated with its new size.
+    if (!snap.countrySelectMode && !isGesturingRef.current) {
       ctx.lineJoin = "round"; ctx.lineCap = "round";
-      // Pass 1: dark shadow
-      ctx.strokeStyle = PROVINCE_BORDER_COLOR;
-      ctx.lineWidth = STROKE_WIDTH.provinceBorder / d3K;
-      ctx.stroke(provP2D);
-      // Pass 2: subtle warm highlight (gives parchment bevel depth)
-      ctx.strokeStyle = PROVINCE_BORDER_HI_COLOR;
-      ctx.lineWidth = STROKE_WIDTH.provinceBorderHi / d3K;
-      ctx.stroke(provP2D);
+      for (const [iso3, borderPath] of snap.provinceBorderPathsByCountry) {
+        const countryArea = snap.provinceAreasByCountry.get(iso3) ?? 0;
+        if (d3K < provinceZoomForArea(countryArea)) continue;
+        const provP2D = getP2D(`provborder-${iso3}`, borderPath);
+        // Pass 1: dark shadow
+        ctx.strokeStyle = PROVINCE_BORDER_COLOR;
+        ctx.lineWidth = STROKE_WIDTH.provinceBorder / d3K;
+        ctx.stroke(provP2D);
+        // Pass 2: subtle warm highlight (gives parchment border depth)
+        ctx.strokeStyle = PROVINCE_BORDER_HI_COLOR;
+        ctx.lineWidth = STROKE_WIDTH.provinceBorderHi / d3K;
+        ctx.stroke(provP2D);
+      }
     }
 
     // ── Lakes ────────────────────────────────────────────────────────────
