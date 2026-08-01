@@ -207,41 +207,6 @@ export default function Lobby() {
             onProvinceClick={handleSelectCountry}
             countrySelectMode
           />
-          <div className="absolute left-14 top-3 z-30">
-            <Popover open={showSettings} onOpenChange={setShowSettings}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant={showSettings ? "default" : "secondary"}
-                  size="sm"
-                  className="flex items-center gap-2 shadow-lg"
-                  data-testid="button-lobby-settings"
-                >
-                  <Settings className="w-4 h-4" />
-                  {t.countrySelect.settings}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                side="bottom"
-                align="start"
-                className="w-[min(90vw,30rem)] p-4"
-              >
-                <div className="flex flex-col gap-4">
-                  <p className="text-xs font-serif uppercase tracking-widest text-primary">
-                    {t.countrySelect.settings}
-                  </p>
-                  <div className="flex items-center gap-3">
-                    <CloudFog className="w-4 h-4 text-primary shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-foreground">{t.createRoom.fogOfWar}</p>
-                      <p className="text-xs text-muted-foreground">{t.createRoom.fogOfWarDesc}</p>
-                    </div>
-                    <Switch checked={room.fog_of_war} disabled aria-label={t.createRoom.fogOfWar} />
-                  </div>
-                </div>
-              </PopoverContent>
-            </Popover>
-          </div>
-
           {/* The tab stays visible on the right edge so the whole multiplayer
               control surface can be opened without covering the map permanently. */}
           <button
@@ -278,6 +243,38 @@ export default function Lobby() {
               </div>
 
               {error && <p className="text-sm text-destructive">{error}</p>}
+
+              <Popover open={showSettings} onOpenChange={setShowSettings}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant={showSettings ? "default" : "secondary"}
+                    className="w-full justify-start gap-2"
+                    data-testid="button-lobby-settings"
+                  >
+                    <Settings className="h-4 w-4" />
+                    {t.countrySelect.settings}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  side="bottom"
+                  align="start"
+                  className="w-[min(84vw,22rem)] p-4"
+                >
+                  <div className="flex flex-col gap-4">
+                    <p className="text-xs font-serif uppercase tracking-widest text-primary">
+                      {t.countrySelect.settings}
+                    </p>
+                    <div className="flex items-center gap-3">
+                      <CloudFog className="h-4 w-4 shrink-0 text-primary" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm text-foreground">{t.createRoom.fogOfWar}</p>
+                        <p className="text-xs text-muted-foreground">{t.createRoom.fogOfWarDesc}</p>
+                      </div>
+                      <Switch checked={room.fog_of_war} disabled aria-label={t.createRoom.fogOfWar} />
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
 
               <div className="flex flex-col gap-2">
                 <Button
