@@ -103,18 +103,27 @@ const GEODATA_ONLY_PROVINCES: ProvinceStatic[] = [
 ];
 const ALL_DATA_PROVINCES = [
   ...(provincesData as ProvinceStatic[])
-    .filter((province) => province.id !== "ESB-0")
     .map((province) =>
       province.id === "CYN-0"
         ? {
             ...province,
             name: "Lefkoşa",
             nameLocal: "Lefkoşa",
-            neighbors: province.neighbors.filter((id) => id !== "ESB-0"),
           }
+        : province.id === "ESB-0"
+          ? {
+              ...province,
+              country: "United Kingdom",
+              countryIso3: "GBR",
+            }
+          : province.id === "WSB-0"
+            ? {
+                ...province,
+                country: "United Kingdom",
+                countryIso3: "GBR",
+              }
         : {
             ...province,
-            neighbors: province.neighbors.filter((id) => id !== "ESB-0"),
           },
     ),
   ...GEODATA_ONLY_PROVINCES,

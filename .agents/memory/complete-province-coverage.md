@@ -10,8 +10,8 @@ The shared game-engine province registry must represent every province ID presen
 
 **How to apply:** When updating administrative geography, compare map geometry IDs with the engine registry, preserve the map IDs and neighbour graph, and provide area data for any newly registered province so population fallback remains valid. Do not change port eligibility unless the user explicitly requests it.
 
-For Cyprus, the visible Northern Cyprus polygon `CYN-0` is the single playable province and is displayed as `Lefkoşa`. `ESB-0` (Dhekelia) and engine-only Northern Cyprus district IDs must not be listed or referenced as playable provinces without matching visible geometry.
+For Cyprus, the visible Northern Cyprus polygon `CYN-0` is the single playable province and is displayed as `Lefkoşa`. `ESB-0` (Dhekelia) and `WSB-0` (Akrotiri) are separate visible British provinces and must use `GBR` ownership.
 
-**Why:** A province listed in the panel but absent from the rendered feature collection cannot be selected or found on the map.
+**Why:** A province listed in the panel but absent from the rendered feature collection cannot be selected or found on the map; sovereign-base-area polygons must also belong to their controlling country rather than Cyprus.
 
-**How to apply:** Keep the engine province IDs aligned with the rendered map IDs, rename the visible `CYN-0` record to `Lefkoşa`, filter `ESB-0` from map and engine data, and remove stale `ESB-0` neighbour links.
+**How to apply:** Keep the engine province IDs aligned with the rendered map IDs, rename the visible `CYN-0` record to `Lefkoşa`, and map both `ESB-0` and `WSB-0` to `GBR` in the map normalizer and engine registry.
