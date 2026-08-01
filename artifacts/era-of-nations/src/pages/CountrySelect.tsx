@@ -52,17 +52,6 @@ export default function CountrySelect() {
 
   return (
     <div className="relative h-screen w-full overflow-hidden bg-background">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="absolute left-3 top-3 z-30 bg-background/70 shadow-lg backdrop-blur-sm"
-        onClick={() => navigate("/senaryo")}
-        aria-label="Geri"
-        data-testid="button-back"
-      >
-          <ArrowLeft className="w-5 h-5" />
-      </Button>
-
       <div className="absolute inset-0 overflow-hidden">
         <GameMap
           className="w-full h-full"
@@ -139,14 +128,23 @@ export default function CountrySelect() {
       </div>
 
       <Button
-        className="absolute right-3 top-3 z-30 shadow-lg"
+        className="absolute bottom-4 right-4 z-30 shadow-lg"
         size="sm"
         disabled={!selected}
         onClick={handlePlay}
-        style={{ position: "absolute", right: 12, top: 12 }}
         data-testid="button-play"
       >
           {t.countrySelect.play}
+      </Button>
+
+      <Button
+        variant="secondary"
+        className="absolute bottom-4 left-4 z-30 flex items-center gap-2 shadow-lg"
+        onClick={() => navigate("/senaryo")}
+        data-testid="button-back"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        {t.panel.back}
       </Button>
     </div>
   );

@@ -3,7 +3,7 @@ import { useLocation, useParams } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, CloudFog, Crown, Settings, Users, Shield, Ban, ArrowRightLeft } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CloudFog, Crown, LogOut, Settings, Users, Shield, Ban, ArrowRightLeft } from "lucide-react";
 import { GameMap } from "@/components/GameMap";
 import { CountryInfoPanel } from "@/components/CountryInfoPanel";
 import { countryDisplayName } from "@/lib/countryNamesTr";
@@ -194,17 +194,6 @@ export default function Lobby() {
 
   return (
     <div className="relative h-screen w-full overflow-hidden bg-background">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="absolute left-3 top-3 z-40 bg-background/70 shadow-lg backdrop-blur-sm"
-        onClick={handleBack}
-        aria-label="Geri"
-        data-testid="button-back"
-      >
-          <ArrowLeft className="w-5 h-5" />
-      </Button>
-
       <div className="absolute inset-0">
         <div className="relative h-full w-full overflow-hidden">
           <GameMap
@@ -381,6 +370,16 @@ export default function Lobby() {
           <CountryInfoPanel countryIso3={previewCountryIso3} />
         </div>
       </div>
+
+      <Button
+        variant="secondary"
+        className="absolute bottom-4 left-4 z-40 flex items-center gap-2 shadow-lg"
+        onClick={handleBack}
+        data-testid="button-leave-room"
+      >
+        <LogOut className="h-4 w-4" />
+        {t.lobby.leave}
+      </Button>
     </div>
   );
 }
