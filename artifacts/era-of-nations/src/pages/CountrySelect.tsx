@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { ArrowLeft, CloudFog, Settings, Swords } from "lucide-react";
+import { CloudFog, LogOut, Settings, Swords } from "lucide-react";
 import { GameMap } from "@/components/GameMap";
 import { CountryInfoPanel } from "@/components/CountryInfoPanel";
 import { useSinglePlayerStore } from "@/lib/singlePlayerStore";
@@ -141,10 +141,10 @@ export default function CountrySelect() {
         variant="secondary"
         className="absolute bottom-4 left-4 z-30 flex items-center gap-2 shadow-lg"
         onClick={() => navigate("/senaryo")}
-        data-testid="button-back"
+        data-testid="button-exit"
       >
-        <ArrowLeft className="h-4 w-4" />
-        {t.panel.back}
+        <LogOut className="h-4 w-4" />
+        {t.lobby.leave}
       </Button>
     </div>
   );
