@@ -21,3 +21,9 @@ Tiny sovereign-base-area provinces need a dedicated low-zoom outline and label l
 **Why:** Their map areas are too small to pass the normal province label-area threshold, and country-select mode intentionally hides the general province border layer.
 
 **How to apply:** Keep their separate feature paths and render their labels/outlines at a lower zoom threshold than ordinary provinces, without changing the normal country fill behavior.
+
+They must also be included in the map renderer's protected display-province set so the automatic sliver merge cannot absorb them into another GBR feature before the special layer is built.
+
+**Why:** The special layer can only draw a province that survives `buildProvinceMergeMap`; tiny ESB/WSB geometries otherwise disappear from the merged feature collection.
+
+**How to apply:** Protect `ESB-0` and `WSB-0` from automatic merges in addition to drawing their dedicated fills, borders, and labels.

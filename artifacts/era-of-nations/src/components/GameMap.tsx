@@ -221,13 +221,18 @@ function resolveChain(mm: ProvinceMergeMap, id: string): string {
 const CAPITAL_PROVINCE_IDS: ReadonlySet<string> = new Set(
   Object.values(CAPITAL_PROVINCES_DATA as Record<string, string>),
 );
+const PROTECTED_DISPLAY_PROVINCE_IDS: ReadonlySet<string> = new Set([
+  ...CAPITAL_PROVINCE_IDS,
+  "ESB-0",
+  "WSB-0",
+]);
 
 function buildProvinceMergeMap(
   topo: TopoData,
   objectName: string,
   features: GameMapProvinceFeature[],
   /** Province IDs that must remain as canonical (never merged away). */
-  protectedIds: ReadonlySet<string> = CAPITAL_PROVINCE_IDS,
+  protectedIds: ReadonlySet<string> = PROTECTED_DISPLAY_PROVINCE_IDS,
 ): ProvinceMergeMap {
   const rawGeoms = topo.objects[objectName].geometries as RawGeometry[];
   const idToIdx = new Map<string, number>();
@@ -449,6 +454,7 @@ type WorldFeatures = {
   features: GameMapProvinceFeature[];
   mergeMap: ProvinceMergeMap;
   provinceBorderPath: string;
+  specialProvincePaths: Array<{ id: string; d: string }>;
   specialProvinceBorderPath: string;
   coastlinePath: string;
   sphereCentroids: Map<string, [number, number]>;
@@ -605,15 +611,20 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
   }
   const fullLandPath = landParts.join(" ");
   const provinceBorderPath = borderParts.join(" ");
-  const specialProvinceBorderPath = mergedFeatures
+  const specialProvincePaths = mergedFeatures
     .filter((f) => ["ESB-0", "WSB-0"].includes(f.properties.id))
-    .map((f) => pathGen(f.geometry as GeoPermissibleObjects) ?? "")
-    .filter(Boolean)
-    .join(" ");
+    .map((f) => ({
+      id: f.properties.id,
+      d: pathGen(f.geometry as GeoPermissibleObjects) ?? "",
+    }))
+    .filter((entry) => entry.d);
+  const specialProvinceBorderPath = specialProvincePaths.map((entry) => entry.d).join(" ");
 
   // Override geodata display names without touching the large topojson asset.
   const GEODATA_NAME_OVERRIDES: Record<string, string> = {
     'CYN-0': 'Lefkoşa',
+    'ESB-0': 'Dhekelia',
+    'WSB-0': 'Akrotiri',
   };
   for (const f of mergedFeatures) {
     const n = GEODATA_NAME_OVERRIDES[f.properties.id];
@@ -624,6 +635,7 @@ async function loadWorldFeatures(pathGen: GeoPath): Promise<WorldFeatures> {
     features: mergedFeatures,
     mergeMap,
     provinceBorderPath,
+    specialProvincePaths,
     specialProvinceBorderPath,
     coastlinePath,
     sphereCentroids,
@@ -683,7 +695,7 @@ const HEIGHT = 3000;
 const SOLID_ZOOM = 30.0;  // user: province borders visible at zoom ≥ 30
 // Dhekelia and Akrotiri are tiny but distinct British provinces. Keep their
 // outlines and names visible earlier than the general province LOD.
-const SPECIAL_PROVINCE_ZOOM = 8.0;
+const SPECIAL_PROVINCE_ZOOM = 0.45;
 // ── Label thresholds ─────────────────────────────────────────────────────────
 // Strict LOD — province labels appear with province borders (SOLID_ZOOM):
 //   k < 0.2          → nothing
@@ -1550,7 +1562,14 @@ export function GameMap({
   const specialProvinceLabels = useMemo(
     () => provinceCentroids
       .filter((p) => ["ESB-0", "WSB-0"].includes(p.id))
-      .map((p) => ({ id: p.id, x: p.x, y: p.y, name: p.name })),
+      .map((p) => ({
+        id: p.id,
+        anchorX: p.x,
+        anchorY: p.y,
+        name: p.id === "ESB-0" ? "DHEKELIA" : "AKROTIRI",
+        screenOffsetX: p.id === "ESB-0" ? 38 : -38,
+        screenOffsetY: p.id === "ESB-0" ? -14 : 14,
+      })),
     [provinceCentroids],
   );
 
@@ -2281,6 +2300,19 @@ export function GameMap({
     }
     if (useMultiply) ctx.globalCompositeOperation = "source-over";
 
+    // Keep the two British sovereign-base provinces visually distinct from
+    // the mainland United Kingdom fill and from each other.
+    if (snap.featureCollection.specialProvincePaths.length > 0) {
+      const specialFills: Record<string, string> = {
+        "ESB-0": "#4c62b5",
+        "WSB-0": "#7288d0",
+      };
+      for (const province of snap.featureCollection.specialProvincePaths) {
+        ctx.fillStyle = specialFills[province.id] ?? "#6478c4";
+        ctx.fill(getP2D(`special-prov-fill-${province.id}`, province.d));
+      }
+    }
+
     // ── İstanbul Boğazı label — drawn AFTER land fills so Turkey doesn't cover it ──
     if (d3K >= 3 && snap.provinceCentroidMap.size > 0) {
       const szFontSzB = 9 / Math.sqrt(d3K);
@@ -2521,9 +2553,17 @@ export function GameMap({
       for (const wOff2 of dynWrapOffs) {
         const d3Xw2 = d3X + wOff2 * WIDTH * d3K * cssScale;
         for (const p of snap.specialProvinceLabels) {
-          const sx = d3Xw2 + letterboxX + p.x * d3K * cssScale;
-          const sy = d3Y + letterboxY + p.y * d3K * cssScale;
-          const label = p.name.toUpperCase();
+          const anchorSx = d3Xw2 + letterboxX + p.anchorX * d3K * cssScale;
+          const anchorSy = d3Y + letterboxY + p.anchorY * d3K * cssScale;
+          const sx = anchorSx + p.screenOffsetX;
+          const sy = anchorSy + p.screenOffsetY;
+          const label = p.name;
+          ctx.beginPath();
+          ctx.moveTo(anchorSx, anchorSy);
+          ctx.lineTo(sx, sy);
+          ctx.strokeStyle = "rgba(242,228,189,0.9)";
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
           ctx.strokeText(label, sx, sy);
           ctx.fillStyle = "#f2e4bd";
           ctx.fillText(label, sx, sy);
