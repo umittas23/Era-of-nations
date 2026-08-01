@@ -3,7 +3,6 @@ import { useLocation, useParams } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, CloudFog, Crown, Settings, Users, Shield, Ban, ArrowRightLeft } from "lucide-react";
 import { GameMap } from "@/components/GameMap";
 import { CountryInfoPanel } from "@/components/CountryInfoPanel";
@@ -50,8 +49,8 @@ export default function Lobby() {
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [previewCountryIso3, setPreviewCountryIso3] = useState<string | null>(null);
-  const [showSettings, setShowSettings] = useState(false);
   const [showSideMenu, setShowSideMenu] = useState(false);
+  const [sidePanelTab, setSidePanelTab] = useState<"players" | "settings">("players");
 
   const prevPlayersRef = useRef<RoomPlayerRow[]>([]);
   const bannedRef = useRef<Record<string, BannedEntry>>({});
@@ -228,10 +227,7 @@ export default function Lobby() {
               data-testid="lobby-side-menu"
             >
               <div className="flex items-center justify-between border-b border-border/60 pb-2">
-                <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4 text-primary" />
-                  <p className="text-sm font-semibold text-primary">{t.lobby.players} ({players.length})</p>
-                </div>
+                <p className="text-sm font-semibold uppercase tracking-wider text-primary">{t.lobby.gameMenu}</p>
                 <button
                   type="button"
                   onClick={() => setShowSideMenu(false)}
@@ -244,92 +240,104 @@ export default function Lobby() {
 
               {error && <p className="text-sm text-destructive">{error}</p>}
 
-              <Popover open={showSettings} onOpenChange={setShowSettings}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant={showSettings ? "default" : "secondary"}
-                    className="w-full justify-start gap-2"
-                    data-testid="button-lobby-settings"
-                  >
-                    <Settings className="h-4 w-4" />
-                    {t.countrySelect.settings}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  side="bottom"
-                  align="start"
-                  className="w-[min(84vw,22rem)] p-4"
+              <div className="grid grid-cols-2 gap-1 rounded-md border border-border/60 bg-card/50 p-1">
+                <button
+                  type="button"
+                  onClick={() => setSidePanelTab("players")}
+                  className={`flex items-center justify-center gap-2 rounded px-3 py-2 text-sm font-medium transition-colors ${
+                    sidePanelTab === "players"
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                  }`}
+                  data-testid="button-lobby-players-tab"
                 >
-                  <div className="flex flex-col gap-4">
-                    <p className="text-xs font-serif uppercase tracking-widest text-primary">
-                      {t.countrySelect.settings}
-                    </p>
-                    <div className="flex items-center gap-3">
-                      <CloudFog className="h-4 w-4 shrink-0 text-primary" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm text-foreground">{t.createRoom.fogOfWar}</p>
-                        <p className="text-xs text-muted-foreground">{t.createRoom.fogOfWarDesc}</p>
-                      </div>
-                      <Switch checked={room.fog_of_war} disabled aria-label={t.createRoom.fogOfWar} />
-                    </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
-
-              <div className="flex flex-col gap-2">
-                <Button
-                  variant={me?.ready ? "default" : "secondary"}
-                  disabled={!me?.country_iso3}
-                  onClick={() => setReady(roomId, playerId, !me?.ready)}
-                  data-testid="button-ready"
+                  <Users className="h-4 w-4" />
+                  {t.lobby.players}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSidePanelTab("settings")}
+                  className={`flex items-center justify-center gap-2 rounded px-3 py-2 text-sm font-medium transition-colors ${
+                    sidePanelTab === "settings"
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                  }`}
+                  data-testid="button-lobby-settings"
                 >
-                  {me?.ready ? t.lobby.ready : t.lobby.notReady}
-                </Button>
-
-                {isAdmin && (
-                  <Button onClick={handleStart} disabled={starting} data-testid="button-start-game">
-                    {starting ? t.lobby.starting : t.lobby.start}
-                  </Button>
-                )}
+                  <Settings className="h-4 w-4" />
+                  {t.countrySelect.settings}
+                </button>
               </div>
 
-              <Card className="flex flex-col gap-2 border-border p-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {t.lobby.selectedCountries}
-                </p>
-                {players.some((p) => p.country_iso3) ? (
-                  <div className="flex flex-col gap-1.5">
-                    {players.filter((p) => p.country_iso3).map((p) => (
-                      <div
-                        key={`selected-country-${p.id}`}
-                        className="flex items-center justify-between rounded-md bg-card/70 px-2.5 py-2 text-sm"
-                        data-testid={`selected-country-${p.id}`}
-                      >
-                        <span className="min-w-0 truncate text-foreground">
-                          {countryDisplayName(p.country_iso3!, p.country_iso3!)}
-                        </span>
-                        <span className="ml-2 shrink-0 text-xs text-muted-foreground">{p.name}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">{t.countrySelect.selectFromMap}</p>
-                )}
-              </Card>
+              {sidePanelTab === "players" ? (
+                <>
+                  <div className="flex flex-col gap-2">
+                    <Button
+                      variant={me?.ready ? "default" : "secondary"}
+                      disabled={!me?.country_iso3}
+                      onClick={() => setReady(roomId, playerId, !me?.ready)}
+                      data-testid="button-ready"
+                    >
+                      {me?.ready ? t.lobby.ready : t.lobby.notReady}
+                    </Button>
 
-              <PlayersPanel
-                players={players}
-                banned={banned}
-                notifications={notifications}
-                playerId={playerId}
-                hostPlayerId={room.host_player_id}
-                isAdmin={isAdmin}
-                isOriginalHost={isOriginalHost}
-                onTransfer={handleTransferAdmin}
-                onReclaimAdmin={handleReclaimAdmin}
-                onKick={handleKick}
-                onBan={handleBan}
-              />
+                    {isAdmin && (
+                      <Button onClick={handleStart} disabled={starting} data-testid="button-start-game">
+                        {starting ? t.lobby.starting : t.lobby.start}
+                      </Button>
+                    )}
+                  </div>
+
+                  <Card className="flex flex-col gap-2 border-border p-3">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      {t.lobby.selectedCountries}
+                    </p>
+                    {players.some((p) => p.country_iso3) ? (
+                      <div className="flex flex-col gap-1.5">
+                        {players.filter((p) => p.country_iso3).map((p) => (
+                          <div
+                            key={`selected-country-${p.id}`}
+                            className="flex items-center justify-between rounded-md bg-card/70 px-2.5 py-2 text-sm"
+                            data-testid={`selected-country-${p.id}`}
+                          >
+                            <span className="min-w-0 truncate text-foreground">
+                              {countryDisplayName(p.country_iso3!, p.country_iso3!)}
+                            </span>
+                            <span className="ml-2 shrink-0 text-xs text-muted-foreground">{p.name}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">{t.countrySelect.selectFromMap}</p>
+                    )}
+                  </Card>
+
+                  <PlayersPanel
+                    players={players}
+                    banned={banned}
+                    notifications={notifications}
+                    playerId={playerId}
+                    hostPlayerId={room.host_player_id}
+                    isAdmin={isAdmin}
+                    isOriginalHost={isOriginalHost}
+                    onTransfer={handleTransferAdmin}
+                    onReclaimAdmin={handleReclaimAdmin}
+                    onKick={handleKick}
+                    onBan={handleBan}
+                  />
+                </>
+              ) : (
+                <Card className="flex flex-col gap-4 border-border p-4">
+                  <div className="flex items-start gap-3">
+                    <CloudFog className="h-4 w-4 shrink-0 text-primary" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm text-foreground">{t.createRoom.fogOfWar}</p>
+                      <p className="text-xs text-muted-foreground">{t.createRoom.fogOfWarDesc}</p>
+                    </div>
+                    <Switch checked={room.fog_of_war} disabled aria-label={t.createRoom.fogOfWar} />
+                  </div>
+                </Card>
+              )}
             </aside>
           )}
 
