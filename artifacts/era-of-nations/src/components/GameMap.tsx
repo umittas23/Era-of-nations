@@ -1348,16 +1348,6 @@ export function GameMap({
   const baseCanvasRef  = useRef<HTMLCanvasElement>(null);
   const dynCanvasRef   = useRef<HTMLCanvasElement>(null);
   const pickCanvasRef  = useRef<HTMLCanvasElement>(null);
-  // Screen-space snapshot of the last complete base render. During an active
-  // zoom gesture we transform this bitmap instead of rebuilding thousands of
-  // province paths on every wheel event. The settle redraw replaces it with
-  // the exact current map, so gameplay and map data stay unchanged.
-  const baseSnapshotCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const baseSnapshotTransformRef = useRef<{
-    x: number; y: number; k: number;
-    letterboxX: number; letterboxY: number;
-    width: number; height: number;
-  } | null>(null);
   // Ocean mask cache — sphere+fullLandPath are large; rebuilding every frame is expensive.
   const oceanMaskCacheRef = useRef<{ sphere: string; fullLand: string; mask: Path2D } | null>(null);
   // Gradient cache — CanvasGradient is defined in world-space (HEIGHT=3000 constant),
@@ -1366,8 +1356,8 @@ export function GameMap({
   const waterGradCacheRef = useRef<CanvasGradient | null>(null);
   const vigGradCacheRef   = useRef<CanvasGradient | null>(null);
   // Gesture state — true while the user is actively panning/zooming.
-  // drawBase uses the last complete bitmap during the gesture; a settle-timeout
-  // fires one exact full-quality redraw after the last event.
+  // drawBase skips expensive-but-invisible work (province borders, occupation stripes)
+  // during the gesture; a settle-timeout fires a full-quality redraw 150 ms after last event.
   const isGesturingRef    = useRef(false);
   const gestureTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -2278,32 +2268,6 @@ export function GameMap({
     const ctx = canvas.getContext("2d")!;
     const { cssScale, letterboxX, letterboxY } = getViewInfo();
     const { x: d3X, y: d3Y, k: d3K } = d3TransformRef.current;
-    // During a zoom gesture, keep the last complete map image visible and
-    // transform it in one draw call. Re-rendering the full province border
-    // path here is the source of the freeze when zooming into provinces.
-    // The settle redraw updates any LOD-dependent details after the gesture.
-    const cached = baseSnapshotTransformRef.current;
-    const cachedCanvas = baseSnapshotCanvasRef.current;
-    if (
-      isGesturingRef.current &&
-      cached &&
-      cachedCanvas &&
-      cached.width === canvas.width &&
-      cached.height === canvas.height
-    ) {
-      const ratio = d3K / cached.k;
-      const offsetX = letterboxX + d3X - ratio * (cached.letterboxX + cached.x);
-      const offsetY = letterboxY + d3Y - ratio * (cached.letterboxY + cached.y);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      // cachedCanvas is already at physical-pixel resolution, so only the
-      // gesture ratio belongs in the transform. Translation is CSS-space and
-      // is converted to physical pixels once.
-      ctx.setTransform(ratio, 0, 0, ratio, offsetX * dpr, offsetY * dpr);
-      ctx.drawImage(cachedCanvas, 0, 0);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      return;
-    }
 
     // Clear at physical resolution
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2581,34 +2545,6 @@ export function GameMap({
     } // end world-wrap copy loop
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-
-    // Save the finished screen-space frame for cheap zoom-gesture transforms.
-    // Keep the cache at the physical canvas resolution so DPR scaling remains
-    // crisp and the normal render path is completely unchanged.
-    let snapshotCanvas = baseSnapshotCanvasRef.current;
-    if (!snapshotCanvas) {
-      snapshotCanvas = document.createElement("canvas");
-      baseSnapshotCanvasRef.current = snapshotCanvas;
-    }
-    if (snapshotCanvas.width !== canvas.width || snapshotCanvas.height !== canvas.height) {
-      snapshotCanvas.width = canvas.width;
-      snapshotCanvas.height = canvas.height;
-    }
-    const snapshotCtx = snapshotCanvas.getContext("2d");
-    if (snapshotCtx) {
-      snapshotCtx.setTransform(1, 0, 0, 1, 0, 0);
-      snapshotCtx.clearRect(0, 0, snapshotCanvas.width, snapshotCanvas.height);
-      snapshotCtx.drawImage(canvas, 0, 0);
-      baseSnapshotTransformRef.current = {
-        x: d3X,
-        y: d3Y,
-        k: d3K,
-        letterboxX,
-        letterboxY,
-        width: canvas.width,
-        height: canvas.height,
-      };
-    }
   }, [getP2D, resizeCanvases]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── scheduleDrawBase: rAF-coalesced drawBase for state-driven redraws ───────
@@ -2654,8 +2590,7 @@ export function GameMap({
     // ── Province labels — drawn BEFORE army tokens so armies render on top ───
     if (
       snap.specialProvinceLabels.length > 0 &&
-      d3K >= SPECIAL_PROVINCE_ZOOM &&
-      !isGesturingRef.current
+      d3K >= SPECIAL_PROVINCE_ZOOM
     ) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.textAlign = "center";
@@ -2680,11 +2615,7 @@ export function GameMap({
       ctx.shadowBlur = 0;
     }
 
-    if (
-      snap.visibleProvinceLabels.length > 0 &&
-      d3K >= PROV_LBL_ZOOM &&
-      !isGesturingRef.current
-    ) {
+    if (snap.visibleProvinceLabels.length > 0 && d3K >= PROV_LBL_ZOOM) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.textAlign    = "center";
       ctx.textBaseline = "middle";
@@ -3409,10 +3340,7 @@ export function GameMap({
     ctx.textBaseline = "middle";
     ctx.lineJoin     = "round";
 
-    if (
-      !isGesturingRef.current &&
-      (snap.visibleCountryLabels.length > 0 || snap.visibleProvinceLabels.length > 0)
-    ) {
+    if (snap.visibleCountryLabels.length > 0 || snap.visibleProvinceLabels.length > 0) {
       for (const wOff of dynWrapOffs) {
         const d3Xw = d3X + wOff * WIDTH * d3K * cssScale;
 

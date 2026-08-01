@@ -21,12 +21,3 @@ color-ID buffer for O(1) hover detection).
 - `drawSnapshotRef.current` is updated in the render body each frame so canvas drawing functions
   always see the latest React state without closure staleness.
 - All data pipeline (merge map, features, centroids, army positions) stays identical to SVG version.
-- During active zoom gestures, the base canvas uses a physical-resolution snapshot transformed
-  with one draw call; the full province/country render runs once after the gesture settles.
-
-**Why:** Rebuilding thousands of province paths on every wheel event stalls the main thread when
-zooming into provinces. Bitmap transformation preserves the visible map without changing gameplay
-state or hit-testing data, then the settled redraw restores exact current detail.
-
-**How to apply:** Keep the snapshot path limited to camera gestures. State changes and the settle
-callback must still use the normal full `drawBase` path so ownership, borders, and overlays refresh.
