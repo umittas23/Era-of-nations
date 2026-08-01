@@ -247,7 +247,7 @@ export default function Lobby() {
           <button
             type="button"
             onClick={() => setShowSideMenu((open) => !open)}
-            className="absolute top-1/2 z-30 flex h-16 w-10 -translate-y-1/2 items-center justify-center rounded-l-md border border-r-0 border-border bg-card/95 text-primary shadow-xl backdrop-blur transition-[right,color,background-color] duration-200 hover:bg-accent focus:outline-none focus:ring-2 focus:ring-primary"
+            className="absolute top-1/2 z-30 flex h-16 w-10 -translate-y-1/2 items-center justify-center rounded-l-md border border-r-0 border-border bg-card/95 text-primary shadow-xl backdrop-blur hover:bg-accent focus:outline-none focus:ring-2 focus:ring-primary"
             style={{ right: showSideMenu ? "min(92vw, 25rem)" : 0 }}
             aria-label={showSideMenu ? t.lobby.closeMenu : t.lobby.openMenu}
             aria-expanded={showSideMenu}
