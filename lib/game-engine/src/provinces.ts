@@ -242,6 +242,19 @@ const PAKISTAN_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+const BANGLADESH_COASTAL_PROVINCE_IDS = new Set([
+  "BGD-3", // Chittagong
+  "BGD-1", // Khulna
+  "BGD-2", // Barisal
+]);
+const BANGLADESH_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "BGD" &&
+      !BANGLADESH_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -261,6 +274,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of MALAYSIA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of PAKISTAN_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of PAKISTAN_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of BANGLADESH_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of BANGLADESH_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
   for (const province of [...(provincesData as ProvinceStatic[]), ...NORTHERN_CYPRUS_PROVINCES]) {
@@ -296,6 +311,8 @@ for (const id of MALAYSIA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id
 for (const id of MALAYSIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of PAKISTAN_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of PAKISTAN_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of BANGLADESH_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of BANGLADESH_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.

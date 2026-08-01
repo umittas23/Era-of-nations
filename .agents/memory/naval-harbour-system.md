@@ -108,6 +108,12 @@ the other six Pakistani records remain inland.
 **How to apply:** Preserve the explicit `PAK` coastal set and remove every
 other `PAK` ID from both coastal and port sets in the shared engine layer.
 
+Bangladesh uses an explicit three-region coastal/port set: Chittagong, Khulna,
+and Barisal; the other four Bangladeshi records remain inland.
+**Why:** The user requested only these three Bangladesh regions.
+**How to apply:** Preserve the explicit `BGD` coastal set and remove every
+other `BGD` ID from both coastal and port sets in the shared engine layer.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).
