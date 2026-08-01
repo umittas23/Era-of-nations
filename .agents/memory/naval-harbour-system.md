@@ -55,6 +55,15 @@ coastal predicate blocked those two entries from actually accepting ports.
 **How to apply:** Preserve the `IDN-2` and `IDN-16` coastal overrides and keep
 the rule scoped to `IDN` provinces.
 
+The Philippines uses the same island-country rule: all 118 `PHL` provinces are
+port-enabled, including Metro Manila, Cebu, Davao, Iloilo, Batangas, Cavite,
+and Pangasinan.
+**Why:** The port whitelist already covered all Philippine provinces, while
+17 generated coastline omissions prevented some of them from passing the
+runtime coastal predicate.
+**How to apply:** Keep the dynamic all-`PHL` coastal override in the shared
+engine layer; do not add separate single-player or multiplayer exceptions.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).

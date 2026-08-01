@@ -109,6 +109,11 @@ const JAPAN_PORT_PROVINCE_IDS = (provincesData as ProvinceStatic[])
   .map((province) => province.id);
 const INDIA_PORT_OVERRIDE_IDS = new Set(["IND-12"]); // Andaman and Nicobar
 const INDONESIA_COASTAL_OVERRIDE_IDS = new Set(["IDN-2", "IDN-16"]); // West Java, West Sulawesi
+const PHILIPPINES_COASTAL_OVERRIDE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) => province.countryIso3 === "PHL")
+    .map((province) => province.id),
+); // Island-country rule: all Philippine provinces are port-capable
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -118,6 +123,7 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   // aligned so single-player and multiplayer share the same port rules.
   s.add("CHN-11");
   for (const id of INDONESIA_COASTAL_OVERRIDE_IDS) s.add(id);
+  for (const id of PHILIPPINES_COASTAL_OVERRIDE_IDS) s.add(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
   for (const province of [...(provincesData as ProvinceStatic[]), ...NORTHERN_CYPRUS_PROVINCES]) {
