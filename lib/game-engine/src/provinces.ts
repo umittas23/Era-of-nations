@@ -107,6 +107,7 @@ const JAPAN_INLAND_PROVINCE_IDS = new Set([
 const JAPAN_PORT_PROVINCE_IDS = (provincesData as ProvinceStatic[])
   .filter((province) => province.countryIso3 === "JPN" && !JAPAN_INLAND_PROVINCE_IDS.has(province.id))
   .map((province) => province.id);
+const INDIA_PORT_OVERRIDE_IDS = new Set(["IND-12"]); // Andaman and Nicobar
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -140,6 +141,7 @@ export function isCoastalProvince(provinceId: string): boolean {
  */
 const PORT_ALLOWED_PROVINCE_SET: Set<string> = new Set(portAllowedProvincesData as string[]);
 for (const id of JAPAN_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of INDIA_PORT_OVERRIDE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.

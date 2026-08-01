@@ -40,6 +40,13 @@ game rule.
 **How to apply:** Preserve the Japan inland ID set and derive the enabled set
 from all other `JPN` provinces in the shared engine layer.
 
+India's Andaman and Nicobar province (`IND-12`) is an explicit port exception;
+it is coastal but omitted from the generated port whitelist.
+**Why:** The province already passes the coastal check, so only the shared
+port-eligibility override is needed.
+**How to apply:** Keep `IND-12` in the engine port override and do not broaden
+the port rule to other Indian provinces.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).
