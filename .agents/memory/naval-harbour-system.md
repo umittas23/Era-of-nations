@@ -64,15 +64,17 @@ runtime coastal predicate.
 **How to apply:** Keep the dynamic all-`PHL` coastal override in the shared
 engine layer; do not add separate single-player or multiplayer exceptions.
 
-The Philippines exception now removes 16 specified inland provinces from the
+The Philippines exception now removes 14 specified inland provinces from the
 island-country rule: Abra, Apayao, Benguet, Ifugao, Kalinga, Mountain Province,
-Nueva Vizcaya, Quirino, Nueva Ecija, Tarlac, Laguna, Rizal, Bukidnon,
-Cotabato, Agusan del Sur, and Maguindanao del Sur.
+Nueva Vizcaya, Quirino, Nueva Ecija, Tarlac, Rizal, Bukidnon, Cotabato, and
+Agusan del Sur. Maguindanao and Laguna are port-enabled.
 **Why:** The user-defined inland list overrides the default assumption that
-every Philippine province can host a port.
+every Philippine province can host a port, while later corrections restored
+Maguindanao and Laguna to the port-enabled set.
 **How to apply:** Keep those province IDs removed from both coastal and port
-sets; treat the dataset's `Maguindanao` name as Maguindanao del Sur, and leave
-the separate Cotabato City record unchanged.
+sets, leave `PHL-56` (Maguindanao) and `PHL-48` (Laguna) enabled, treat the
+dataset's `Maguindanao` name as Maguindanao del Sur, and leave the separate
+Cotabato City record unchanged.
 
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:

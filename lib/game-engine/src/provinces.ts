@@ -120,12 +120,10 @@ const PHILIPPINES_INLAND_PROVINCE_IDS = new Set([
   "PHL-36", // Quirino
   "PHL-39", // Nueva Ecija
   "PHL-38", // Tarlac
-  "PHL-48", // Laguna
   "PHL-49", // Rizal
   "PHL-67", // Bukidnon
-  "PHL-57", // Cotabato
   "PHL-66", // Agusan del Sur
-  "PHL-56", // Maguindanao / Maguindanao del Sur
+  "PHL-57", // Cotabato
 ]);
 const PHILIPPINES_COASTAL_OVERRIDE_IDS = new Set(
   (provincesData as ProvinceStatic[])
