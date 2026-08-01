@@ -85,11 +85,13 @@ explicitly restored to the coastal set.
 **How to apply:** Preserve the explicit `VNM` coastal set and remove every
 other `VNM` ID from both coastal and port sets in the shared engine layer.
 
-Thailand uses an explicit 8-province coastal/port set: Bangkok, Phuket,
-Chon Buri, Rayong, Samut Prakan, Surat Thani, Krabi, and Songkhla; the other
-69 Thai records are inland.
+Thailand uses an explicit 14-province coastal/port set: Bangkok, Phuket,
+Phangnga, Nakhon Si Thammarat, Pattani, Chon Buri, Rayong, Chachoengsao,
+Samut Prakan, Samut Songkhram, Phetchaburi, Surat Thani, Krabi, and Songkhla;
+the other 63 Thai records are inland.
 **Why:** The generated Thai port and coastline lists included extra provinces
-and omitted some of the user-requested coastal entries.
+and omitted several user-requested coastal entries; later requests expanded
+the original eight-province set.
 **How to apply:** Preserve the explicit `THA` coastal set and remove every
 other `THA` ID from both coastal and port sets in the shared engine layer.
 

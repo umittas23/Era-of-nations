@@ -172,6 +172,30 @@ const VIETNAM_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+const THAILAND_COASTAL_PROVINCE_IDS = new Set([
+  "THA-40", // Bangkok Metropolis
+  "THA-3", // Phuket
+  "THA-4", // Phangnga
+  "THA-2", // Nakhon Si Thammarat
+  "THA-75", // Pattani
+  "THA-53", // Chon Buri
+  "THA-57", // Rayong
+  "THA-54", // Chachoengsao
+  "THA-46", // Samut Prakan
+  "THA-48", // Samut Songkhram
+  "THA-43", // Phetchaburi
+  "THA-6", // Surat Thani
+  "THA-7", // Krabi
+  "THA-10", // Songkhla
+]);
+const THAILAND_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "THA" &&
+      !THAILAND_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -185,6 +209,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of PHILIPPINES_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of VIETNAM_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of VIETNAM_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of THAILAND_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of THAILAND_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
   for (const province of [...(provincesData as ProvinceStatic[]), ...NORTHERN_CYPRUS_PROVINCES]) {
@@ -214,6 +240,8 @@ for (const id of INDIA_PORT_OVERRIDE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of PHILIPPINES_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of VIETNAM_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of VIETNAM_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of THAILAND_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of THAILAND_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.
