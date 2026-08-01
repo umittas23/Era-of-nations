@@ -218,6 +218,9 @@ const MALAYSIA_COASTAL_PROVINCE_IDS = new Set([
   "MYS-6", // Melaka (Malacca)
   "MYS-0", // Perak
   "MYS-2", // Kedah
+  "MYS-5", // Kelantan
+  "MYS-3", // Perlis
+  "MYS-7", // Negeri Sembilan
 ]);
 const MALAYSIA_INLAND_PROVINCE_IDS = new Set(
   (provincesData as ProvinceStatic[])

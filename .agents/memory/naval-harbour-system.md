@@ -94,11 +94,11 @@ the original set.
 **How to apply:** Preserve the explicit `THA` coastal set and remove every
 other `THA` ID from both coastal and port sets in the shared engine layer.
 
-Malaysia uses an explicit 10-state coastal/port set: Selangor, Penang, Johor,
-Sabah, Sarawak, Terengganu, Pahang, Malacca, Perak, and Kedah; the other six
-Malaysian records remain inland.
+Malaysia uses an explicit 13-state coastal/port set: Selangor, Penang, Johor,
+Sabah, Sarawak, Terengganu, Pahang, Malacca, Perak, Kedah, Kelantan, Perlis,
+and Negeri Sembilan; Kuala Lumpur, Putrajaya, and Labuan remain inland.
 **Why:** The user requested a specific Malaysian coastal-state list rather than
-enabling every Malaysian province or territory.
+enabling every Malaysian province or territory, then added three more states.
 **How to apply:** Preserve the explicit `MYS` coastal set and remove every
 other `MYS` ID from both coastal and port sets in the shared engine layer.
 
