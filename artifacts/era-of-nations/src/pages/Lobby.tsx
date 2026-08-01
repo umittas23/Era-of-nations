@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Check, Crown, Users, Shield, Ban, ArrowRightLeft } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ArrowLeft, Check, CloudFog, Crown, Settings, Users, Shield, Ban, ArrowRightLeft } from "lucide-react";
 import { GameMap } from "@/components/GameMap";
 import { CountryInfoPanel } from "@/components/CountryInfoPanel";
-import { countryDisplayName } from "@/lib/countryNamesTr";
 import { getLocalPlayerId } from "@/lib/socketClient";
 import {
   fetchRoom,
@@ -48,6 +49,7 @@ export default function Lobby() {
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [previewCountryIso3, setPreviewCountryIso3] = useState<string | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
   const [showPlayers, setShowPlayers] = useState(false);
 
   const prevPlayersRef = useRef<RoomPlayerRow[]>([]);
@@ -195,21 +197,6 @@ export default function Lobby() {
         {room.game_state && (
           <span className="text-xs text-muted-foreground ml-1">{t.lobby.continued}</span>
         )}
-        <div className="ml-auto flex items-center gap-2">
-          <Button
-            variant={showPlayers ? "default" : "secondary"}
-            size="sm"
-            className="flex items-center gap-2"
-            onClick={() => setShowPlayers((v) => !v)}
-            data-testid="button-players-panel"
-          >
-            <Users className="w-4 h-4" />
-            {t.lobby.players}
-            <span className="ml-1 rounded-full bg-primary/20 text-primary text-xs px-1.5 py-0.5 font-mono">
-              {players.length}
-            </span>
-          </Button>
-        </div>
       </div>
 
       <div className="grid md:grid-cols-[1fr_300px] gap-4 flex-1">
@@ -220,44 +207,76 @@ export default function Lobby() {
             onProvinceClick={handleSelectCountry}
             countrySelectMode
           />
+          {/* Multiplayer controls live over the map, matching the single-player
+              country-selection settings control. */}
+          <div className="absolute left-3 top-3 z-20 flex flex-col items-start gap-2">
+            <Popover open={showSettings} onOpenChange={setShowSettings}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant={showSettings ? "default" : "secondary"}
+                  size="sm"
+                  className="flex items-center gap-2 shadow-lg"
+                  data-testid="button-lobby-settings"
+                >
+                  <Settings className="w-4 h-4" />
+                  {t.countrySelect.settings}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                side="bottom"
+                align="start"
+                className="w-[min(90vw,30rem)] p-4"
+              >
+                <div className="flex flex-col gap-4">
+                  <p className="text-xs font-serif uppercase tracking-widest text-primary">
+                    {t.countrySelect.settings}
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <CloudFog className="w-4 h-4 text-primary shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm text-foreground">{t.createRoom.fogOfWar}</p>
+                      <p className="text-xs text-muted-foreground">{t.createRoom.fogOfWarDesc}</p>
+                    </div>
+                    <Switch checked={room.fog_of_war} disabled aria-label={t.createRoom.fogOfWar} />
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+            <Button
+              variant={showPlayers ? "default" : "secondary"}
+              size="sm"
+              className="flex items-center gap-2 shadow-lg"
+              onClick={() => setShowPlayers((v) => !v)}
+              data-testid="button-players-panel"
+            >
+              <Users className="w-4 h-4" />
+              {t.lobby.players}
+              <span className="ml-1 rounded-full bg-primary/20 text-primary text-xs px-1.5 py-0.5 font-mono">
+                {players.length}
+              </span>
+            </Button>
+            {showPlayers && (
+              <div className="w-[min(90vw,24rem)] max-h-[min(70vh,38rem)] overflow-y-auto shadow-xl">
+                <PlayersPanel
+                  players={players}
+                  banned={banned}
+                  notifications={notifications}
+                  playerId={playerId}
+                  hostPlayerId={room.host_player_id}
+                  isAdmin={isAdmin}
+                  isOriginalHost={isOriginalHost}
+                  onTransfer={handleTransferAdmin}
+                  onReclaimAdmin={handleReclaimAdmin}
+                  onKick={handleKick}
+                  onBan={handleBan}
+                />
+              </div>
+            )}
+          </div>
           <CountryInfoPanel countryIso3={previewCountryIso3} />
         </div>
 
         <div className="flex flex-col gap-3">
-          {showPlayers ? (
-            <PlayersPanel
-              players={players}
-              banned={banned}
-              notifications={notifications}
-              playerId={playerId}
-              hostPlayerId={room.host_player_id}
-              isAdmin={isAdmin}
-              isOriginalHost={isOriginalHost}
-              onTransfer={handleTransferAdmin}
-              onReclaimAdmin={handleReclaimAdmin}
-              onKick={handleKick}
-              onBan={handleBan}
-            />
-          ) : (
-            <Card className="p-4 flex flex-col gap-2 border-border">
-              {players.map((p) => (
-                <div key={p.id} className="flex items-center justify-between text-sm" data-testid={`row-player-${p.id}`}>
-                  <span className="flex items-center gap-1.5 text-foreground">
-                    {p.is_admin && <Crown className="w-3.5 h-3.5 text-primary" />}
-                    {p.name}
-                    {p.player_id === room.host_player_id && !p.is_admin && (
-                      <Shield className="w-3 h-3 text-muted-foreground" aria-label="Oda sahibi" />
-                    )}
-                  </span>
-                  <span className="text-muted-foreground">
-                    {p.country_iso3 ? countryDisplayName(p.country_iso3, p.country_iso3) : "—"}
-                  </span>
-                  {p.ready && <Check className="w-3.5 h-3.5 text-primary" />}
-                </div>
-              ))}
-            </Card>
-          )}
-
           {error && <p className="text-sm text-destructive">{error}</p>}
 
           <Button
