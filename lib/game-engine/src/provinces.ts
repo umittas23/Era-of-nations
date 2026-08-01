@@ -261,6 +261,7 @@ const MYANMAR_COASTAL_PROVINCE_IDS = new Set([
   "MMR-4", // Yangon
   "MMR-5", // Mon
   "MMR-11", // Tanintharyi
+  "MMR-3", // Bago
 ]);
 const MYANMAR_INLAND_PROVINCE_IDS = new Set(
   (provincesData as ProvinceStatic[])

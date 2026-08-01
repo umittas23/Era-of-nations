@@ -114,9 +114,10 @@ and Barisal; the other four Bangladeshi records remain inland.
 **How to apply:** Preserve the explicit `BGD` coastal set and remove every
 other `BGD` ID from both coastal and port sets in the shared engine layer.
 
-Myanmar uses an explicit five-state coastal/port set: Rakhine, Ayeyarwady,
-Yangon, Mon, and Tanintharyi; the other nine Myanmar records remain inland.
-**Why:** The user requested only these five Myanmar states.
+Myanmar uses an explicit six-state coastal/port set: Rakhine, Ayeyarwady,
+Yangon, Mon, Tanintharyi, and Bago; the other eight Myanmar records remain
+inland.
+**Why:** The user requested these five Myanmar states and later added Bago.
 **How to apply:** Preserve the explicit `MMR` coastal set and remove every
 other `MMR` ID from both coastal and port sets in the shared engine layer.
 
