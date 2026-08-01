@@ -679,11 +679,12 @@ function loadWaterData(pathGen: GeoPath): Promise<WaterData> {
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 // Map is rendered at 6× world scale (6000×3000) so provinces feel large and
-// detailed. scaleExtent minimum is 0.17 so you can still zoom out to see
-// the full globe. All zoom thresholds below are ×6 vs the old 1000×500 base
-// (i.e. ×2 vs the previous 3000×1500 step).
+// detailed. The minimum zoom is the fitted full-world view so the map cannot
+// shrink into a tiny strip with a second world copy beside it. Horizontal
+// wrapping remains available while dragging across the date line.
 const WIDTH = 6000;
 const HEIGHT = 3000;
+const MIN_WORLD_ZOOM = 1.0;
 // Province borders only show when zoomed in ≥ 4× (hides them at world view)
 // Province borders hidden when d3K < SOLID_ZOOM (far view = country-only).
 // User explicitly asked for no province lines at world zoom.
@@ -3551,7 +3552,7 @@ export function GameMap({
     let lastCommit = 0;
 
     const zb: ZoomBehavior<HTMLDivElement, unknown> = zoom<HTMLDivElement, unknown>()
-      .scaleExtent([0.17, 600])
+      .scaleExtent([MIN_WORLD_ZOOM, 600])
       // World wrap: x is unbounded (horizontal infinite scroll); y stays clamped
       .translateExtent([[-Infinity, 0], [Infinity, HEIGHT]])
       .filter((event: Event) => {
