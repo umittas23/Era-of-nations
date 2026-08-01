@@ -690,7 +690,7 @@ const MIN_WORLD_ZOOM = 1.0;
 const SOLID_ZOOM = 15.0;
 // Army and naval unit tokens, including their movement paths, appear earlier
 // than province borders so strategic unit positions are visible while zooming.
-const UNIT_ZOOM = 10.0;
+const UNIT_ZOOM = 5.0;
 // Dhekelia and Akrotiri are tiny but distinct British provinces. In country
 // selection mode their outlines are drawn at every zoom level so they remain
 // selectable even on the initial world view.

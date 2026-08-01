@@ -8,7 +8,7 @@ WIDTH=6000, HEIGHT=3000. Viewport uses cover scale (`max(width/WIDTH, height/HEI
 
 ## Key constants (GameMap.tsx)
 - Province borders and labels use one shared `SOLID_ZOOM=15` threshold for every country
-- Army and naval unit tokens use `UNIT_ZOOM=10`, independently of province visibility
+- Army and naval unit tokens use `UNIT_ZOOM=5`, independently of province visibility
 - CNT_LBL_MIN_ZOOM=0.2 — nothing rendered below this
 - COUNTRY_MIN_AREA=60, PROV_MIN_AREA=150 (these are invariant across coordinate-system changes due to the area×k² filter)
 - River fades: major 0.65–1.2, minor 1.4–2.3
