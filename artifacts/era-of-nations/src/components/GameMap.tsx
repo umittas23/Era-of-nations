@@ -2385,9 +2385,10 @@ export function GameMap({
     }
 
     // ── Special tiny British province borders ────────────────────────────
-    // Dhekelia and Akrotiri remain distinct even in country-select mode.
+    // Keep these borders visible during gameplay, but hide them in country
+    // selection just like the regular province borders.
     if (
-      snap.countrySelectMode &&
+      !snap.countrySelectMode &&
       snap.featureCollection.specialProvinceBorderPath &&
       !isGesturingRef.current
     ) {
