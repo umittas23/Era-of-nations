@@ -14,6 +14,7 @@ export interface RoomRow {
   game_state: unknown | null;
   day_offset: number;
   fog_of_war: boolean;
+  difficulty: "easy" | "normal" | "hard" | "very_hard";
   created_at: string;
   updated_at: string;
 }
@@ -74,6 +75,7 @@ export function toRoomRow(r: RoomRecord): RoomRow {
     game_state: r.gameState ?? null,
     day_offset: r.dayOffset ?? 0,
     fog_of_war: r.fogOfWar ?? false,
+    difficulty: r.difficulty ?? "normal",
     created_at: new Date(r.createdAt).toISOString(),
     updated_at: new Date(r.updatedAt).toISOString(),
   };

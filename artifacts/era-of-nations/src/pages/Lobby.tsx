@@ -8,12 +8,14 @@ import { GameMap } from "@/components/GameMap";
 import { CountryInfoPanel } from "@/components/CountryInfoPanel";
 import { countryDisplayName } from "@/lib/countryNamesTr";
 import { getLocalPlayerId } from "@/lib/socketClient";
+import type { Difficulty } from "@workspace/game-engine";
 import {
   fetchRoom,
   subscribeRoom,
   subscribeBanned,
   selectCountry,
   setReady,
+  setDifficulty,
   startGame,
   leaveRoom,
   transferAdmin,
@@ -155,6 +157,11 @@ export default function Lobby() {
       setError(e instanceof Error ? e.message : t.lobby.startError);
       setStarting(false);
     }
+  };
+
+  const handleDifficultyChange = async (difficulty: Difficulty) => {
+    if (!isAdmin || !room || room.difficulty === difficulty) return;
+    await setDifficulty(roomId, playerId, difficulty);
   };
 
   const handleTransferAdmin = async (targetPlayer: RoomPlayerRow) => {
@@ -335,6 +342,36 @@ export default function Lobby() {
                       <p className="text-xs text-muted-foreground">{t.createRoom.fogOfWarDesc}</p>
                     </div>
                     <Switch checked={room.fog_of_war} disabled aria-label={t.createRoom.fogOfWar} />
+                  </div>
+                  <div className="border-t border-border/60 pt-3">
+                    <p className="mb-2 text-sm font-medium text-foreground">{t.countrySelect.difficulty}</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(["easy", "normal", "hard", "very_hard"] as Difficulty[]).map((difficulty) => {
+                        const labels: Record<Difficulty, string> = {
+                          easy: t.countrySelect.diffEasy,
+                          normal: t.countrySelect.diffNormal,
+                          hard: t.countrySelect.diffHard,
+                          very_hard: t.countrySelect.diffVeryHard,
+                        };
+                        const selected = room.difficulty === difficulty;
+                        return (
+                          <button
+                            key={difficulty}
+                            type="button"
+                            disabled={!isAdmin}
+                            onClick={() => handleDifficultyChange(difficulty)}
+                            className={`rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
+                              selected
+                                ? "border-primary bg-primary/10 text-primary"
+                                : "border-border bg-card/40 text-muted-foreground hover:border-primary/50"
+                            } ${!isAdmin ? "cursor-not-allowed opacity-70" : ""}`}
+                            data-testid={`multiplayer-difficulty-${difficulty}`}
+                          >
+                            {labels[difficulty]}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </Card>
               )}

@@ -37,6 +37,7 @@ export interface RoomRecord {
   gameState: unknown | null;
   dayOffset: number;
   fogOfWar: boolean;
+  difficulty: "easy" | "normal" | "hard" | "very_hard";
   createdAt: number;
   updatedAt: number;
   players: Map<string, PlayerRecord>;

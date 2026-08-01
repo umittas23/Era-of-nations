@@ -142,6 +142,16 @@ export function setupMultiplayerSocket(httpServer: HttpServer): SocketIOServer {
           gameState: payload.loadFromSave?.gameState ?? null,
           dayOffset: payload.loadFromSave?.dayOffset ?? 0,
           fogOfWar: payload.loadFromSave ? false : (payload.fogOfWar ?? false),
+          difficulty:
+            payload.loadFromSave?.gameState &&
+            typeof payload.loadFromSave.gameState === "object" &&
+            payload.loadFromSave.gameState !== null &&
+            "difficulty" in payload.loadFromSave.gameState &&
+            ["easy", "normal", "hard", "very_hard"].includes(
+              String((payload.loadFromSave.gameState as { difficulty?: unknown }).difficulty),
+            )
+              ? ((payload.loadFromSave.gameState as { difficulty: "easy" | "normal" | "hard" | "very_hard" }).difficulty)
+              : "normal",
           createdAt: now,
           updatedAt: now,
           players: new Map([
@@ -261,6 +271,20 @@ export function setupMultiplayerSocket(httpServer: HttpServer): SocketIOServer {
       room.updatedAt = Date.now();
       broadcastRoom(room);
     });
+
+    socket.on(
+      "room:setDifficulty",
+      (payload: { roomId: string; playerId: string; difficulty: RoomRecord["difficulty"] }) => {
+        const room = getRoom(payload.roomId);
+        const player = room?.players.get(payload.playerId);
+        if (!room || !player || !player.isAdmin) return;
+        if (!["easy", "normal", "hard", "very_hard"].includes(payload.difficulty)) return;
+        room.difficulty = payload.difficulty;
+        room.updatedAt = Date.now();
+        setRoom(room);
+        broadcastRoom(room);
+      },
+    );
 
     socket.on("room:setColor", (payload: { roomId: string; playerId: string; color: string | null }) => {
       const room = getRoom(payload.roomId);

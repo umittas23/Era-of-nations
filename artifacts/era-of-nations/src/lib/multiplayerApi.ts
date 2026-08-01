@@ -15,6 +15,7 @@ import {
   type ResearchBuildingType,
   type GovernmentTypeId,
   type ReligionInfo,
+  type Difficulty,
 } from "@workspace/game-engine";
 import { getSocket, emitWithAck, getLocalPlayerId } from "./socketClient";
 
@@ -43,6 +44,7 @@ export interface RoomRow {
   game_state: GameState | null;
   day_offset: number;
   fog_of_war: boolean;
+  difficulty: Difficulty;
   created_at: string;
   updated_at: string;
 }
@@ -172,6 +174,10 @@ export async function selectCountry(roomId: string, playerId: string, countryIso
   getSocket().emit("room:selectCountry", { roomId, playerId, countryIso3 });
 }
 
+export async function setDifficulty(roomId: string, playerId: string, difficulty: Difficulty): Promise<void> {
+  getSocket().emit("room:setDifficulty", { roomId, playerId, difficulty });
+}
+
 /** Broadcasts the local player's chosen map colour so every other player sees it too. */
 export async function setPlayerColor(roomId: string, playerId: string, color: string | null): Promise<void> {
   getSocket().emit("room:setColor", { roomId, playerId, color });
@@ -204,7 +210,9 @@ export async function startGame(room: RoomRow, players: RoomPlayerRow[]): Promis
   if (!state) {
     const assignments: Record<string, string> = {};
     for (const p of players) if (p.country_iso3) assignments[p.country_iso3] = p.player_id;
-    state = createInitialState(assignments, { fogOfWar: room.fog_of_war });
+    state = createInitialState(assignments, { fogOfWar: room.fog_of_war, difficulty: room.difficulty });
+  } else {
+    state = { ...state, difficulty: room.difficulty };
   }
   await emitWithAck<void>("room:startGame", { roomId: room.id, gameState: state, dayOffset: room.day_offset ?? 0 });
   return state;
