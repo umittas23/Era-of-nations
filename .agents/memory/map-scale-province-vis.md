@@ -7,7 +7,7 @@ description: World canvas is 6000×3000 (6× base); all zoom thresholds scale ac
 WIDTH=6000, HEIGHT=3000. Viewport uses cover scale (`max(width/WIDTH, height/HEIGHT)`) with `scaleExtent` starting at 1.0. All zoom-dependent constants are ×6 versus the old 1000×500 base (×2 vs previous 3000×1500 step).
 
 ## Key constants (GameMap.tsx)
-- SOLID_ZOOM=25.0 — province borders and province labels hidden below this; country-only view at world zoom
+- SOLID_ZOOM=20.0 — province borders and province labels hidden below this; country-only view at world zoom
 - CNT_LBL_MIN_ZOOM=0.2 — nothing rendered below this
 - COUNTRY_MIN_AREA=60, PROV_MIN_AREA=150 (these are invariant across coordinate-system changes due to the area×k² filter)
 - River fades: major 0.65–1.2, minor 1.4–2.3
