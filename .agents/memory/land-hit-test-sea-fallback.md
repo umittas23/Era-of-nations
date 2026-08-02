@@ -20,3 +20,7 @@ For USA provinces, movement uses an explicit symmetric state-neighbor graph in t
 Canada's coastal rule is also explicit in the shared engine: Manitoba, Ontario, British Columbia, Yukon, Québec, New Brunswick, Nova Scotia, Prince Edward Island, Newfoundland and Labrador, Nunavut, and Northwest Territories are coastal/port-enabled.
 
 **Why:** Generated Canadian coast and port lists disagreed with the requested gameplay policy, notably omitting Yukon, Manitoba, and Ontario.
+
+Canada's internal movement uses an explicit symmetric 13-province land graph; generated Canadian adjacency omitted borders and caused `no_land_route` to surface as the misleading ship-required message.
+
+**Why:** Canada’s generated admin-1 graph split the country into disconnected components, so land armies could not cross between valid Canadian provinces.

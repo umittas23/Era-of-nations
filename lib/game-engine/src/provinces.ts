@@ -990,6 +990,26 @@ const USA_STATE_NEIGHBORS: Record<string, readonly string[]> = {
   "USA-50": [],
 };
 
+// The generated Canadian admin-1 graph omitted several genuine land borders,
+// which split Canada into disconnected components. Keep Canada's internal
+// land graph authoritative and symmetric, while preserving generated
+// cross-border neighbours (United States) below.
+const CANADA_LAND_NEIGHBORS: Record<string, readonly string[]> = {
+  "CAN-0": ["CAN-1", "CAN-4", "CAN-7"], // Manitoba
+  "CAN-1": ["CAN-0", "CAN-2"], // Saskatchewan
+  "CAN-2": ["CAN-1", "CAN-3", "CAN-5"], // Alberta
+  "CAN-3": ["CAN-2", "CAN-5", "CAN-6"], // British Columbia
+  "CAN-4": ["CAN-0", "CAN-5", "CAN-7"], // Nunavut
+  "CAN-5": ["CAN-2", "CAN-3", "CAN-4", "CAN-6"], // Northwest Territories
+  "CAN-6": ["CAN-3", "CAN-5"], // Yukon
+  "CAN-7": ["CAN-0", "CAN-4", "CAN-8"], // Ontario
+  "CAN-8": ["CAN-7", "CAN-9", "CAN-11"], // Québec
+  "CAN-9": ["CAN-8", "CAN-10", "CAN-12"], // New Brunswick
+  "CAN-10": ["CAN-9", "CAN-12"], // Nova Scotia
+  "CAN-11": ["CAN-8"], // Newfoundland and Labrador
+  "CAN-12": ["CAN-9", "CAN-10"], // Prince Edward Island
+};
+
 export const PROVINCES: ProvinceStatic[] = [
   ...ALL_DATA_PROVINCES,
 ].map((province) => {
@@ -998,7 +1018,12 @@ export const PROVINCES: ProvinceStatic[] = [
         ...province.neighbors.filter((neighborId) => !neighborId.startsWith("USA-")),
         ...(USA_STATE_NEIGHBORS[province.id] ?? []),
       ]
-    : province.neighbors;
+    : province.countryIso3 === "CAN"
+      ? [
+          ...province.neighbors.filter((neighborId) => !neighborId.startsWith("CAN-")),
+          ...(CANADA_LAND_NEIGHBORS[province.id] ?? []),
+        ]
+      : province.neighbors;
   const addNeighbors = (ids: string[]) => {
     const missing = ids.filter((id) => !neighbors.includes(id));
     if (missing.length > 0) neighbors = [...neighbors, ...missing];
