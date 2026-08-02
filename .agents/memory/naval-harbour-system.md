@@ -211,6 +211,16 @@ Jordan uses only Aqaba (`JOR-0`) as a coastal/port province.
 **How to apply:** Keep only `JOR-0` in Jordan's shared coastal and port rules;
 all other Jordanian provinces remain inland.
 
+The United States uses an explicit 23-state coastal/port whitelist: Maine, New
+Hampshire, Massachusetts, Rhode Island, Connecticut, New York, New Jersey,
+Delaware, Maryland, Virginia, North Carolina, South Carolina, Georgia, Florida,
+Alabama, Mississippi, Louisiana, Texas, California, Oregon, Washington, Alaska,
+and Hawaii.
+**Why:** The requested state list is authoritative; source coastal data also
+contains non-requested states that must be removed.
+**How to apply:** Keep only the corresponding 23 `USA` province IDs in the
+shared coastal and port sets; remove every other USA province.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).

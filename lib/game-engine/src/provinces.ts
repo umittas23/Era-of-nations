@@ -491,6 +491,40 @@ const JORDAN_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// The requested United States coastal states.
+const UNITED_STATES_COASTAL_PROVINCE_IDS = new Set([
+  "USA-48", // Maine
+  "USA-25", // New Hampshire
+  "USA-0",  // Massachusetts
+  "USA-26", // Rhode Island
+  "USA-24", // Connecticut
+  "USA-46", // New York
+  "USA-45", // New Jersey
+  "USA-42", // Delaware
+  "USA-44", // Maryland
+  "USA-39", // Virginia
+  "USA-36", // North Carolina
+  "USA-32", // South Carolina
+  "USA-30", // Georgia
+  "USA-29", // Florida
+  "USA-28", // Alabama
+  "USA-31", // Mississippi
+  "USA-22", // Louisiana
+  "USA-23", // Texas
+  "USA-8",  // California
+  "USA-12", // Oregon
+  "USA-6",  // Washington
+  "USA-50", // Alaska
+  "USA-4",  // Hawaii
+]);
+const UNITED_STATES_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "USA" &&
+      !UNITED_STATES_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -550,6 +584,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of GEORGIA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JORDAN_PORT_PROVINCE_IDS) s.add(id);
   for (const id of JORDAN_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of UNITED_STATES_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of UNITED_STATES_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
@@ -610,6 +646,8 @@ for (const id of GEORGIA_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of GEORGIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of JORDAN_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of JORDAN_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of UNITED_STATES_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of UNITED_STATES_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 
 /**
