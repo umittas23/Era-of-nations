@@ -9,3 +9,10 @@ The map must complete an exact land-geometry check before resolving a click to a
 **Why:** Small islands, dateline-edge geometries, and incomplete source adjacency/display data can make a valid land hit miss the fast picking path. The old nearest-sea-centroid fallback then converted that miss into a naval target, making land provinces appear to be sea zones.
 
 **How to apply:** Keep the defensive all-province hit-test gated by the full land mask so normal ocean clicks stay cheap. When province-to-sea or land-neighbor data is incomplete, add explicit shared-engine overrides rather than UI-only fixes, and protect the affected province IDs from visual merging.
+
+## United States movement graph
+For USA provinces, movement uses an explicit symmetric state-neighbor graph in the shared engine rather than the incomplete generated admin-1 adjacency. Generated non-USA neighbours are preserved for Canadian and Mexican borders.
+
+**Why:** The generated USA graph omitted many real state borders, so a move to an immediately adjacent state could resolve as a long multi-state route.
+
+**How to apply:** Any future USA state or province ID changes must update the authoritative USA graph and keep it symmetric; validate all 51 state IDs and direct-neighbour examples before changing pathfinding.

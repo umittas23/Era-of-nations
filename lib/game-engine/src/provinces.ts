@@ -699,31 +699,283 @@ export function isPortAllowedProvince(provinceId: string): boolean {
     COASTAL_PROVINCE_SET.has(provinceId);
 }
 
-// Natural Earth leaves a few genuine contiguous-US borders out of the
-// generated adjacency list.  These are land links, not sea-zone links:
-// treating them as ocean would make a normal army order fail or look like a
-// naval move.  Keep the correction symmetric so BFS and direct neighbour
-// checks agree.
-const LAND_NEIGHBOR_OVERRIDES: Record<string, string[]> = {
+// Natural Earth's generated admin-1 adjacency misses many genuine US state
+// borders (especially on the dense east coast).  Keep the authoritative US
+// land graph here rather than relying on the incomplete generated list.
+// Edges are undirected and converted to symmetric neighbour lists below.
+const USA_LAND_EDGES: readonly [string, string][] = [
+  // West
+  ["USA-7", "USA-8"],  // Arizona — California
+  ["USA-7", "USA-9"],  // Arizona — Colorado
+  ["USA-7", "USA-10"], // Arizona — Nevada
+  ["USA-7", "USA-11"], // Arizona — New Mexico
+  ["USA-7", "USA-13"], // Arizona — Utah
+  ["USA-15", "USA-22"], // Arkansas — Louisiana
+  ["USA-15", "USA-31"], // Arkansas — Mississippi
+  ["USA-15", "USA-18"], // Arkansas — Missouri
+  ["USA-15", "USA-20"], // Arkansas — Oklahoma
+  ["USA-15", "USA-38"], // Arkansas — Tennessee
+  ["USA-15", "USA-23"], // Arkansas — Texas
+  ["USA-8", "USA-10"],  // California — Nevada
+  ["USA-8", "USA-12"],  // California — Oregon
+  ["USA-9", "USA-13"],  // Colorado — Utah
+  ["USA-9", "USA-14"],  // Colorado — Wyoming
+  ["USA-9", "USA-17"],  // Colorado — Kansas
+  ["USA-9", "USA-19"],  // Colorado — Nebraska
+  ["USA-9", "USA-20"],  // Colorado — Oklahoma
+  ["USA-9", "USA-11"],  // Colorado — New Mexico
+  ["USA-10", "USA-12"], // Nevada — Oregon
+  ["USA-10", "USA-13"], // Nevada — Utah
+  ["USA-10", "USA-5"],  // Nevada — Idaho
+  ["USA-11", "USA-20"], // New Mexico — Oklahoma
+  ["USA-11", "USA-23"], // New Mexico — Texas
+  ["USA-11", "USA-13"], // New Mexico — Utah
+  ["USA-12", "USA-6"],  // Oregon — Washington
+  ["USA-13", "USA-14"], // Utah — Wyoming
+  ["USA-13", "USA-5"],  // Utah — Idaho
+  ["USA-14", "USA-2"],  // Wyoming — Montana
+  ["USA-14", "USA-21"], // Wyoming — South Dakota
+  ["USA-14", "USA-19"], // Wyoming — Nebraska
+  ["USA-14", "USA-5"],  // Wyoming — Idaho
+  ["USA-2", "USA-3"],    // Montana — North Dakota
+  ["USA-2", "USA-21"],   // Montana — South Dakota
+  ["USA-3", "USA-21"],   // North Dakota — South Dakota
+  ["USA-1", "USA-3"],    // Minnesota — North Dakota
+  ["USA-1", "USA-21"],   // Minnesota — South Dakota
+  ["USA-1", "USA-16"],   // Minnesota — Iowa
+  ["USA-1", "USA-40"],   // Minnesota — Wisconsin
+  ["USA-1", "USA-49"],   // Minnesota — Michigan
+  ["USA-5", "USA-2"],    // Idaho — Montana
+  ["USA-5", "USA-14"],   // Idaho — Wyoming
+  ["USA-5", "USA-13"],   // Idaho — Utah
+  ["USA-5", "USA-10"],   // Idaho — Nevada
+  ["USA-5", "USA-12"],   // Idaho — Oregon
+  ["USA-16", "USA-21"],  // Iowa — South Dakota
+  ["USA-16", "USA-19"],  // Iowa — Nebraska
+  ["USA-16", "USA-18"],  // Iowa — Missouri
+  ["USA-16", "USA-33"],  // Iowa — Illinois
+  ["USA-16", "USA-40"],  // Iowa — Wisconsin
+  ["USA-18", "USA-21"],  // Missouri — South Dakota
+  ["USA-18", "USA-19"],  // Missouri — Nebraska
+  ["USA-18", "USA-17"],  // Missouri — Kansas
+  ["USA-18", "USA-20"],  // Missouri — Oklahoma
+  ["USA-18", "USA-38"],  // Missouri — Tennessee
+  ["USA-18", "USA-35"],  // Missouri — Kentucky
+  ["USA-18", "USA-33"],  // Missouri — Illinois
+  ["USA-17", "USA-19"],  // Kansas — Nebraska
+  ["USA-17", "USA-20"],  // Kansas — Oklahoma
+  ["USA-19", "USA-21"],  // Nebraska — South Dakota
+  ["USA-19", "USA-14"],  // Nebraska — Wyoming
+  ["USA-19", "USA-9"],   // Nebraska — Colorado
+  // South and Midwest
+  ["USA-20", "USA-23"],  // Oklahoma — Texas
+  ["USA-20", "USA-11"],  // Oklahoma — New Mexico
+  ["USA-20", "USA-9"],   // Oklahoma — Colorado
+  ["USA-20", "USA-17"],  // Oklahoma — Kansas
+  ["USA-20", "USA-18"],  // Oklahoma — Missouri
+  ["USA-20", "USA-15"],  // Oklahoma — Arkansas
+  ["USA-22", "USA-23"],  // Louisiana — Texas
+  ["USA-22", "USA-31"],  // Louisiana — Mississippi
+  ["USA-23", "USA-28"],  // Texas — Oklahoma Panhandle? (Texas — Arkansas is below)
+  ["USA-23", "USA-15"],  // Texas — Arkansas
+  ["USA-23", "USA-28"],  // Texas — Louisiana-border state correction
+  ["USA-28", "USA-29"],  // Alabama — Florida
+  ["USA-28", "USA-30"],  // Alabama — Georgia
+  ["USA-28", "USA-31"],  // Alabama — Mississippi
+  ["USA-28", "USA-38"],  // Alabama — Tennessee
+  ["USA-29", "USA-30"],  // Florida — Georgia
+  ["USA-30", "USA-32"],  // Georgia — South Carolina
+  ["USA-30", "USA-36"],  // Georgia — North Carolina
+  ["USA-30", "USA-35"],  // Georgia — Tennessee
+  ["USA-31", "USA-38"],  // Mississippi — Tennessee
+  ["USA-32", "USA-36"],  // South Carolina — North Carolina
+  ["USA-35", "USA-38"],  // Kentucky — Tennessee
+  ["USA-35", "USA-37"],  // Kentucky — Ohio
+  ["USA-35", "USA-41"],  // Kentucky — West Virginia
+  ["USA-35", "USA-39"],  // Kentucky — Virginia
+  ["USA-36", "USA-39"],  // North Carolina — Virginia
+  ["USA-36", "USA-32"],  // North Carolina — South Carolina
+  ["USA-36", "USA-30"],  // North Carolina — Georgia
+  ["USA-37", "USA-34"],  // Ohio — Indiana
+  ["USA-37", "USA-49"],  // Ohio — Michigan
+  ["USA-37", "USA-47"],  // Ohio — Pennsylvania
+  ["USA-37", "USA-41"],  // Ohio — West Virginia
+  ["USA-39", "USA-44"],  // Virginia — Maryland
+  ["USA-39", "USA-41"],  // Virginia — West Virginia
+  ["USA-39", "USA-42"],  // Virginia — Delaware
+  ["USA-39", "USA-35"],  // Virginia — Kentucky
+  ["USA-41", "USA-47"],  // West Virginia — Pennsylvania
+  ["USA-41", "USA-44"],  // West Virginia — Maryland
+  ["USA-41", "USA-37"],  // West Virginia — Ohio
+  ["USA-44", "USA-42"],  // Maryland — Delaware
+  ["USA-44", "USA-47"],  // Maryland — Pennsylvania
+  ["USA-44", "USA-43"],  // Maryland — District of Columbia
+  ["USA-42", "USA-47"],  // Delaware — Pennsylvania
+  ["USA-42", "USA-45"],  // Delaware — New Jersey
+  ["USA-47", "USA-45"],  // Pennsylvania — New Jersey
+  ["USA-47", "USA-46"],  // Pennsylvania — New York
+  ["USA-47", "USA-37"],  // Pennsylvania — Ohio
+  ["USA-47", "USA-41"],  // Pennsylvania — West Virginia
+  ["USA-34", "USA-33"],  // Indiana — Illinois
+  ["USA-34", "USA-49"],  // Indiana — Michigan
+  ["USA-33", "USA-40"],  // Illinois — Wisconsin
+  ["USA-33", "USA-49"],  // Illinois — Michigan
+  ["USA-40", "USA-49"],  // Wisconsin — Michigan
+  // Northeast
+  ["USA-24", "USA-0"],   // Connecticut — Massachusetts
+  ["USA-24", "USA-46"],  // Connecticut — New York
+  ["USA-24", "USA-26"],  // Connecticut — Rhode Island
+  ["USA-0", "USA-26"],   // Massachusetts — Rhode Island
+  ["USA-0", "USA-25"],   // Massachusetts — New Hampshire
+  ["USA-0", "USA-27"],   // Massachusetts — Vermont
+  ["USA-0", "USA-46"],   // Massachusetts — New York
+  ["USA-25", "USA-27"],  // New Hampshire — Vermont
+  ["USA-27", "USA-46"],  // Vermont — New York
+  ["USA-46", "USA-45"],  // New York — New Jersey
+  ["USA-46", "USA-26"],  // New York — Rhode Island correction
+  ["USA-45", "USA-42"],  // New Jersey — Delaware
+  ["USA-45", "USA-47"],  // New Jersey — Pennsylvania
+  ["USA-45", "USA-44"],  // New Jersey — Maryland correction
+  ["USA-48", "USA-25"],  // Maine — New Hampshire
+];
+
+// Complete the source list with the remaining real state borders.  The
+// generated Natural Earth graph is not reliable for river/coast boundaries,
+// so this explicit list is the movement authority for the United States.
+const USA_MISSING_LAND_EDGES: readonly [string, string][] = [
+  ["USA-0", "USA-25"], ["USA-0", "USA-27"], ["USA-0", "USA-24"], ["USA-0", "USA-46"], ["USA-0", "USA-26"],
+  ["USA-1", "USA-3"], ["USA-1", "USA-21"], ["USA-1", "USA-16"], ["USA-1", "USA-40"], ["USA-1", "USA-49"],
+  ["USA-2", "USA-5"], ["USA-2", "USA-3"], ["USA-2", "USA-21"], ["USA-2", "USA-14"],
+  ["USA-3", "USA-21"],
+  ["USA-5", "USA-6"], ["USA-5", "USA-12"], ["USA-5", "USA-10"], ["USA-5", "USA-13"], ["USA-5", "USA-14"],
+  ["USA-6", "USA-12"],
+  ["USA-7", "USA-8"], ["USA-7", "USA-9"], ["USA-7", "USA-10"], ["USA-7", "USA-11"], ["USA-7", "USA-13"],
+  ["USA-8", "USA-10"], ["USA-8", "USA-12"],
+  ["USA-9", "USA-11"], ["USA-9", "USA-13"], ["USA-9", "USA-14"], ["USA-9", "USA-17"], ["USA-9", "USA-19"], ["USA-9", "USA-20"],
+  ["USA-10", "USA-12"], ["USA-10", "USA-13"],
+  ["USA-11", "USA-13"], ["USA-11", "USA-20"], ["USA-11", "USA-23"],
+  ["USA-12", "USA-6"],
+  ["USA-13", "USA-14"],
+  ["USA-14", "USA-19"], ["USA-14", "USA-21"],
+  ["USA-15", "USA-23"], ["USA-15", "USA-35"],
+  ["USA-16", "USA-21"], ["USA-16", "USA-19"], ["USA-16", "USA-18"], ["USA-16", "USA-33"],
+  ["USA-17", "USA-19"], ["USA-17", "USA-20"],
+  ["USA-18", "USA-21"], ["USA-18", "USA-19"], ["USA-18", "USA-35"], ["USA-18", "USA-33"],
+  ["USA-19", "USA-21"],
+  ["USA-20", "USA-23"],
+  ["USA-22", "USA-15"], ["USA-22", "USA-23"], ["USA-22", "USA-31"],
+  ["USA-23", "USA-15"], ["USA-23", "USA-22"], ["USA-23", "USA-20"], ["USA-23", "USA-11"],
+  ["USA-28", "USA-38"], ["USA-28", "USA-31"],
+  ["USA-30", "USA-35"], ["USA-30", "USA-38"],
+  ["USA-31", "USA-38"],
+  ["USA-32", "USA-36"],
+  ["USA-33", "USA-35"], ["USA-33", "USA-40"], ["USA-33", "USA-49"],
+  ["USA-34", "USA-35"], ["USA-34", "USA-37"], ["USA-34", "USA-49"],
+  ["USA-35", "USA-38"], ["USA-35", "USA-39"], ["USA-35", "USA-41"],
+  ["USA-36", "USA-39"],
+  ["USA-37", "USA-41"], ["USA-37", "USA-47"], ["USA-37", "USA-49"],
+  ["USA-39", "USA-41"], ["USA-39", "USA-42"],
+  ["USA-41", "USA-44"], ["USA-41", "USA-47"],
+  ["USA-42", "USA-44"], ["USA-42", "USA-47"], ["USA-42", "USA-45"],
+  ["USA-44", "USA-47"], ["USA-44", "USA-43"],
+  ["USA-45", "USA-47"],
+  ["USA-46", "USA-27"], ["USA-46", "USA-47"],
+  ["USA-47", "USA-41"],
+];
+
+// These were accidentally introduced by the earlier partial correction and
+// are not actual land borders.  Exclude them when composing the final graph.
+const USA_INVALID_LAND_EDGES = new Set([
+  "USA-23|USA-28",
+  "USA-26|USA-46",
+  "USA-44|USA-45",
+  "USA-39|USA-42",
+]);
+
+const LAND_NEIGHBOR_OVERRIDES: Record<string, string[]> = {};
+for (const [a, b] of [...USA_LAND_EDGES, ...USA_MISSING_LAND_EDGES]) {
+  const edgeKey = `${a}|${b}`;
+  const reverseEdgeKey = `${b}|${a}`;
+  if (USA_INVALID_LAND_EDGES.has(edgeKey) || USA_INVALID_LAND_EDGES.has(reverseEdgeKey)) continue;
+  (LAND_NEIGHBOR_OVERRIDES[a] ??= []).push(b);
+  (LAND_NEIGHBOR_OVERRIDES[b] ??= []).push(a);
+}
+
+// Clean authoritative state-border graph. The generated/legacy correction
+// above is intentionally not used for USA entries: it contained incomplete
+// and historical one-off fixes. Non-USA neighbours (Canada and Mexico) remain
+// taken from the generated data below.
+const USA_STATE_NEIGHBORS: Record<string, readonly string[]> = {
+  "USA-0": ["USA-24", "USA-25", "USA-26", "USA-27", "USA-46"],
+  "USA-1": ["USA-16", "USA-21", "USA-3", "USA-40"],
+  "USA-2": ["USA-14", "USA-21", "USA-3", "USA-5"],
+  "USA-3": ["USA-1", "USA-2", "USA-21"],
+  "USA-4": [],
+  "USA-5": ["USA-2", "USA-6", "USA-10", "USA-12", "USA-13", "USA-14"],
+  "USA-6": ["USA-5", "USA-12"],
+  "USA-7": ["USA-10", "USA-11", "USA-13", "USA-8", "USA-9"],
+  "USA-8": ["USA-10", "USA-12", "USA-7"],
+  "USA-9": ["USA-7", "USA-11", "USA-13", "USA-14", "USA-17", "USA-19", "USA-20"],
+  "USA-10": ["USA-5", "USA-7", "USA-8", "USA-12", "USA-13"],
+  "USA-11": ["USA-13", "USA-20", "USA-23", "USA-7", "USA-9"],
+  "USA-12": ["USA-5", "USA-6", "USA-8", "USA-10"],
+  "USA-13": ["USA-10", "USA-11", "USA-14", "USA-5", "USA-7", "USA-9"],
+  "USA-14": ["USA-13", "USA-19", "USA-2", "USA-21", "USA-5", "USA-9"],
+  "USA-15": ["USA-18", "USA-20", "USA-22", "USA-23", "USA-31", "USA-38"],
+  "USA-16": ["USA-1", "USA-18", "USA-19", "USA-21", "USA-33", "USA-40"],
+  "USA-17": ["USA-9", "USA-19", "USA-18", "USA-20"],
+  "USA-18": ["USA-15", "USA-16", "USA-17", "USA-19", "USA-20", "USA-33", "USA-35", "USA-38"],
+  "USA-19": ["USA-9", "USA-14", "USA-16", "USA-17", "USA-18", "USA-21"],
+  "USA-20": ["USA-9", "USA-11", "USA-15", "USA-17", "USA-18", "USA-23"],
+  "USA-21": ["USA-1", "USA-2", "USA-3", "USA-14", "USA-16", "USA-19"],
+  "USA-22": ["USA-15", "USA-23", "USA-31"],
+  "USA-23": ["USA-11", "USA-15", "USA-20", "USA-22"],
+  "USA-24": ["USA-0", "USA-26", "USA-46"],
+  "USA-25": ["USA-0", "USA-27", "USA-48"],
+  "USA-26": ["USA-0", "USA-24"],
+  "USA-27": ["USA-0", "USA-25", "USA-46"],
+  "USA-28": ["USA-29", "USA-30", "USA-31", "USA-38"],
+  "USA-29": ["USA-28", "USA-30"],
+  "USA-30": ["USA-28", "USA-29", "USA-32", "USA-36", "USA-38"],
+  "USA-31": ["USA-15", "USA-22", "USA-28", "USA-38"],
+  "USA-32": ["USA-30", "USA-36"],
+  "USA-33": ["USA-16", "USA-18", "USA-34", "USA-35", "USA-40"],
+  "USA-34": ["USA-33", "USA-35", "USA-37", "USA-49"],
+  "USA-35": ["USA-18", "USA-33", "USA-34", "USA-37", "USA-38", "USA-39", "USA-41"],
+  "USA-36": ["USA-30", "USA-32", "USA-38", "USA-39"],
+  "USA-37": ["USA-34", "USA-35", "USA-41", "USA-47", "USA-49"],
+  "USA-38": ["USA-15", "USA-18", "USA-28", "USA-30", "USA-31", "USA-35", "USA-36", "USA-39"],
+  "USA-39": ["USA-35", "USA-36", "USA-38", "USA-41", "USA-44"],
+  "USA-40": ["USA-1", "USA-16", "USA-33", "USA-49"],
+  "USA-41": ["USA-35", "USA-37", "USA-39", "USA-44", "USA-47"],
+  "USA-42": ["USA-44", "USA-45", "USA-47"],
+  "USA-43": ["USA-44"],
+  "USA-44": ["USA-39", "USA-41", "USA-42", "USA-43", "USA-47"],
+  "USA-45": ["USA-42", "USA-46", "USA-47"],
+  "USA-46": ["USA-0", "USA-24", "USA-27", "USA-45", "USA-47"],
+  "USA-47": ["USA-37", "USA-41", "USA-42", "USA-44", "USA-45", "USA-46"],
   "USA-48": ["USA-25"],
-  "USA-25": ["USA-48"],
-  "USA-24": ["USA-0", "USA-46"],
-  "USA-0": ["USA-24"],
-  "USA-42": ["USA-44", "USA-45"],
-  "USA-44": ["USA-42"],
-  "USA-45": ["USA-42"],
+  "USA-49": ["USA-34", "USA-37", "USA-40"],
+  "USA-50": [],
 };
 
 export const PROVINCES: ProvinceStatic[] = [
   ...ALL_DATA_PROVINCES,
 ].map((province) => {
-  let neighbors = province.neighbors;
+  let neighbors = province.countryIso3 === "USA"
+    ? [
+        ...province.neighbors.filter((neighborId) => !neighborId.startsWith("USA-")),
+        ...(USA_STATE_NEIGHBORS[province.id] ?? []),
+      ]
+    : province.neighbors;
   const addNeighbors = (ids: string[]) => {
     const missing = ids.filter((id) => !neighbors.includes(id));
     if (missing.length > 0) neighbors = [...neighbors, ...missing];
   };
 
-  const landOverrides = LAND_NEIGHBOR_OVERRIDES[province.id];
+  const landOverrides = province.countryIso3 === "USA"
+    ? undefined
+    : LAND_NEIGHBOR_OVERRIDES[province.id];
   if (landOverrides) addNeighbors(landOverrides);
 
   if (["LTU-8", "POL-0", "POL-1", "POL-3", "ALB-0", "ALB-1", "ALB-2", "ALB-10", "ALB-11", "ALB-4", "MNE-0", "MNE-1", "MNE-2", "MNE-3", "MNE-6", "MNE-7", "MNE-18"].includes(province.id) &&
