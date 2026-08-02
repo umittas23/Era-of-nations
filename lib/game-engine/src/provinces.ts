@@ -360,6 +360,25 @@ const UAE_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Oman is represented by split North/South records for Al Batinah and Ash
+// Sharqiyah. Keep both halves enabled for those named regions.
+const OMAN_PORT_PROVINCE_IDS = new Set([
+  "OMN-7",  // Muscat
+  "OMN-5",  // Al Batinah North
+  "OMN-10", // Al Batinah South
+  "OMN-6",  // Musandam
+  "OMN-9",  // Ash Sharqiyah North
+  "OMN-2",  // Ash Sharqiyah South
+  "OMN-3",  // Dhofar
+]);
+const OMAN_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "OMN" &&
+      !OMAN_PORT_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -387,6 +406,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of SAUDI_ARABIA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of UAE_PORT_PROVINCE_IDS) s.add(id);
   for (const id of UAE_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of OMAN_PORT_PROVINCE_IDS) s.add(id);
+  for (const id of OMAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
   for (const province of ALL_DATA_PROVINCES) {
@@ -430,6 +451,8 @@ for (const id of SAUDI_ARABIA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.ad
 for (const id of SAUDI_ARABIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of UAE_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of UAE_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of OMAN_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of OMAN_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.
