@@ -169,6 +169,13 @@ ports in both game modes, with HaZafon added afterward.
 **How to apply:** Keep `ISR-4`, `ISR-1`, `ISR-2`, `ISR-0`, and `ISR-3` in the
 shared coastal and port sets; remove the other `ISR` records.
 
+Lebanon uses four named coastal/port governorates: Beirut, Mount Lebanon,
+North Lebanon, and South Lebanon. Beqaa and An Nabatiyah remain inland.
+**Why:** The requested governorate list defines which Lebanese provinces may
+host ports in both game modes.
+**How to apply:** Keep `LBN-2`, `LBN-3`, `LBN-1`, and `LBN-5` in the shared
+coastal and port sets; remove the other `LBN` records.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).
