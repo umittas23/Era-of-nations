@@ -196,6 +196,16 @@ ports in both game modes.
 **How to apply:** Keep `GEO-1`, `GEO-2`, `GEO-3`, and `GEO-0` in the shared
 coastal and port sets; remove the other `GEO` records.
 
+Singapore, Maldives, Bahrain, Qatar, Kuwait, Brunei, and Timor-Leste use a
+fully coastal rule: every province record is eligible for ports. Maldives also
+uses the northern Indian Ocean sea zone because generated sea-zone metadata
+does not list the country.
+**Why:** These compact island or coastal states were explicitly identified as
+having all main administrative centers on the sea.
+**How to apply:** Add every province for `SGP`, `MDV`, `BHR`, `QAT`, `KWT`,
+`BRN`, and `TLS` to both shared coastal and port sets; map `MDV` to
+`SEA_IND_N` for country-level naval access.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).

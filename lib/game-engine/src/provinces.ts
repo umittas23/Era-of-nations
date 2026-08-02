@@ -64,12 +64,19 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   const cyprusSeaZone = countryIso3 === "CYP" || countryIso3 === "CYN"
     ? "SEA_MED_FE_S"
     : null;
+  // The Maldives are not listed in the generated sea-zone country metadata.
+  // Use the northern Indian Ocean zone for their atoll provinces.
+  const maldivesSeaZone = countryIso3 === "MDV"
+    ? "SEA_IND_N"
+    : null;
   // Country data uses ISO3 `ARE` for the United Arab Emirates, while older
   // generated sea-zone data used the alternate `UAE` code. Accept both until
   // all generated data is refreshed.
   const seaZoneCountryCode = countryIso3 === "ARE" ? "UAE" : countryIso3;
   return SEA_ZONES.filter((sz) =>
-    sz.coastalCountries.includes(seaZoneCountryCode) || sz.id === cyprusSeaZone,
+    sz.coastalCountries.includes(seaZoneCountryCode) ||
+    sz.id === cyprusSeaZone ||
+    sz.id === maldivesSeaZone,
   );
 }
 
@@ -472,6 +479,22 @@ const GEORGIA_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// These compact island or coastal states expose all of their main
+// administrative centers to the sea for port construction.
+const FULLY_COASTAL_COUNTRY_CODES = new Set([
+  "SGP", // Singapore
+  "MDV", // Maldives
+  "BHR", // Bahrain
+  "QAT", // Qatar
+  "KWT", // Kuwait
+  "BRN", // Brunei
+  "TLS", // Timor-Leste
+]);
+const FULLY_COASTAL_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) => FULLY_COASTAL_COUNTRY_CODES.has(province.countryIso3))
+    .map((province) => province.id),
+);
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -513,6 +536,7 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of IRAQ_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of GEORGIA_PORT_PROVINCE_IDS) s.add(id);
   for (const id of GEORGIA_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
   for (const province of ALL_DATA_PROVINCES) {
@@ -570,6 +594,7 @@ for (const id of IRAQ_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of IRAQ_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of GEORGIA_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of GEORGIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.
