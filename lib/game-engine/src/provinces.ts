@@ -457,6 +457,21 @@ const IRAQ_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Georgia's requested coastal/port regions, including Batumi in Ajaria.
+const GEORGIA_PORT_PROVINCE_IDS = new Set([
+  "GEO-1", // Ajaria (Batumi)
+  "GEO-2", // Guria
+  "GEO-3", // Samegrelo-Zemo Svaneti
+  "GEO-0", // Abkhazia
+]);
+const GEORGIA_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "GEO" &&
+      !GEORGIA_PORT_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -496,6 +511,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of SYRIA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of IRAQ_PORT_PROVINCE_IDS) s.add(id);
   for (const id of IRAQ_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of GEORGIA_PORT_PROVINCE_IDS) s.add(id);
+  for (const id of GEORGIA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
   for (const province of ALL_DATA_PROVINCES) {
@@ -551,6 +568,8 @@ for (const id of SYRIA_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of SYRIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of IRAQ_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of IRAQ_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of GEORGIA_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of GEORGIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.

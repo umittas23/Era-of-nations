@@ -188,6 +188,14 @@ country's sole Gulf-facing governorate.
 **How to apply:** Keep `IRQ-8` in the shared coastal and port sets; remove the
 other `IRQ` records.
 
+Georgia uses four named coastal/port regions: Ajaria (including Batumi), Guria,
+Samegrelo-Zemo Svaneti, and Abkhazia. The remaining Georgian regions stay
+outside the requested port set.
+**Why:** The requested region list defines which Georgian provinces may host
+ports in both game modes.
+**How to apply:** Keep `GEO-1`, `GEO-2`, `GEO-3`, and `GEO-0` in the shared
+coastal and port sets; remove the other `GEO` records.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).
