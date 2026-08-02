@@ -337,6 +337,25 @@ const SAUDI_ARABIA_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// The UAE port rule is explicit: only the seven named emirates may host a
+// Liman. Neutral Zone records and any other UAE province remain inland.
+const UAE_PORT_PROVINCE_IDS = new Set([
+  "ARE-7", // Abu Dhabi
+  "ARE-8", // Dubai (source name: Dubay)
+  "ARE-6", // Sharjah
+  "ARE-4", // Ajman
+  "ARE-1", // Umm Al Qaywayn
+  "ARE-0", // Ras Al Khaymah
+  "ARE-2", // Fujayrah
+]);
+const UAE_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "ARE" &&
+      !UAE_PORT_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -362,6 +381,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of MYANMAR_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of SAUDI_ARABIA_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of SAUDI_ARABIA_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of UAE_PORT_PROVINCE_IDS) s.add(id);
+  for (const id of UAE_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
   for (const province of ALL_DATA_PROVINCES) {
@@ -403,6 +424,8 @@ for (const id of MYANMAR_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id)
 for (const id of MYANMAR_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of SAUDI_ARABIA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of SAUDI_ARABIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of UAE_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of UAE_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.

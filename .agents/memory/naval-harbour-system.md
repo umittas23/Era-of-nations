@@ -129,6 +129,14 @@ Persian Gulf, then added Al Jawf.
 **How to apply:** Preserve the explicit `SAU` coastal set and remove every
 other `SAU` ID from both coastal and port sets in the shared engine layer.
 
+The United Arab Emirates uses an explicit seven-emirate coastal/port set:
+Abu Dhabi, Dubai, Sharjah, Ajman, Umm Al Qaywayn, Ras Al Khaymah, and Fujayrah;
+the two Neutral Zone records remain inland.
+**Why:** The user requested ports only for these seven named emirates in both
+single-player and multiplayer.
+**How to apply:** Preserve the explicit `ARE` set in the shared engine layer
+and remove every other `ARE` ID from both coastal and port sets.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).
