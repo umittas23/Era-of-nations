@@ -385,6 +385,8 @@ const YEMEN_PORT_PROVINCE_IDS = new Set([
   "YEM-19", // Aden
   "YEM-1",  // Al Hudaydah
   "YEM-8",  // Taizz
+  "YEM-7",  // Lahij
+  "YEM-4",  // Hajjah
   "YEM-20", // Abyan
   "YEM-13", // Shabwah
   "YEM-16", // Hadramawt
