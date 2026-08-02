@@ -161,6 +161,14 @@ ports in both game modes, with Lahij and Hajjah added afterward.
 **How to apply:** Keep only those nine `YEM` IDs in the shared coastal and
 port sets; remove the other Yemen records.
 
+Israel uses four named coastal/port regions: Tel Aviv, Haifa, Central District,
+and Southern District (including Eilat). Northern District and Jerusalem remain
+outside the requested port set.
+**Why:** The requested region list defines which Israeli provinces may host
+ports in both game modes.
+**How to apply:** Keep `ISR-4`, `ISR-1`, `ISR-2`, and `ISR-0` in the shared
+coastal and port sets; remove the other `ISR` records.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).

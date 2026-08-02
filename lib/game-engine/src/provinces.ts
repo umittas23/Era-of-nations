@@ -400,6 +400,22 @@ const YEMEN_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Israel's requested coastal/port regions. The Southern District record
+// includes Eilat in the source administrative data.
+const ISRAEL_PORT_PROVINCE_IDS = new Set([
+  "ISR-4", // Tel Aviv
+  "ISR-1", // Haifa
+  "ISR-2", // Central District
+  "ISR-0", // Southern District (Eilat)
+]);
+const ISRAEL_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "ISR" &&
+      !ISRAEL_PORT_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -431,6 +447,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of OMAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of YEMEN_PORT_PROVINCE_IDS) s.add(id);
   for (const id of YEMEN_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of ISRAEL_PORT_PROVINCE_IDS) s.add(id);
+  for (const id of ISRAEL_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
   for (const province of ALL_DATA_PROVINCES) {
@@ -478,6 +496,8 @@ for (const id of OMAN_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of OMAN_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of YEMEN_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of YEMEN_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of ISRAEL_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of ISRAEL_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.
