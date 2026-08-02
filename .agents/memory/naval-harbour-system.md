@@ -145,13 +145,14 @@ checks the selected emirate.
 **How to apply:** Keep the alias normalization in the shared province helper
 until the generated sea-zone JSON is refreshed everywhere.
 
-Oman uses five named coastal/port regions: Muscat, Al Batinah, Musandam, Ash
-Sharqiyah, and Dhofar. Because the source splits Al Batinah and Ash Sharqiyah
-into North/South records, the rule enables seven Oman province IDs.
+Oman uses six named coastal/port regions: Muscat, Al Batinah, Musandam, Ash
+Sharqiyah, Dhofar, and Al Wusta. Because the source splits Al Batinah and Ash
+Sharqiyah into North/South records, the rule enables eight Oman province IDs.
 **Why:** The requested region list maps to split administrative records in the
-shared map and engine data.
+shared map and engine data, with Al Wusta added afterward.
 **How to apply:** Keep both North/South records for Al Batinah and Ash
-Sharqiyah in the shared coastal and port sets; remove the other Oman records.
+Sharqiyah plus Al Wusta in the shared coastal and port sets; remove the other
+Oman records.
 
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:

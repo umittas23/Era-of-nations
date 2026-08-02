@@ -369,6 +369,7 @@ const OMAN_PORT_PROVINCE_IDS = new Set([
   "OMN-6",  // Musandam
   "OMN-9",  // Ash Sharqiyah North
   "OMN-2",  // Ash Sharqiyah South
+  "OMN-1",  // Al Wusta
   "OMN-3",  // Dhofar
 ]);
 const OMAN_INLAND_PROVINCE_IDS = new Set(
