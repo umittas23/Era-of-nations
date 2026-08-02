@@ -154,6 +154,13 @@ shared map and engine data, with Al Wusta added afterward.
 Sharqiyah plus Al Wusta in the shared coastal and port sets; remove the other
 Oman records.
 
+Yemen uses seven named coastal/port governorates: Aden, Al Hudaydah, Taizz,
+Abyan, Shabwah, Hadramawt, and Al Mahrah.
+**Why:** The requested governorate list defines which Yemen provinces may host
+ports in both game modes.
+**How to apply:** Keep only those seven `YEM` IDs in the shared coastal and
+port sets; remove the other Yemen records.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).

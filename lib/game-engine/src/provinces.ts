@@ -380,6 +380,24 @@ const OMAN_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Yemen's requested coastal/port governorates.
+const YEMEN_PORT_PROVINCE_IDS = new Set([
+  "YEM-19", // Aden
+  "YEM-1",  // Al Hudaydah
+  "YEM-8",  // Taizz
+  "YEM-20", // Abyan
+  "YEM-13", // Shabwah
+  "YEM-16", // Hadramawt
+  "YEM-9",  // Al Mahrah
+]);
+const YEMEN_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "YEM" &&
+      !YEMEN_PORT_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -409,6 +427,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of UAE_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of OMAN_PORT_PROVINCE_IDS) s.add(id);
   for (const id of OMAN_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of YEMEN_PORT_PROVINCE_IDS) s.add(id);
+  for (const id of YEMEN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
   for (const province of ALL_DATA_PROVINCES) {
@@ -454,6 +474,8 @@ for (const id of UAE_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of UAE_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of OMAN_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of OMAN_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of YEMEN_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of YEMEN_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.
