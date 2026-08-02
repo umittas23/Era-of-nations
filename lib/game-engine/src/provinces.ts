@@ -565,7 +565,9 @@ const UNITED_STATES_INLAND_PROVINCE_IDS = new Set(
 // Atlantic: New Brunswick, Nova Scotia, Prince Edward Island,
 //           Newfoundland and Labrador, Québec
 // Arctic: Nunavut, Northwest Territories, Yukon
+// Hudson Bay: Manitoba, Ontario
 const CANADA_COASTAL_PROVINCE_IDS = new Set([
+  "CAN-0",  // Manitoba
   "CAN-3",  // British Columbia
   "CAN-9",  // New Brunswick
   "CAN-10", // Nova Scotia
@@ -575,6 +577,7 @@ const CANADA_COASTAL_PROVINCE_IDS = new Set([
   "CAN-4",  // Nunavut
   "CAN-5",  // Northwest Territories
   "CAN-6",  // Yukon
+  "CAN-7",  // Ontario
 ]);
 const CANADA_INLAND_PROVINCE_IDS = new Set(
   (provincesData as ProvinceStatic[])
