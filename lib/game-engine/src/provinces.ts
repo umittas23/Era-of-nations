@@ -407,6 +407,7 @@ const ISRAEL_PORT_PROVINCE_IDS = new Set([
   "ISR-1", // Haifa
   "ISR-2", // Central District
   "ISR-0", // Southern District (Eilat)
+  "ISR-3", // Northern District (HaZafon)
 ]);
 const ISRAEL_INLAND_PROVINCE_IDS = new Set(
   (provincesData as ProvinceStatic[])
