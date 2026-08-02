@@ -182,6 +182,12 @@ ports in both game modes.
 **How to apply:** Keep `SYR-0` and `SYR-1` in the shared coastal and port sets;
 remove the other `SYR` records.
 
+Iraq uses only Basra (`IRQ-8`) as a coastal/port province because it is the
+country's sole Gulf-facing governorate.
+**Why:** The requested geography limits Iraqi port construction to Basra.
+**How to apply:** Keep `IRQ-8` in the shared coastal and port sets; remove the
+other `IRQ` records.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).
