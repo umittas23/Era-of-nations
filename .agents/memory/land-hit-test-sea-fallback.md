@@ -1,0 +1,11 @@
+---
+name: Land hit-test before sea fallback
+description: Rules for preventing land provinces from being interpreted as sea zones in the wrapped canvas map
+---
+
+## The rule
+The map must complete an exact land-geometry check before resolving a click to an ocean sea zone. The spatial grid is only an accelerator; a miss from that grid is not evidence that the pointer is over water. Small or corrected coastal provinces must also remain separate display features when their visible identity matters to movement and port interaction.
+
+**Why:** Small islands, dateline-edge geometries, and incomplete source adjacency/display data can make a valid land hit miss the fast picking path. The old nearest-sea-centroid fallback then converted that miss into a naval target, making land provinces appear to be sea zones.
+
+**How to apply:** Keep the defensive all-province hit-test gated by the full land mask so normal ocean clicks stay cheap. When province-to-sea or land-neighbor data is incomplete, add explicit shared-engine overrides rather than UI-only fixes, and protect the affected province IDs from visual merging.

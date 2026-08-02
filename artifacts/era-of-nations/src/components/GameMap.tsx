@@ -37,7 +37,7 @@ import { ProvinceGrid } from "@/lib/provinceGrid";
 import { iso2ForCountry } from "@/lib/countryIso2";
 import terrainTextureUrl from "@/assets/terrain-hillshade.jpg";
 import { useGraphics, graphicsFlags, frameBudgetMs } from "@/lib/graphicsSettings";
-import { armyHeadcount, armyEffectiveSpeed, isNavalArmy, isSeaZone, getSeaZonePathPoints, type ArmyState, SEA_ZONES, SEA_ZONES_BY_ID, UNIT_TYPES, type UnitTypeId } from "@workspace/game-engine";
+import { armyHeadcount, armyEffectiveSpeed, isNavalArmy, isSeaZone, getSeaZonePathPoints, PROVINCES, isPortAllowedProvince, type ArmyState, SEA_ZONES, SEA_ZONES_BY_ID, UNIT_TYPES, type UnitTypeId } from "@workspace/game-engine";
 import CAPITAL_PROVINCES_DATA from "../../../../lib/game-engine/data/capital-provinces.json";
 import {
   SEA_COLOR_TOP,
@@ -221,11 +221,27 @@ function resolveChain(mm: ProvinceMergeMap, id: string): string {
 const CAPITAL_PROVINCE_IDS: ReadonlySet<string> = new Set(
   Object.values(CAPITAL_PROVINCES_DATA as Record<string, string>),
 );
-const PROTECTED_DISPLAY_PROVINCE_IDS: ReadonlySet<string> = new Set([
+const PROTECTED_DISPLAY_PROVINCE_IDS: Set<string> = new Set([
   ...CAPITAL_PROVINCE_IDS,
   "ESB-0",
   "WSB-0",
 ]);
+// Keep the province identity visible for the recently corrected coastal
+// countries.  Their source data contains many tiny admin-1 polygons; merging
+// those polygons makes the canvas return a neighbouring/canonical ID, so a
+// click can no longer address the province that the player sees.
+const PROTECTED_COASTAL_DISPLAY_COUNTRY_CODES = new Set([
+  "USA", "SGP", "MDV", "BHR", "QAT", "KWT", "BRN", "TLS",
+  "JOR", "GEO", "IRQ", "SYR", "LBN", "ISR", "YEM", "OMN", "ARE",
+]);
+for (const province of PROVINCES) {
+  if (
+    PROTECTED_COASTAL_DISPLAY_COUNTRY_CODES.has(province.countryIso3) &&
+    (isPortAllowedProvince(province.id) || province.countryIso3 === "USA")
+  ) {
+    PROTECTED_DISPLAY_PROVINCE_IDS.add(province.id);
+  }
+}
 
 function buildProvinceMergeMap(
   topo: TopoData,
@@ -3462,13 +3478,43 @@ export function GameMap({
     if (!pickCtx) return null;
     pickCtx.setTransform(1, 0, 0, 1, 0, 0);
 
-    for (const pid of candidates) {
+    const hitTest = (pid: string): { pid: string; iso3: string } | null => {
       const d = fc.provincePathStrings.get(pid) ?? "";
-      if (!d) continue;
+      if (!d) return null;
       const path = getP2D(`prov-${pid}`, d);
       if (pickCtx.isPointInPath(path, worldX, worldY)) {
         const iso3 = fc.features.find((f) => f.properties.id === pid)?.properties.adm0_a3 ?? "";
         return { pid, iso3 };
+      }
+      return null;
+    };
+
+    for (const pid of candidates) {
+      const hit = hitTest(pid);
+      if (hit) return hit;
+    }
+
+    // The spatial grid is only an acceleration structure.  Very small islands,
+    // dateline-spanning provinces (notably Alaska) and geometries whose bounds
+    // land exactly on a cell edge can occasionally be omitted from the 3×3 cell
+    // window.  Never interpret that miss as an ocean click: do one exact
+    // all-province fallback before the caller is allowed to resolve a sea zone.
+    // This path runs only after the fast candidate lookup misses, so normal
+    // pointer movement remains O(1).
+    // Avoid scanning every province for normal ocean hover.  The full-land
+    // path is an exact geometric mask, so only points known to be on land get
+    // the defensive all-feature pass below.
+    const landMask = fc.fullLandPath
+      ? getP2D("full-land-pick", fc.fullLandPath)
+      : null;
+    if (
+      candidates.length < fc.features.length &&
+      landMask &&
+      pickCtx.isPointInPath(landMask, worldX, worldY)
+    ) {
+      for (const feature of fc.features) {
+        const hit = hitTest(feature.properties.id);
+        if (hit) return hit;
       }
     }
 

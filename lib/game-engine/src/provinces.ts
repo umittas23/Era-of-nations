@@ -45,7 +45,34 @@ export const SEA_ZONES: SeaZone[] = seaZonesData as SeaZone[];
  * closest sea zone instead of an arbitrary country-level coastal zone.
  * Generated from province centroids × sea zone centers.
  */
-export const PROVINCE_SEA_ZONES: Record<string, string> = provinceSeaZonesData as Record<string, string>;
+/**
+ * A few small/island countries are absent from the generated province → sea
+ * lookup because their source coast metadata has no matching country record.
+ * Keep these corrections in the shared engine layer so naval movement works
+ * identically in single-player and multiplayer.
+ */
+const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
+  // Singapore sits at the eastern end of the Malacca/South China route.
+  "SGP-0": "SEA_SOUTH_CHINA",
+  "SGP-1": "SEA_SOUTH_CHINA",
+  "SGP-2": "SEA_SOUTH_CHINA",
+  "SGP-3": "SEA_SOUTH_CHINA",
+  "SGP-4": "SEA_SOUTH_CHINA",
+  // Maldives are represented by atoll-level records; the generated map has
+  // no country-level sea-zone entry for them.
+  ...Object.fromEntries(
+    (provincesData as ProvinceStatic[])
+      .filter((province) => province.countryIso3 === "MDV")
+      .map((province) => [province.id, "SEA_IND_N"]),
+  ),
+  // Jordan's only coast is Aqaba.
+  "JOR-0": "SEA_GULF_AQABA",
+};
+
+export const PROVINCE_SEA_ZONES: Record<string, string> = {
+  ...(provinceSeaZonesData as Record<string, string>),
+  ...PROVINCE_SEA_ZONE_OVERRIDES,
+};
 
 export const SEA_ZONES_BY_ID: Map<string, SeaZone> = new Map(
   SEA_ZONES.map((sz) => [sz.id, sz]),
@@ -69,6 +96,12 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   const maldivesSeaZone = countryIso3 === "MDV"
     ? "SEA_IND_N"
     : null;
+  const singaporeSeaZone = countryIso3 === "SGP"
+    ? "SEA_SOUTH_CHINA"
+    : null;
+  const jordanSeaZone = countryIso3 === "JOR"
+    ? "SEA_GULF_AQABA"
+    : null;
   // Country data uses ISO3 `ARE` for the United Arab Emirates, while older
   // generated sea-zone data used the alternate `UAE` code. Accept both until
   // all generated data is refreshed.
@@ -76,7 +109,9 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   return SEA_ZONES.filter((sz) =>
     sz.coastalCountries.includes(seaZoneCountryCode) ||
     sz.id === cyprusSeaZone ||
-    sz.id === maldivesSeaZone,
+    sz.id === maldivesSeaZone ||
+    sz.id === singaporeSeaZone ||
+    sz.id === jordanSeaZone,
   );
 }
 
@@ -664,24 +699,48 @@ export function isPortAllowedProvince(provinceId: string): boolean {
     COASTAL_PROVINCE_SET.has(provinceId);
 }
 
+// Natural Earth leaves a few genuine contiguous-US borders out of the
+// generated adjacency list.  These are land links, not sea-zone links:
+// treating them as ocean would make a normal army order fail or look like a
+// naval move.  Keep the correction symmetric so BFS and direct neighbour
+// checks agree.
+const LAND_NEIGHBOR_OVERRIDES: Record<string, string[]> = {
+  "USA-48": ["USA-25"],
+  "USA-25": ["USA-48"],
+  "USA-24": ["USA-0", "USA-46"],
+  "USA-0": ["USA-24"],
+  "USA-42": ["USA-44", "USA-45"],
+  "USA-44": ["USA-42"],
+  "USA-45": ["USA-42"],
+};
+
 export const PROVINCES: ProvinceStatic[] = [
   ...ALL_DATA_PROVINCES,
-].map((province) =>
-  ["LTU-8", "POL-0", "POL-1", "POL-3", "ALB-0", "ALB-1", "ALB-2", "ALB-10", "ALB-11", "ALB-4", "MNE-0", "MNE-1", "MNE-2", "MNE-3", "MNE-6", "MNE-7", "MNE-18"].includes(province.id) &&
-  !province.neighbors.includes("SEA_BALTIC")
-    ? { ...province, neighbors: [...province.neighbors, "SEA_BALTIC"] }
-    : ["SVN-31", "BIH-4"].includes(province.id) && !province.neighbors.includes("SEA_ADRIATIC")
-      ? { ...province, neighbors: [...province.neighbors, "SEA_ADRIATIC"] }
-      : province.countryIso3 === "MLT" && !province.neighbors.includes("SEA_MED_C_S")
-        ? { ...province, neighbors: [...province.neighbors, "SEA_MED_C_S"] }
-        : ["CYP", "CYN"].includes(province.countryIso3) && !province.neighbors.includes("SEA_MED_FE_S")
-          ? { ...province, neighbors: [...province.neighbors, "SEA_MED_FE_S"] }
-          : province.countryIso3 === "MCO" && !province.neighbors.includes("SEA_MED_W_N")
-            ? { ...province, neighbors: [...province.neighbors, "SEA_MED_W_N"] }
-            : province.countryIso3 === "ISL" && !province.neighbors.includes("SEA_ICELAND_N")
-              ? { ...province, neighbors: [...province.neighbors, "SEA_ICELAND_N"] }
-    : province,
-);
+].map((province) => {
+  let neighbors = province.neighbors;
+  const addNeighbors = (ids: string[]) => {
+    const missing = ids.filter((id) => !neighbors.includes(id));
+    if (missing.length > 0) neighbors = [...neighbors, ...missing];
+  };
+
+  const landOverrides = LAND_NEIGHBOR_OVERRIDES[province.id];
+  if (landOverrides) addNeighbors(landOverrides);
+
+  if (["LTU-8", "POL-0", "POL-1", "POL-3", "ALB-0", "ALB-1", "ALB-2", "ALB-10", "ALB-11", "ALB-4", "MNE-0", "MNE-1", "MNE-2", "MNE-3", "MNE-6", "MNE-7", "MNE-18"].includes(province.id) &&
+      !neighbors.includes("SEA_BALTIC")) addNeighbors(["SEA_BALTIC"]);
+  else if (["SVN-31", "BIH-4"].includes(province.id) && !neighbors.includes("SEA_ADRIATIC"))
+    addNeighbors(["SEA_ADRIATIC"]);
+  else if (province.countryIso3 === "MLT" && !neighbors.includes("SEA_MED_C_S"))
+    addNeighbors(["SEA_MED_C_S"]);
+  else if (["CYP", "CYN"].includes(province.countryIso3) && !neighbors.includes("SEA_MED_FE_S"))
+    addNeighbors(["SEA_MED_FE_S"]);
+  else if (province.countryIso3 === "MCO" && !neighbors.includes("SEA_MED_W_N"))
+    addNeighbors(["SEA_MED_W_N"]);
+  else if (province.countryIso3 === "ISL" && !neighbors.includes("SEA_ICELAND_N"))
+    addNeighbors(["SEA_ICELAND_N"]);
+
+  return neighbors === province.neighbors ? province : { ...province, neighbors };
+});
 
 export const PROVINCES_BY_ID: Map<string, ProvinceStatic> = new Map(
   PROVINCES.map((p) => [p.id, p]),
