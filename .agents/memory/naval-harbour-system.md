@@ -176,6 +176,12 @@ host ports in both game modes.
 **How to apply:** Keep `LBN-2`, `LBN-3`, `LBN-1`, and `LBN-5` in the shared
 coastal and port sets; remove the other `LBN` records.
 
+Syria uses two named coastal/port governorates: Lattakia and Tartus.
+**Why:** The requested governorate list defines which Syrian provinces may host
+ports in both game modes.
+**How to apply:** Keep `SYR-0` and `SYR-1` in the shared coastal and port sets;
+remove the other `SYR` records.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).
