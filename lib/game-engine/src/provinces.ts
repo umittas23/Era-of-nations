@@ -64,8 +64,12 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   const cyprusSeaZone = countryIso3 === "CYP" || countryIso3 === "CYN"
     ? "SEA_MED_FE_S"
     : null;
+  // Country data uses ISO3 `ARE` for the United Arab Emirates, while older
+  // generated sea-zone data used the alternate `UAE` code. Accept both until
+  // all generated data is refreshed.
+  const seaZoneCountryCode = countryIso3 === "ARE" ? "UAE" : countryIso3;
   return SEA_ZONES.filter((sz) =>
-    sz.coastalCountries.includes(countryIso3) || sz.id === cyprusSeaZone,
+    sz.coastalCountries.includes(seaZoneCountryCode) || sz.id === cyprusSeaZone,
   );
 }
 

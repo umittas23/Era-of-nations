@@ -137,6 +137,14 @@ single-player and multiplayer.
 **How to apply:** Preserve the explicit `ARE` set in the shared engine layer
 and remove every other `ARE` ID from both coastal and port sets.
 
+The UAE country code is `ARE`, but older generated sea-zone data may contain
+`UAE`; the shared sea-zone lookup accepts this alias so country-level coastal
+checks do not reject the UAE.
+**Why:** Port construction gates on `getCoastalSeaZones(countryIso3)` before it
+checks the selected emirate.
+**How to apply:** Keep the alias normalization in the shared province helper
+until the generated sea-zone JSON is refreshed everywhere.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).
