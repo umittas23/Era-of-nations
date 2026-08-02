@@ -16,3 +16,7 @@ For USA provinces, movement uses an explicit symmetric state-neighbor graph in t
 **Why:** The generated USA graph omitted many real state borders, so a move to an immediately adjacent state could resolve as a long multi-state route.
 
 **How to apply:** Any future USA state or province ID changes must update the authoritative USA graph and keep it symmetric; validate all 51 state IDs and direct-neighbour examples before changing pathfinding.
+
+Canada's coastal rule is also explicit in the shared engine: British Columbia, Yukon, Québec, New Brunswick, Nova Scotia, Prince Edward Island, Newfoundland and Labrador, Nunavut, and Northwest Territories are coastal/port-enabled; Ontario is inland for this rule.
+
+**Why:** Generated Canadian coast and port lists disagreed with the requested gameplay policy, notably omitting Yukon and incorrectly including Ontario.
