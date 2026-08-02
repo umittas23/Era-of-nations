@@ -206,6 +206,11 @@ having all main administrative centers on the sea.
 `BRN`, and `TLS` to both shared coastal and port sets; map `MDV` to
 `SEA_IND_N` for country-level naval access.
 
+Jordan uses only Aqaba (`JOR-0`) as a coastal/port province.
+**Why:** Aqaba is Jordan's sole outlet to the Gulf of Aqaba.
+**How to apply:** Keep only `JOR-0` in Jordan's shared coastal and port rules;
+all other Jordanian provinces remain inland.
+
 ## Helper
 `countryHasPortForSeaZone(state, iso3, seaZoneId)` in `lib/game-engine/src/military.ts`:
 - Reads `state.economyBuildings[iso3].port` (country-level, not per-province).
