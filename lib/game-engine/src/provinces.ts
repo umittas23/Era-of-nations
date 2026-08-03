@@ -608,6 +608,8 @@ const FULLY_COASTAL_PROVINCE_IDS = new Set(
     .filter((province) => FULLY_COASTAL_COUNTRY_CODES.has(province.countryIso3))
     .map((province) => province.id),
 );
+// Haiti's Centre department is inland and must not host a port.
+const HAITI_INLAND_PROVINCE_IDS = new Set(["HTI-5"]);
 // Dominican Republic coastal provinces requested by region:
 // North Atlantic: Monte Cristi, Puerto Plata, Espaillat,
 //                 María Trinidad Sánchez, Samaná
@@ -692,6 +694,7 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of HAITI_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
   for (const province of ALL_DATA_PROVINCES) {
@@ -758,6 +761,7 @@ for (const id of CANADA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of HAITI_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.
