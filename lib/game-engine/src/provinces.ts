@@ -69,6 +69,42 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "JOR-0": "SEA_GULF_AQABA",
 };
 
+/**
+ * The generated sea-zone metadata does not list most small island countries
+ * and overseas territories. Keep a shared country → sea-zone fallback so
+ * harbour construction and naval recruitment do not report "no coast" for
+ * islands whose province geometry is already coastal.
+ */
+const ISLAND_COUNTRY_SEA_ZONE_OVERRIDES: Record<string, string> = {
+  // Caribbean Sea and nearby island administrations
+  ABW: "SEA_CARIBBEAN", AIA: "SEA_CARIBBEAN", ATG: "SEA_CARIBBEAN",
+  BLM: "SEA_CARIBBEAN", BRB: "SEA_CARIBBEAN", CUW: "SEA_CARIBBEAN",
+  CYM: "SEA_CARIBBEAN", DMA: "SEA_CARIBBEAN", GRD: "SEA_CARIBBEAN",
+  KNA: "SEA_CARIBBEAN", LCA: "SEA_CARIBBEAN", MAF: "SEA_CARIBBEAN",
+  MSR: "SEA_CARIBBEAN", PRI: "SEA_CARIBBEAN", SXM: "SEA_CARIBBEAN",
+  TCA: "SEA_CARIBBEAN", TTO: "SEA_CARIBBEAN", VCT: "SEA_CARIBBEAN",
+  VGB: "SEA_CARIBBEAN", VIR: "SEA_CARIBBEAN",
+  // North/South Atlantic islands
+  BMU: "SEA_CENT_ATL_NW_N", FLK: "SEA_S_ATL_SW",
+  SHN: "SEA_S_ATL_NW", SPM: "SEA_NW_ATL_N",
+  // Indian Ocean islands and territories
+  COM: "SEA_IND_W", HMD: "SEA_IND_E", IOA: "SEA_IND_E",
+  IOT: "SEA_IND_E",
+  ATC: "SEA_CORAL",
+  // Pacific island countries and territories
+  ASM: "SEA_CENT_PAC_SW", CLP: "SEA_CENT_PAC_NE",
+  COK: "SEA_CENT_PAC_SW", FJI: "SEA_SW_PAC",
+  FSM: "SEA_W_PAC_NW", GUM: "SEA_W_PAC_NW",
+  KIR: "SEA_CENT_PAC_NW", MHL: "SEA_CENT_PAC_NW",
+  MNP: "SEA_W_PAC_NW", NIU: "SEA_CENT_PAC_SW",
+  NFK: "SEA_CORAL", NRU: "SEA_CENT_PAC_SW",
+  PCN: "SEA_CENT_PAC_SW", PLW: "SEA_PHILIPPINE",
+  PYF: "SEA_CENT_PAC_SW", SLB: "SEA_SOLOMON",
+  STP: "SEA_GULF_GUINEA", TON: "SEA_SW_PAC", TUV: "SEA_CENT_PAC_SW",
+  UMI: "SEA_CENT_PAC_SW", VUT: "SEA_SW_PAC",
+  WLF: "SEA_CENT_PAC_SW", WSM: "SEA_CENT_PAC_SW",
+};
+
 export const PROVINCE_SEA_ZONES: Record<string, string> = {
   ...(provinceSeaZonesData as Record<string, string>),
   ...PROVINCE_SEA_ZONE_OVERRIDES,
@@ -102,6 +138,7 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   const jordanSeaZone = countryIso3 === "JOR"
     ? "SEA_GULF_AQABA"
     : null;
+  const islandSeaZone = ISLAND_COUNTRY_SEA_ZONE_OVERRIDES[countryIso3] ?? null;
   // Country data uses ISO3 `ARE` for the United Arab Emirates, while older
   // generated sea-zone data used the alternate `UAE` code. Accept both until
   // all generated data is refreshed.
@@ -111,7 +148,8 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
     sz.id === cyprusSeaZone ||
     sz.id === maldivesSeaZone ||
     sz.id === singaporeSeaZone ||
-    sz.id === jordanSeaZone,
+    sz.id === jordanSeaZone ||
+    sz.id === islandSeaZone,
   );
 }
 
