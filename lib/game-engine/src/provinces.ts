@@ -118,6 +118,11 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "SLV-11": "SEA_SE_PAC_NE", // Usulután
   "SLV-9": "SEA_SE_PAC_NE", // San Miguel
   "SLV-7": "SEA_SE_PAC_NE", // La Unión
+  // Belize's Caribbean coast.
+  "BLZ-0": "SEA_CARIBBEAN", // Belize
+  "BLZ-2": "SEA_CARIBBEAN", // Corozal
+  "BLZ-4": "SEA_CARIBBEAN", // Stann Creek
+  "BLZ-5": "SEA_CARIBBEAN", // Toledo
 };
 
 /**
@@ -204,6 +209,9 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   const elSalvadorSeaZones = countryIso3 === "SLV"
     ? new Set(["SEA_SE_PAC_NE"])
     : null;
+  const belizeSeaZones = countryIso3 === "BLZ"
+    ? new Set(["SEA_CARIBBEAN"])
+    : null;
   const islandSeaZone = ISLAND_COUNTRY_SEA_ZONE_OVERRIDES[countryIso3] ?? null;
   // Country data uses ISO3 `ARE` for the United Arab Emirates, while older
   // generated sea-zone data used the alternate `UAE` code. Accept both until
@@ -220,6 +228,7 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
     hondurasSeaZones?.has(sz.id) ||
     nicaraguaSeaZones?.has(sz.id) ||
     elSalvadorSeaZones?.has(sz.id) ||
+    belizeSeaZones?.has(sz.id) ||
     sz.id === islandSeaZone,
   );
 }
@@ -819,6 +828,22 @@ const EL_SALVADOR_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Belize's requested coastal districts:
+// Belize, Corozal, Stann Creek, Toledo
+const BELIZE_COASTAL_PROVINCE_IDS = new Set([
+  "BLZ-0", // Belize
+  "BLZ-2", // Corozal
+  "BLZ-4", // Stann Creek
+  "BLZ-5", // Toledo
+]);
+const BELIZE_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "BLZ" &&
+      !BELIZE_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -988,6 +1013,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of NICARAGUA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of EL_SALVADOR_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of EL_SALVADOR_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of BELIZE_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of BELIZE_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) s.delete(id);
@@ -1067,6 +1094,8 @@ for (const id of NICARAGUA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(i
 for (const id of NICARAGUA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of EL_SALVADOR_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of EL_SALVADOR_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of BELIZE_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of BELIZE_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
