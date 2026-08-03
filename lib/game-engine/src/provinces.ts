@@ -123,6 +123,24 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "BLZ-2": "SEA_CARIBBEAN", // Corozal
   "BLZ-4": "SEA_CARIBBEAN", // Stann Creek
   "BLZ-5": "SEA_CARIBBEAN", // Toledo
+  // Brazil's Atlantic coast.
+  "BRA-26": "SEA_EQUAT_ATL_W", // Amapá
+  "BRA-6": "SEA_EQUAT_ATL_W", // Pará
+  "BRA-5": "SEA_EQUAT_ATL_W", // Maranhão
+  "BRA-17": "SEA_EQUAT_ATL_W", // Piauí
+  "BRA-16": "SEA_EQUAT_ATL_W", // Ceará
+  "BRA-23": "SEA_EQUAT_ATL_W", // Rio Grande do Norte
+  "BRA-21": "SEA_EQUAT_ATL_W", // Paraíba
+  "BRA-2": "SEA_EQUAT_ATL_W", // Pernambuco
+  "BRA-18": "SEA_EQUAT_ATL_W", // Alagoas
+  "BRA-24": "SEA_EQUAT_ATL_W", // Sergipe
+  "BRA-19": "SEA_S_ATL_NW", // Bahia
+  "BRA-20": "SEA_S_ATL_NW", // Espírito Santo
+  "BRA-22": "SEA_S_ATL_NW", // Rio de Janeiro
+  "BRA-1": "SEA_S_ATL_NW", // São Paulo
+  "BRA-14": "SEA_S_ATL_NW", // Paraná
+  "BRA-15": "SEA_S_ATL_NW", // Santa Catarina
+  "BRA-13": "SEA_S_ATL_SW", // Rio Grande do Sul
 };
 
 /**
@@ -844,6 +862,37 @@ const BELIZE_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Brazil's requested Atlantic coastal states:
+// Amapá, Pará, Maranhão, Piauí, Ceará, Rio Grande do Norte, Paraíba,
+// Pernambuco, Alagoas, Sergipe, Bahia, Espírito Santo, Rio de Janeiro,
+// São Paulo, Paraná, Santa Catarina, Rio Grande do Sul
+const BRAZIL_COASTAL_PROVINCE_IDS = new Set([
+  "BRA-26", // Amapá
+  "BRA-6", // Pará
+  "BRA-5", // Maranhão
+  "BRA-17", // Piauí
+  "BRA-16", // Ceará
+  "BRA-23", // Rio Grande do Norte
+  "BRA-21", // Paraíba
+  "BRA-2", // Pernambuco
+  "BRA-18", // Alagoas
+  "BRA-24", // Sergipe
+  "BRA-19", // Bahia
+  "BRA-20", // Espírito Santo
+  "BRA-22", // Rio de Janeiro
+  "BRA-1", // São Paulo
+  "BRA-14", // Paraná
+  "BRA-15", // Santa Catarina
+  "BRA-13", // Rio Grande do Sul
+]);
+const BRAZIL_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "BRA" &&
+      !BRAZIL_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1015,6 +1064,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of EL_SALVADOR_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of BELIZE_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of BELIZE_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of BRAZIL_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of BRAZIL_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) s.delete(id);
@@ -1096,6 +1147,8 @@ for (const id of EL_SALVADOR_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add
 for (const id of EL_SALVADOR_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of BELIZE_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of BELIZE_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of BRAZIL_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of BRAZIL_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
