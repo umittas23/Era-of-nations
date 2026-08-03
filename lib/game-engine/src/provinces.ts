@@ -103,6 +103,7 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   // Nicaragua's Caribbean and Pacific coasts.
   "NIC-6": "SEA_CARIBBEAN", // Costa Caribe Norte / Atlántico Norte
   "NIC-2": "SEA_CARIBBEAN", // Costa Caribe Sur / Atlántico Sur
+  "NIC-1": "SEA_CARIBBEAN", // Rio San Juan
   "NIC-10": "SEA_SE_PAC_NE", // Chinandega
   "NIC-7": "SEA_SE_PAC_NE", // León
   "NIC-8": "SEA_SE_PAC_NE", // Managua
@@ -769,6 +770,7 @@ const HONDURAS_INLAND_PROVINCE_IDS = new Set(
 const NICARAGUA_COASTAL_PROVINCE_IDS = new Set([
   "NIC-6", // Costa Caribe Norte / Atlántico Norte
   "NIC-2", // Costa Caribe Sur / Atlántico Sur
+  "NIC-1", // Rio San Juan
   "NIC-10", // Chinandega
   "NIC-7", // León
   "NIC-8", // Managua
@@ -1244,6 +1246,21 @@ for (const [a, b] of [...USA_LAND_EDGES, ...USA_MISSING_LAND_EDGES]) {
   const edgeKey = `${a}|${b}`;
   const reverseEdgeKey = `${b}|${a}`;
   if (USA_INVALID_LAND_EDGES.has(edgeKey) || USA_INVALID_LAND_EDGES.has(reverseEdgeKey)) continue;
+  (LAND_NEIGHBOR_OVERRIDES[a] ??= []).push(b);
+  (LAND_NEIGHBOR_OVERRIDES[b] ??= []).push(a);
+}
+
+// The generated Nicaragua graph isolated the two Caribbean autonomous regions
+// behind a single NIC-2 ↔ NIC-6 edge. Keep the generated neighbours, but add
+// the missing land bridges so armies can cross Nicaragua without being routed
+// into the overseas/transport fallback.
+const NICARAGUA_LAND_EDGES: readonly [string, string][] = [
+  ["NIC-1", "NIC-2"], // Rio San Juan ↔ Costa Caribe Sur
+  ["NIC-2", "NIC-16"], // Costa Caribe Sur ↔ Chontales
+  ["NIC-5", "NIC-6"], // Jinotega ↔ Costa Caribe Norte
+  ["NIC-6", "NIC-13"], // Costa Caribe Norte ↔ Matagalpa
+];
+for (const [a, b] of NICARAGUA_LAND_EDGES) {
   (LAND_NEIGHBOR_OVERRIDES[a] ??= []).push(b);
   (LAND_NEIGHBOR_OVERRIDES[b] ??= []).push(a);
 }

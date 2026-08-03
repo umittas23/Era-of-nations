@@ -38,3 +38,10 @@ Cuba, Jamaica, the Bahamas, Puerto Rico, Cayman Islands, and the represented sma
 **Why:** Island administrations have direct sea access even when generated coastline geometry is incomplete, but country-level naval checks also require a valid sea-zone mapping; Haiti’s Centre and the Dominican Republic’s inland provinces must remain excluded.
 
 **How to apply:** Keep small island codes in the shared fully-coastal rule and map each to a valid nearby sea zone in `getCoastalSeaZones`; for countries with multiple shores, keep province-specific coastline/port sets and province-to-zone mappings (for example Costa Rica’s Caribbean Limón and Pacific Puntarenas/Guanacaste, Panama’s Caribbean Colón/Bocas del Toro and Pacific provinces, Guatemala’s Caribbean Izabal and Pacific departments, Honduras’s Caribbean departments and Pacific Choluteca/Valle, or Nicaragua’s Caribbean Costa Caribe Norte/Sur and Pacific departments); then apply Haiti’s Centre exclusion and the Dominican Republic’s explicit coastal/inland sets so single-player and multiplayer use identical coast and harbour eligibility.
+
+## Nicaragua land graph
+Nicaragua’s generated graph disconnected the Caribbean autonomous regions from the rest of the country, so valid domestic moves could fall through to the generic “ship required” message. Rio San Juan is also an explicit Caribbean coastal/port province.
+
+**Why:** The generated `NIC-2 ↔ NIC-6` edge was insufficient to connect all 17 Nicaraguan provinces; land armies must be able to cross between both coasts and the interior without transport ships.
+
+**How to apply:** Preserve the generated graph, add symmetric land bridges for Rio San Juan–Costa Caribe Sur, Costa Caribe Sur–Chontales, Jinotega–Costa Caribe Norte, and Costa Caribe Norte–Matagalpa, and validate that every pair of Nicaraguan provinces has a land path.
