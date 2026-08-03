@@ -67,6 +67,10 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   ),
   // Jordan's only coast is Aqaba.
   "JOR-0": "SEA_GULF_AQABA",
+  // Costa Rica's Caribbean and Pacific coasts.
+  "CRI-2": "SEA_CARIBBEAN", // Limón
+  "CRI-3": "SEA_SE_PAC_NE",  // Puntarenas
+  "CRI-6": "SEA_SE_PAC_NE",  // Guanacaste
 };
 
 /**
@@ -138,6 +142,9 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   const jordanSeaZone = countryIso3 === "JOR"
     ? "SEA_GULF_AQABA"
     : null;
+  const costaRicaSeaZones = countryIso3 === "CRI"
+    ? new Set(["SEA_CARIBBEAN", "SEA_SE_PAC_NE"])
+    : null;
   const islandSeaZone = ISLAND_COUNTRY_SEA_ZONE_OVERRIDES[countryIso3] ?? null;
   // Country data uses ISO3 `ARE` for the United Arab Emirates, while older
   // generated sea-zone data used the alternate `UAE` code. Accept both until
@@ -149,6 +156,7 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
     sz.id === maldivesSeaZone ||
     sz.id === singaporeSeaZone ||
     sz.id === jordanSeaZone ||
+    costaRicaSeaZones?.has(sz.id) ||
     sz.id === islandSeaZone,
   );
 }
@@ -625,6 +633,22 @@ const CANADA_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Costa Rica's requested coastal provinces:
+// Caribbean: Limón
+// Pacific: Puntarenas, Guanacaste
+const COSTA_RICA_COASTAL_PROVINCE_IDS = new Set([
+  "CRI-2", // Limón
+  "CRI-3", // Puntarenas
+  "CRI-6", // Guanacaste
+]);
+const COSTA_RICA_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "CRI" &&
+      !COSTA_RICA_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -782,6 +806,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of UNITED_STATES_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of CANADA_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of CANADA_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of COSTA_RICA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of COSTA_RICA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) s.delete(id);
@@ -849,6 +875,8 @@ for (const id of UNITED_STATES_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.a
 for (const id of UNITED_STATES_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of CANADA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of CANADA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of COSTA_RICA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of COSTA_RICA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
