@@ -71,6 +71,15 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "CRI-2": "SEA_CARIBBEAN", // Limón
   "CRI-3": "SEA_SE_PAC_NE",  // Puntarenas
   "CRI-6": "SEA_SE_PAC_NE",  // Guanacaste
+  // Panama's Caribbean and Pacific coasts.
+  "PAN-0": "SEA_SE_PAC_NE", // Chiriquí
+  "PAN-1": "SEA_SE_PAC_NE", // Coclé
+  "PAN-2": "SEA_CARIBBEAN", // Colón
+  "PAN-4": "SEA_SE_PAC_NE", // Los Santos
+  "PAN-5": "SEA_SE_PAC_NE", // Panama
+  "PAN-6": "SEA_SE_PAC_NE", // Veraguas
+  "PAN-7": "SEA_SE_PAC_NE", // Darién
+  "PAN-9": "SEA_CARIBBEAN", // Bocas del Toro
 };
 
 /**
@@ -649,6 +658,27 @@ const COSTA_RICA_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Panama's requested coastal provinces:
+// Caribbean: Colón, Bocas del Toro
+// Pacific: Chiriquí, Coclé, Los Santos, Panama, Veraguas, Darién
+const PANAMA_COASTAL_PROVINCE_IDS = new Set([
+  "PAN-0", // Chiriquí
+  "PAN-1", // Coclé
+  "PAN-2", // Colón
+  "PAN-4", // Los Santos
+  "PAN-5", // Panama
+  "PAN-6", // Veraguas
+  "PAN-7", // Darién
+  "PAN-9", // Bocas del Toro
+]);
+const PANAMA_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "PAN" &&
+      !PANAMA_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -808,6 +838,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of CANADA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of COSTA_RICA_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of COSTA_RICA_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of PANAMA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of PANAMA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) s.delete(id);
@@ -877,6 +909,8 @@ for (const id of CANADA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of CANADA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of COSTA_RICA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of COSTA_RICA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of PANAMA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of PANAMA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
