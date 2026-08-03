@@ -597,6 +597,12 @@ const FULLY_COASTAL_COUNTRY_CODES = new Set([
   "KWT", // Kuwait
   "BRN", // Brunei
   "TLS", // Timor-Leste
+  "CUB", // Cuba
+  "JAM", // Jamaica
+  "BHS", // Bahamas
+  "HTI", // Haiti
+  "DOM", // Dominican Republic
+  "PRI", // Puerto Rico
 ]);
 const FULLY_COASTAL_PROVINCE_IDS = new Set(
   (provincesData as ProvinceStatic[])

@@ -30,3 +30,11 @@ Movement arrows must derive their displayed land route from the same live army `
 **Why:** Live refs update before React commits, so independently rendered path lines can disagree with the moving army during route changes.
 
 **How to apply:** When changing army movement or interpolation, keep token position, target interpolation, and dashed route on the live armies ref; hide the arrow immediately when the live order is no longer a move.
+
+## Caribbean island administrations
+
+Cuba, Jamaica, the Bahamas, Haiti, the Dominican Republic, and Puerto Rico treat every represented administrative unit as coastal and port-capable.
+
+**Why:** These territories are island administrations, so every province/department has direct sea access even when generated coastline geometry is incomplete or the unit is a small island region.
+
+**How to apply:** Keep these country codes in the shared fully-coastal rule so single-player and multiplayer use identical coast and harbour eligibility.
