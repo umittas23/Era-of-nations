@@ -79,7 +79,11 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "PAN-5": "SEA_SE_PAC_NE", // Panama
   "PAN-6": "SEA_SE_PAC_NE", // Veraguas
   "PAN-7": "SEA_SE_PAC_NE", // Darién
+  "PAN-3": "SEA_CARIBBEAN", // Herrera
+  "PAN-8": "SEA_CARIBBEAN", // Kuna Yala
   "PAN-9": "SEA_CARIBBEAN", // Bocas del Toro
+  "PAN-10": "SEA_CARIBBEAN", // Ngöbe Buglé
+  "PAN-11": "SEA_CARIBBEAN", // Emberá
 };
 
 /**
@@ -669,7 +673,11 @@ const PANAMA_COASTAL_PROVINCE_IDS = new Set([
   "PAN-5", // Panama
   "PAN-6", // Veraguas
   "PAN-7", // Darién
+  "PAN-3", // Herrera
+  "PAN-8", // Kuna Yala
   "PAN-9", // Bocas del Toro
+  "PAN-10", // Ngöbe Buglé
+  "PAN-11", // Emberá
 ]);
 const PANAMA_INLAND_PROVINCE_IDS = new Set(
   (provincesData as ProvinceStatic[])
