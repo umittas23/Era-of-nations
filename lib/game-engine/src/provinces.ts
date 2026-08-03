@@ -91,6 +91,7 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "GTM-10": "SEA_SE_PAC_NE", // Suchitepéquez
   "GTM-8": "SEA_SE_PAC_NE", // Escuintla
   "GTM-15": "SEA_SE_PAC_NE", // Santa Rosa
+  "GTM-19": "SEA_SE_PAC_NE", // Jutiapa
 };
 
 /**
@@ -708,6 +709,7 @@ const GUATEMALA_COASTAL_PROVINCE_IDS = new Set([
   "GTM-10", // Suchitepéquez
   "GTM-8", // Escuintla
   "GTM-15", // Santa Rosa
+  "GTM-19", // Jutiapa
 ]);
 const GUATEMALA_INLAND_PROVINCE_IDS = new Set(
   (provincesData as ProvinceStatic[])
