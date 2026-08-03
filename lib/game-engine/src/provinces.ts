@@ -84,6 +84,13 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "PAN-9": "SEA_CARIBBEAN", // Bocas del Toro
   "PAN-10": "SEA_CARIBBEAN", // Ngöbe Buglé
   "PAN-11": "SEA_CARIBBEAN", // Emberá
+  // Guatemala's Caribbean and Pacific coasts.
+  "GTM-16": "SEA_CARIBBEAN", // Izabal
+  "GTM-5": "SEA_SE_PAC_NE", // San Marcos
+  "GTM-4": "SEA_SE_PAC_NE", // Retalhuleu
+  "GTM-10": "SEA_SE_PAC_NE", // Suchitepéquez
+  "GTM-8": "SEA_SE_PAC_NE", // Escuintla
+  "GTM-15": "SEA_SE_PAC_NE", // Santa Rosa
 };
 
 /**
@@ -158,6 +165,9 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   const costaRicaSeaZones = countryIso3 === "CRI"
     ? new Set(["SEA_CARIBBEAN", "SEA_SE_PAC_NE"])
     : null;
+  const guatemalaSeaZones = countryIso3 === "GTM"
+    ? new Set(["SEA_CARIBBEAN", "SEA_SE_PAC_NE"])
+    : null;
   const islandSeaZone = ISLAND_COUNTRY_SEA_ZONE_OVERRIDES[countryIso3] ?? null;
   // Country data uses ISO3 `ARE` for the United Arab Emirates, while older
   // generated sea-zone data used the alternate `UAE` code. Accept both until
@@ -170,6 +180,7 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
     sz.id === singaporeSeaZone ||
     sz.id === jordanSeaZone ||
     costaRicaSeaZones?.has(sz.id) ||
+    guatemalaSeaZones?.has(sz.id) ||
     sz.id === islandSeaZone,
   );
 }
@@ -687,6 +698,25 @@ const PANAMA_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Guatemala's requested coastal departments:
+// Caribbean: Izabal
+// Pacific: San Marcos, Retalhuleu, Suchitepéquez, Escuintla, Santa Rosa
+const GUATEMALA_COASTAL_PROVINCE_IDS = new Set([
+  "GTM-16", // Izabal
+  "GTM-5", // San Marcos
+  "GTM-4", // Retalhuleu
+  "GTM-10", // Suchitepéquez
+  "GTM-8", // Escuintla
+  "GTM-15", // Santa Rosa
+]);
+const GUATEMALA_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "GTM" &&
+      !GUATEMALA_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -848,6 +878,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of COSTA_RICA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of PANAMA_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of PANAMA_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of GUATEMALA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of GUATEMALA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) s.delete(id);
@@ -919,6 +951,8 @@ for (const id of COSTA_RICA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(
 for (const id of COSTA_RICA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of PANAMA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of PANAMA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of GUATEMALA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of GUATEMALA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
