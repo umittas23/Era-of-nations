@@ -1385,6 +1385,70 @@ for (const [a, b] of NICARAGUA_LAND_EDGES) {
   (LAND_NEIGHBOR_OVERRIDES[b] ??= []).push(a);
 }
 
+// The generated Brazil graph contains many disconnected fragments, so
+// domestic army movement can incorrectly fall through to the overseas
+// transport fallback. Add the missing symmetric state-border connections
+// while preserving generated cross-border neighbours.
+const BRAZIL_LAND_EDGES: readonly [string, string][] = [
+  // North and Amazon basin
+  ["BRA-3", "BRA-4"], // Acre — Amazonas
+  ["BRA-3", "BRA-7"], // Acre — Rondônia
+  ["BRA-4", "BRA-7"], // Amazonas — Rondônia
+  ["BRA-4", "BRA-12"], // Amazonas — Mato Grosso
+  ["BRA-4", "BRA-25"], // Amazonas — Roraima
+  ["BRA-4", "BRA-6"], // Amazonas — Pará
+  ["BRA-7", "BRA-12"], // Rondônia — Mato Grosso
+  ["BRA-6", "BRA-26"], // Pará — Amapá
+  ["BRA-6", "BRA-25"], // Pará — Roraima
+  ["BRA-6", "BRA-12"], // Pará — Mato Grosso
+  ["BRA-6", "BRA-8"], // Pará — Tocantins
+  ["BRA-6", "BRA-5"], // Pará — Maranhão
+  // Central and northeast
+  ["BRA-12", "BRA-8"], // Mato Grosso — Tocantins
+  ["BRA-12", "BRA-0"], // Mato Grosso — Goiás
+  ["BRA-12", "BRA-10"], // Mato Grosso — Mato Grosso do Sul
+  ["BRA-8", "BRA-0"], // Tocantins — Goiás
+  ["BRA-8", "BRA-5"], // Tocantins — Maranhão
+  ["BRA-8", "BRA-17"], // Tocantins — Piauí
+  ["BRA-8", "BRA-19"], // Tocantins — Bahia
+  ["BRA-5", "BRA-17"], // Maranhão — Piauí
+  ["BRA-17", "BRA-16"], // Piauí — Ceará
+  ["BRA-17", "BRA-2"], // Piauí — Pernambuco
+  ["BRA-17", "BRA-19"], // Piauí — Bahia
+  ["BRA-16", "BRA-23"], // Ceará — Rio Grande do Norte
+  ["BRA-16", "BRA-21"], // Ceará — Paraíba
+  ["BRA-16", "BRA-2"], // Ceará — Pernambuco
+  ["BRA-23", "BRA-21"], // Rio Grande do Norte — Paraíba
+  ["BRA-21", "BRA-2"], // Paraíba — Pernambuco
+  ["BRA-2", "BRA-18"], // Pernambuco — Alagoas
+  ["BRA-2", "BRA-19"], // Pernambuco — Bahia
+  ["BRA-18", "BRA-24"], // Alagoas — Sergipe
+  ["BRA-18", "BRA-19"], // Alagoas — Bahia
+  ["BRA-24", "BRA-19"], // Sergipe — Bahia
+  // Southeast and south
+  ["BRA-19", "BRA-0"], // Bahia — Goiás
+  ["BRA-19", "BRA-11"], // Bahia — Minas Gerais
+  ["BRA-19", "BRA-20"], // Bahia — Espírito Santo
+  ["BRA-0", "BRA-9"], // Goiás — Distrito Federal
+  ["BRA-0", "BRA-11"], // Goiás — Minas Gerais
+  ["BRA-0", "BRA-10"], // Goiás — Mato Grosso do Sul
+  ["BRA-11", "BRA-10"], // Minas Gerais — Mato Grosso do Sul
+  ["BRA-11", "BRA-1"], // Minas Gerais — São Paulo
+  ["BRA-11", "BRA-22"], // Minas Gerais — Rio de Janeiro
+  ["BRA-11", "BRA-20"], // Minas Gerais — Espírito Santo
+  ["BRA-10", "BRA-1"], // Mato Grosso do Sul — São Paulo
+  ["BRA-10", "BRA-14"], // Mato Grosso do Sul — Paraná
+  ["BRA-1", "BRA-22"], // São Paulo — Rio de Janeiro
+  ["BRA-1", "BRA-14"], // São Paulo — Paraná
+  ["BRA-22", "BRA-20"], // Rio de Janeiro — Espírito Santo
+  ["BRA-14", "BRA-15"], // Paraná — Santa Catarina
+  ["BRA-15", "BRA-13"], // Santa Catarina — Rio Grande do Sul
+];
+for (const [a, b] of BRAZIL_LAND_EDGES) {
+  (LAND_NEIGHBOR_OVERRIDES[a] ??= []).push(b);
+  (LAND_NEIGHBOR_OVERRIDES[b] ??= []).push(a);
+}
+
 // Clean authoritative state-border graph. The generated/legacy correction
 // above is intentionally not used for USA entries: it contained incomplete
 // and historical one-off fixes. Non-USA neighbours (Canada and Mexico) remain

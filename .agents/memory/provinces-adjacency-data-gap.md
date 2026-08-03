@@ -24,3 +24,11 @@ Script (`python3`) using TopoJSON centroid proximity (1.2° Euclidean threshold)
 - If a future province update resets neighbors[], re-run the centroid proximity script
 - 163 true-island provinces legitimately have empty neighbors — do not try to fix them
 - The 1.2° threshold was calibrated for Armenia's province sizes; may be too loose for very small countries (adds many neighbors) but doesn't break gameplay
+
+## Brazil-specific note
+Brazil's generated state graph can contain multiple disconnected domestic fragments even when most
+states have non-empty `neighbors[]`. If same-country Brazilian movement reports `no_land_route`,
+check the explicit symmetric Brazil state-border override before changing transport or sea logic.
+
+**Why:** The misleading ship-required fallback is triggered by missing land connectivity, not by
+the destination state's coastal or port status.
