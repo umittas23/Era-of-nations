@@ -27,3 +27,4 @@
 - [Complete province coverage](complete-province-coverage.md) — keep every admin-1 geometry represented in the shared engine province registry.
 - [Map screen edge controls](map-screen-edge-controls.md) — use direct fixed screen positioning for controls that must stay at the viewport edge.
 - [Land hit-test before sea fallback](land-hit-test-sea-fallback.md) — only resolve ocean targets after exact land-mask validation; protect tiny corrected coastal provinces from display merging.
+- [Movement visual segment synchronization](movement-visual-sync.md) — replay skipped fast-unit land segments so live army tokens and route arrows stay on the same path.

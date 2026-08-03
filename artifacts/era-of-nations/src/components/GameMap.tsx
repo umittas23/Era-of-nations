@@ -1948,6 +1948,21 @@ export function GameMap({
     x: number;                  // captured display x at departure start
     y: number;                  // captured display y at departure start
   }>>(new Map());
+  /**
+   * Visual replay for authoritative updates that consume more than one land
+   * province in a single engine call.  The authoritative army is already at
+   * the last consumed province, but the canvas must still render the skipped
+   * intermediate legs in order instead of cutting directly to the new path[0].
+   */
+  const armyVisualRouteRef = useRef<Map<string, {
+    routeIds: string[];
+    segmentIndex: number;
+  }>>(new Map());
+  const armyLiveSnapshotRef = useRef<Map<string, {
+    provinceId: string;
+    orderType: ArmyState["order"]["type"];
+    path: string[];
+  }>>(new Map());
   /** Timestamp of the previous drawDynamic call, for delta-time LERP. */
   const lastDrawTimeRef = useRef<number>(0);
 
@@ -2763,16 +2778,18 @@ export function GameMap({
         let tx = t.baseX, ty = t.baseY;
 
         const dep = snap.clientArmyDeparturesRef?.current?.get(t.army.id);
-
-        // ── Departure origin: capture visual position + high-res start time ──────
-        // On the FIRST frame of each new departure (new stepStartWallTime), record:
-        //   • The army's current display position — prevents snap-back to centroid
-        //   • A performance.now()-based perfStepStart — sub-ms timing precision
-        // Subsequent frames for the same departure reuse the stored origin.
+        if (!dep || liveArmy?.order.type !== "move") {
+          // A replay buffer belongs to one active movement departure. Never
+          // let it survive a completed/held order and draw an obsolete arrow.
+          armyVisualRouteRef.current.delete(t.army.id);
+        }
+        // Capture the departure origin before evaluating a possible visual
+        // catch-up route. A catch-up can be discovered on the first frame
+        // after a worker/network update, so it must use the same origin record
+        // as the normal command-driven animation path.
         let depOrigin = dep ? armyDepartureOriginRef.current.get(t.army.id) : undefined;
         if (dep && (!depOrigin || depOrigin.stepStartWallTime !== dep.stepStartWallTime)) {
           const prevDisplay = armyDisplayRef.current.get(t.army.id);
-          // Convert wall-clock departure time to performance.now() domain for sub-ms precision
           const perfStepStart = frameNow - (Date.now() - dep.stepStartWallTime);
           depOrigin = {
             stepStartWallTime: dep.stepStartWallTime,
@@ -2781,6 +2798,99 @@ export function GameMap({
             y: prevDisplay?.y ?? t.baseY,
           };
           armyDepartureOriginRef.current.set(t.army.id, depOrigin);
+        }
+        let visualCatchup: {
+          from: { x: number; y: number };
+          to: { x: number; y: number };
+          progress: number;
+        } | null = null;
+
+        // The live ref can advance from A to C in one authoritative update
+        // while the previous frame still showed A and the React snapshot has
+        // not committed C yet. Reconstruct A → B → C from the previous live
+        // order so the token visibly follows every land segment.
+        if (liveArmy?.order.type === "move") {
+          const previousLive = armyLiveSnapshotRef.current.get(t.army.id);
+          if (
+            previousLive?.orderType === "move" &&
+            previousLive.provinceId !== liveArmy.provinceId &&
+            !isSeaZone(previousLive.provinceId) &&
+            !isSeaZone(liveArmy.provinceId)
+          ) {
+            const previousRoute = [previousLive.provinceId, ...previousLive.path];
+            const arrivedAt = previousRoute.indexOf(liveArmy.provinceId);
+            const consumedRoute = arrivedAt >= 0
+              ? previousRoute.slice(0, arrivedAt + 1)
+              : [previousLive.provinceId, liveArmy.provinceId];
+            const dedupedRoute = consumedRoute.filter(
+              (provinceId, index) => index === 0 || provinceId !== consumedRoute[index - 1],
+            );
+            // A normal A → B crossing is already handled by the regular
+            // departure animation. Only create a replay buffer when at least
+            // one intermediate province was consumed (A → B → C).
+            if (dedupedRoute.length >= 3 && dep) {
+              const existingCatchup = armyVisualRouteRef.current.get(t.army.id);
+              const routeChanged = !existingCatchup ||
+                existingCatchup.routeIds.join("|") !== dedupedRoute.join("|");
+              if (routeChanged) {
+                armyVisualRouteRef.current.set(t.army.id, {
+                  routeIds: dedupedRoute,
+                  segmentIndex: 0,
+                });
+              }
+            }
+          }
+        }
+        const activeVisualRoute = armyVisualRouteRef.current.get(t.army.id);
+        if (activeVisualRoute) {
+          const segmentDurationMs = dep?.stepDurationMs ?? snap.tickDurationMs;
+          const firstPoint = activeVisualRoute.routeIds[0]
+            ? snap.provinceCentroidMap?.get(activeVisualRoute.routeIds[0])
+            : undefined;
+          const nextPoint = activeVisualRoute.routeIds[activeVisualRoute.segmentIndex + 1]
+            ? snap.provinceCentroidMap?.get(activeVisualRoute.routeIds[activeVisualRoute.segmentIndex + 1]!)
+            : undefined;
+          const elapsedSteps = dep
+            ? Math.max(0, (frameNow - (
+              armyDepartureOriginRef.current.get(t.army.id)?.perfStepStart ?? frameNow
+            )) / segmentDurationMs)
+            : 0;
+          const segmentIndex = Math.min(
+            activeVisualRoute.routeIds.length - 2,
+            Math.floor(elapsedSteps),
+          );
+          activeVisualRoute.segmentIndex = Math.max(0, segmentIndex);
+          const fromPoint = activeVisualRoute.segmentIndex === 0
+            ? (armyDisplayRef.current.get(t.army.id) ?? firstPoint)
+            : snap.provinceCentroidMap?.get(activeVisualRoute.routeIds[activeVisualRoute.segmentIndex]);
+          const toPoint = snap.provinceCentroidMap?.get(
+            activeVisualRoute.routeIds[activeVisualRoute.segmentIndex + 1]!,
+          ) ?? nextPoint;
+          if (fromPoint && toPoint && elapsedSteps < activeVisualRoute.routeIds.length - 1) {
+            visualCatchup = {
+              from: fromPoint,
+              to: toPoint,
+              progress: Math.min(1, Math.max(0, elapsedSteps - activeVisualRoute.segmentIndex)),
+            };
+          } else if (liveArmy && !isSeaZone(liveArmy.provinceId)) {
+            // All skipped legs have been replayed. Start the authoritative
+            // current step from its real province centre without a snap-back.
+            const currentPoint = snap.provinceCentroidMap?.get(liveArmy.provinceId);
+            if (currentPoint && dep) {
+              const newOrigin = {
+                stepStartWallTime: dep.stepStartWallTime,
+                perfStepStart: frameNow,
+                x: currentPoint.x,
+                y: currentPoint.y,
+              };
+              // Keep the local value in sync too: this draw must use the
+              // same origin instead of falling through with the old elapsed
+              // departure time.
+              depOrigin = newOrigin;
+              armyDepartureOriginRef.current.set(t.army.id, newOrigin);
+            }
+            armyVisualRouteRef.current.delete(t.army.id);
+          }
         }
 
         // ── Compute liveStep ──────────────────────────────────────────────────────
@@ -2821,6 +2931,11 @@ export function GameMap({
           } else {
             tx = p1.x; ty = p1.y;
           }
+        } else if (visualCatchup) {
+          tx = visualCatchup.from.x +
+            (visualCatchup.to.x - visualCatchup.from.x) * visualCatchup.progress;
+          ty = visualCatchup.from.y +
+            (visualCatchup.to.y - visualCatchup.from.y) * visualCatchup.progress;
         } else if (dep && depOrigin && (t.army.order.type === "move" || t.army.order.type === "retreat" ||
             liveArmy?.order?.type === "move" || liveArmy?.order?.type === "retreat")) {
           // ── Command-driven path (host + non-host multiplayer, also retreat) ────
@@ -2843,6 +2958,34 @@ export function GameMap({
           const effTy = liveTargetC?.y ?? t.targetY;
 
           if (effTx !== null && effTy !== null) {
+            // A fast army can cross more than one province in one
+            // authoritative update (the engine consumes multiple completed
+            // path steps in one call). In that window the React snapshot still
+            // describes the old province, while liveArmy.provinceId already
+            // points at the new one. Starting from depOrigin in that case
+            // makes the token cut from the old province straight to the new
+            // path[0], which looks like it ignored the displayed arrow.
+            //
+            // Re-anchor the departure to the live province centroid whenever
+            // the authoritative province has advanced. Keep that correction in
+            // the origin ref so the next React commit cannot snap it back to
+            // the stale pre-crossing origin.
+            const liveProvinceChanged = !!(
+              liveArmy &&
+              liveArmy.provinceId !== t.army.provinceId
+            );
+            const liveProvinceC = liveProvinceChanged && !isSeaZone(liveArmy!.provinceId)
+              ? snap.provinceCentroidMap?.get(liveArmy!.provinceId)
+              : undefined;
+            if (liveProvinceC && depOrigin) {
+              depOrigin = {
+                ...depOrigin,
+                x: liveProvinceC.x,
+                y: liveProvinceC.y,
+              };
+              armyDepartureOriginRef.current.set(t.army.id, depOrigin);
+            }
+
             const ox = depOrigin.x;
             const oy = depOrigin.y;
             const liveNavRoute = liveArmy && liveIsMove && isNavalArmy(liveArmy) &&
@@ -2927,6 +3070,19 @@ export function GameMap({
         nextDisplay.push({ army: t.army, hc: t.hc, x, y,
           isPlayer: t.isPlayer, isEnemy: t.isEnemy,
           stackIndex: t.stackIndex, stackTotal: t.stackTotal });
+
+        if (liveArmy) {
+          const liveOrder = liveArmy.order;
+          armyLiveSnapshotRef.current.set(t.army.id, {
+            provinceId: liveArmy.provinceId,
+            orderType: liveOrder.type,
+            path: liveOrder.type === "move"
+              ? [...liveOrder.path]
+              : liveOrder.type === "retreat"
+                ? [...(liveOrder.path ?? [])]
+                : [],
+          });
+        }
       }
       armyRenderDataRef.current = nextDisplay;
 
@@ -2935,6 +3091,8 @@ export function GameMap({
         const live = new Set(snap.armyTargets.map((t) => t.army.id));
         for (const id of armyDisplayRef.current.keys()) if (!live.has(id)) armyDisplayRef.current.delete(id);
         for (const id of armyDepartureOriginRef.current.keys()) if (!live.has(id)) armyDepartureOriginRef.current.delete(id);
+        for (const id of armyVisualRouteRef.current.keys()) if (!live.has(id)) armyVisualRouteRef.current.delete(id);
+        for (const id of armyLiveSnapshotRef.current.keys()) if (!live.has(id)) armyLiveSnapshotRef.current.delete(id);
       }
     }
 
@@ -2984,6 +3142,31 @@ export function GameMap({
         if (liveLineArmy && liveLineArmy.order.type !== "move") continue;
 
         let linePoints = line.points;
+        let lineStartIndex = 1;
+        const visualRoute = armyVisualRouteRef.current.get(line.armyId);
+        if (visualRoute) {
+          const visualRouteIds = [...visualRoute.routeIds];
+          // Keep the eventual destination visible while the token replays
+          // skipped segments. The live order starts at the last province in
+          // visualRouteIds, so append its remaining path without duplicating
+          // that junction.
+          if (liveLineArmy?.order.type === "move") {
+            const lastVisualId = visualRouteIds[visualRouteIds.length - 1];
+            const remainingPath = liveLineArmy.order.path;
+            const junctionIndex = remainingPath.indexOf(lastVisualId ?? "");
+            const remainingIds = junctionIndex >= 0
+              ? remainingPath.slice(junctionIndex)
+              : remainingPath;
+            visualRouteIds.push(...remainingIds);
+          }
+          const visualPoints = visualRouteIds
+            .map((provinceId) => snap.provinceCentroidMap?.get(provinceId))
+            .filter((point): point is { x: number; y: number } => !!point);
+          if (visualPoints.length >= 2) {
+            linePoints = visualPoints;
+            lineStartIndex = Math.min(visualRoute.segmentIndex + 1, visualPoints.length - 1);
+          }
+        }
         if (
           liveLineArmy &&
           liveLineArmy.order.type === "move" &&
@@ -2998,7 +3181,7 @@ export function GameMap({
                   .filter((point): point is { x: number; y: number } => !!point),
               ]
             : [];
-          if (livePoints.length >= 2) linePoints = livePoints;
+          if (livePoints.length >= 2 && !visualRoute) linePoints = livePoints;
         }
 
         if (linePoints.length < 2) continue;
@@ -3014,7 +3197,7 @@ export function GameMap({
         const startPt = armyPosMap.get(line.armyId) ?? linePoints[0]!;
         ctx.beginPath();
         ctx.moveTo(startPt.x, startPt.y);
-        for (let i = 1; i < linePoints.length; i++) ctx.lineTo(linePoints[i]!.x, linePoints[i]!.y);
+        for (let i = lineStartIndex; i < linePoints.length; i++) ctx.lineTo(linePoints[i]!.x, linePoints[i]!.y);
         ctx.stroke();
         ctx.setLineDash([]);
 

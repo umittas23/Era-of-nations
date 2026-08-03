@@ -699,7 +699,16 @@ function landAdjacency(): Map<string, Set<string>> {
   const adj = new Map<string, Set<string>>();
   for (const p of PROVINCES) {
     if (!adj.has(p.id)) adj.set(p.id, new Set());
-    for (const n of p.neighbors) adj.get(p.id)!.add(n);
+    // Coastal provinces also list their adjacent sea zones in `neighbors` so
+    // naval/transport logic can use the same province registry. Those virtual
+    // nodes must never enter a land-army BFS: otherwise a normal army can be
+    // routed through an ocean node and then appear to take a completely
+    // different route from the dashed movement arrow.
+    for (const n of p.neighbors) {
+      if (!isSeaZone(n) && PROVINCES_BY_ID.has(n)) {
+        adj.get(p.id)!.add(n);
+      }
+    }
   }
   return adj;
 }
@@ -903,6 +912,10 @@ export function findLandPath(fromId: string, toId: string): string[] | null {
     const path = queue.shift()!;
     const last = path[path.length - 1]!;
     for (const next of adj.get(last) ?? []) {
+        // Defensive guard for stale/corrupt adjacency data. Land paths may
+        // contain land provinces only, even if a source record includes a
+        // virtual SEA_* neighbour.
+        if (isSeaZone(next) || !PROVINCES_BY_ID.has(next)) continue;
       if (visited.has(next)) continue;
       if (next === toId) { result = [...path, next]; break; }
       visited.add(next);
