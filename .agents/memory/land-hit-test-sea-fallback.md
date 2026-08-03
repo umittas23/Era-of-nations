@@ -33,8 +33,8 @@ Movement arrows must derive their displayed land route from the same live army `
 
 ## Caribbean island administrations
 
-Cuba, Jamaica, the Bahamas, Haiti, the Dominican Republic, and Puerto Rico treat every represented administrative unit as coastal and port-capable.
+Cuba, Jamaica, the Bahamas, Haiti, and Puerto Rico treat every represented administrative unit as coastal and port-capable. The Dominican Republic is the exception: only its explicitly requested 17 coastal provinces are coastal and port-capable.
 
-**Why:** These territories are island administrations, so every province/department has direct sea access even when generated coastline geometry is incomplete or the unit is a small island region.
+**Why:** The island administrations have direct sea access even when generated coastline geometry is incomplete, while the Dominican Republic also contains inland provinces that must remain excluded.
 
-**How to apply:** Keep these country codes in the shared fully-coastal rule so single-player and multiplayer use identical coast and harbour eligibility.
+**How to apply:** Keep the five island codes in the shared fully-coastal rule, and apply the Dominican Republic’s explicit coastal/inland sets after that rule so single-player and multiplayer use identical coast and harbour eligibility.

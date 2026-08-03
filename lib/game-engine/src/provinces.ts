@@ -601,12 +601,45 @@ const FULLY_COASTAL_COUNTRY_CODES = new Set([
   "JAM", // Jamaica
   "BHS", // Bahamas
   "HTI", // Haiti
-  "DOM", // Dominican Republic
   "PRI", // Puerto Rico
 ]);
 const FULLY_COASTAL_PROVINCE_IDS = new Set(
   (provincesData as ProvinceStatic[])
     .filter((province) => FULLY_COASTAL_COUNTRY_CODES.has(province.countryIso3))
+    .map((province) => province.id),
+);
+// Dominican Republic coastal provinces requested by region:
+// North Atlantic: Monte Cristi, Puerto Plata, Espaillat,
+//                 María Trinidad Sánchez, Samaná
+// East/Northeast: Hato Mayor, El Seibo, La Altagracia
+// South Caribbean: La Romana, San Pedro de Macorís, Santo Domingo,
+//                  Distrito Nacional, San Cristóbal, Peravia, Azua,
+//                  Barahona, Pedernales
+const DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS = new Set([
+  "DOM-7",  // Monte Cristi
+  "DOM-8",  // Puerto Plata
+  "DOM-10", // Espaillat
+  "DOM-25", // María Trinidad Sánchez
+  "DOM-26", // Samaná
+  "DOM-23", // Hato Mayor
+  "DOM-29", // El Seibo
+  "DOM-30", // La Altagracia
+  "DOM-31", // La Romana
+  "DOM-6",  // San Pedro de Macorís
+  "DOM-4",  // Santo Domingo
+  "DOM-28", // Distrito Nacional
+  "DOM-27", // San Cristóbal
+  "DOM-20", // Peravia
+  "DOM-17", // Azua
+  "DOM-13", // Barahona
+  "DOM-16", // Pedernales
+]);
+const DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "DOM" &&
+      !DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS.has(province.id)
+    )
     .map((province) => province.id),
 );
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
@@ -657,6 +690,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of CANADA_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of CANADA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of JAPAN_PORT_PROVINCE_IDS) s.add(id);
   for (const province of ALL_DATA_PROVINCES) {
@@ -721,6 +756,8 @@ for (const id of UNITED_STATES_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.de
 for (const id of CANADA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of CANADA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.
