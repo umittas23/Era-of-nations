@@ -109,6 +109,15 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "NIC-8": "SEA_SE_PAC_NE", // Managua
   "NIC-3": "SEA_SE_PAC_NE", // Carazo
   "NIC-0": "SEA_SE_PAC_NE", // Rivas
+  // El Salvador's Pacific coast.
+  "SLV-0": "SEA_SE_PAC_NE", // Ahuachapán
+  "SLV-5": "SEA_SE_PAC_NE", // Sonsonate
+  "SLV-3": "SEA_SE_PAC_NE", // La Libertad
+  "SLV-4": "SEA_SE_PAC_NE", // La Paz
+  "SLV-10": "SEA_SE_PAC_NE", // San Vicente
+  "SLV-11": "SEA_SE_PAC_NE", // Usulután
+  "SLV-9": "SEA_SE_PAC_NE", // San Miguel
+  "SLV-7": "SEA_SE_PAC_NE", // La Unión
 };
 
 /**
@@ -192,6 +201,9 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   const nicaraguaSeaZones = countryIso3 === "NIC"
     ? new Set(["SEA_CARIBBEAN", "SEA_SE_PAC_NE"])
     : null;
+  const elSalvadorSeaZones = countryIso3 === "SLV"
+    ? new Set(["SEA_SE_PAC_NE"])
+    : null;
   const islandSeaZone = ISLAND_COUNTRY_SEA_ZONE_OVERRIDES[countryIso3] ?? null;
   // Country data uses ISO3 `ARE` for the United Arab Emirates, while older
   // generated sea-zone data used the alternate `UAE` code. Accept both until
@@ -207,6 +219,7 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
     guatemalaSeaZones?.has(sz.id) ||
     hondurasSeaZones?.has(sz.id) ||
     nicaraguaSeaZones?.has(sz.id) ||
+    elSalvadorSeaZones?.has(sz.id) ||
     sz.id === islandSeaZone,
   );
 }
@@ -785,6 +798,27 @@ const NICARAGUA_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// El Salvador's requested Pacific coastal departments:
+// Ahuachapán, Sonsonate, La Libertad, La Paz, San Vicente, Usulután,
+// San Miguel, La Unión
+const EL_SALVADOR_COASTAL_PROVINCE_IDS = new Set([
+  "SLV-0", // Ahuachapán
+  "SLV-5", // Sonsonate
+  "SLV-3", // La Libertad
+  "SLV-4", // La Paz
+  "SLV-10", // San Vicente
+  "SLV-11", // Usulután
+  "SLV-9", // San Miguel
+  "SLV-7", // La Unión
+]);
+const EL_SALVADOR_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "SLV" &&
+      !EL_SALVADOR_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -952,6 +986,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of HONDURAS_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of NICARAGUA_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of NICARAGUA_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of EL_SALVADOR_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of EL_SALVADOR_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) s.delete(id);
@@ -1029,6 +1065,8 @@ for (const id of HONDURAS_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id
 for (const id of HONDURAS_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of NICARAGUA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of NICARAGUA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of EL_SALVADOR_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of EL_SALVADOR_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
