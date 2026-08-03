@@ -602,6 +602,59 @@ const FULLY_COASTAL_COUNTRY_CODES = new Set([
   "BHS", // Bahamas
   "HTI", // Haiti
   "PRI", // Puerto Rico
+  // Small island countries and island administrations: every represented
+  // administrative unit has direct sea access for harbour construction.
+  "ABW", // Aruba
+  "AIA", // Anguilla
+  "ASM", // American Samoa
+  "ATC", // Ashmore and Cartier Islands
+  "ATG", // Antigua and Barbuda
+  "BLM", // Saint Barthélemy
+  "BMU", // Bermuda
+  "BRB", // Barbados
+  "CLP", // Clipperton Island
+  "COK", // Cook Islands
+  "COM", // Comoros
+  "CUW", // Curaçao
+  "CYM", // Cayman Islands
+  "DMA", // Dominica
+  "FJI", // Fiji
+  "FLK", // Falkland Islands
+  "FSM", // Micronesia
+  "GRD", // Grenada
+  "GUM", // Guam
+  "HMD", // Heard Island and McDonald Islands
+  "IOA", // Cocos (Keeling) Islands and Christmas Island
+  "IOT", // British Indian Ocean Territory
+  "KIR", // Kiribati
+  "KNA", // Saint Kitts and Nevis
+  "LCA", // Saint Lucia
+  "MAF", // Saint Martin
+  "MHL", // Marshall Islands
+  "MNP", // Northern Mariana Islands
+  "MSR", // Montserrat
+  "NIU", // Niue
+  "NFK", // Norfolk Island
+  "NRU", // Nauru
+  "PCN", // Pitcairn Islands
+  "PLW", // Palau
+  "PYF", // French Polynesia
+  "SHN", // Saint Helena, Ascension and Tristan da Cunha
+  "SLB", // Solomon Islands
+  "SPM", // Saint Pierre and Miquelon
+  "STP", // São Tomé and Príncipe
+  "SXM", // Sint Maarten
+  "TCA", // Turks and Caicos Islands
+  "TON", // Tonga
+  "TTO", // Trinidad and Tobago
+  "TUV", // Tuvalu
+  "UMI", // United States Minor Outlying Islands
+  "VCT", // Saint Vincent and the Grenadines
+  "VGB", // British Virgin Islands
+  "VIR", // U.S. Virgin Islands
+  "VUT", // Vanuatu
+  "WLF", // Wallis and Futuna
+  "WSM", // Samoa
 ]);
 const FULLY_COASTAL_PROVINCE_IDS = new Set(
   (provincesData as ProvinceStatic[])
