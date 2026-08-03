@@ -24,3 +24,9 @@ Canada's coastal rule is also explicit in the shared engine: Manitoba, Ontario, 
 Canada's internal movement uses an explicit symmetric 13-province land graph; generated Canadian adjacency omitted borders and caused `no_land_route` to surface as the misleading ship-required message.
 
 **Why:** Canada’s generated admin-1 graph split the country into disconnected components, so land armies could not cross between valid Canadian provinces.
+
+Movement arrows must derive their displayed land route from the same live army `order.path` used by animation, not only from the React snapshot; otherwise the arrow can show a stale route while the army follows a newer order.
+
+**Why:** Live refs update before React commits, so independently rendered path lines can disagree with the moving army during route changes.
+
+**How to apply:** When changing army movement or interpolation, keep token position, target interpolation, and dashed route on the live armies ref; hide the arrow immediately when the live order is no longer a move.

@@ -2975,7 +2975,33 @@ export function GameMap({
       for (const item of armyRenderDataRef.current) armyPosMap.set(item.army.id, { x: item.x, y: item.y });
 
       for (const line of snap.visibleArmyPathLines) {
-        if (line.points.length < 2) continue;
+        // The React `armies` snapshot can lag behind the live simulation ref by
+        // one or more frames. The token animation already follows
+        // `armiesRef.current`; build the land route from that same live order so
+        // the dashed arrow never shows a stale route while the army takes a
+        // different one.
+        const liveLineArmy = snap.armiesRef?.current?.[line.armyId];
+        if (liveLineArmy && liveLineArmy.order.type !== "move") continue;
+
+        let linePoints = line.points;
+        if (
+          liveLineArmy &&
+          liveLineArmy.order.type === "move" &&
+          !isNavalArmy(liveLineArmy)
+        ) {
+          const liveOrigin = snap.provinceCentroidMap?.get(liveLineArmy.provinceId);
+          const livePoints = liveOrigin
+            ? [
+                liveOrigin,
+                ...liveLineArmy.order.path
+                  .map((pid) => snap.provinceCentroidMap?.get(pid))
+                  .filter((point): point is { x: number; y: number } => !!point),
+              ]
+            : [];
+          if (livePoints.length >= 2) linePoints = livePoints;
+        }
+
+        if (linePoints.length < 2) continue;
         const color = line.isPlayer ? "#d4a843" : "#e05050";
         ctx.strokeStyle = color;
         ctx.lineWidth = 2 / szK;
@@ -2985,16 +3011,16 @@ export function GameMap({
 
         // Use the army's current render position (interpolated) as the path
         // start so the line tracks the moving token perfectly.
-        const startPt = armyPosMap.get(line.armyId) ?? line.points[0]!;
+        const startPt = armyPosMap.get(line.armyId) ?? linePoints[0]!;
         ctx.beginPath();
         ctx.moveTo(startPt.x, startPt.y);
-        for (let i = 1; i < line.points.length; i++) ctx.lineTo(line.points[i]!.x, line.points[i]!.y);
+        for (let i = 1; i < linePoints.length; i++) ctx.lineTo(linePoints[i]!.x, linePoints[i]!.y);
         ctx.stroke();
         ctx.setLineDash([]);
 
         // Arrow head
-        const last = line.points[line.points.length - 1]!;
-        const prev = line.points[line.points.length - 2]!;
+        const last = linePoints[linePoints.length - 1]!;
+        const prev = linePoints[linePoints.length - 2]!;
         const angle = Math.atan2(last.y - prev.y, last.x - prev.x);
         const as = 5 / szK;
         ctx.fillStyle = color;
