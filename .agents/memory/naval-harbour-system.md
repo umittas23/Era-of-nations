@@ -317,6 +317,15 @@ Morogoro.
 **How to apply:** Keep only these 10 `TZA` records in the shared coastal/port
 sets and remove all other Tanzanian records from both sets.
 
+Angola's requested coastal provinces are Cabinda (`AGO-9`), Zaire (`AGO-8`),
+Bengo (`AGO-3`), Luanda (`AGO-6`), Cuanza Sul (`AGO-5`), Benguela
+(`AGO-11`), and Namibe (`AGO-17`). All use `SEA_S_ATL_NE`.
+**Why:** The generated Angola coastal and port lists include incorrect inland
+records such as Uíge and Cunene, while omitting some requested Atlantic
+provinces.
+**How to apply:** Keep only these seven `AGO` records in the shared
+coastal/port sets and remove every other Angolan record from both sets.
+
 Antarctica has two represented land records, `ATA-0` and `ATA-1`; both are
 coastal and port-eligible and use `SEA_SOUTHERN_ATL_W`.
 **Why:** The requested Antarctic port rule needs an explicit province and
