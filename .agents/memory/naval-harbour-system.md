@@ -192,7 +192,17 @@ Berbice-Corentyne (`GUY-6`), plus Cuyuni-Mazaruni (`GUY-9`). All seven use
 **Why:** Guyana had no generated coastal or sea-zone metadata, while its port
 whitelist incorrectly enabled every region.
 **How to apply:** Keep the Guyana province and country sea-zone overrides in
-the shared engine, with only the six requested northern coastal regions
+the shared engine, with only the seven requested northern coastal regions
+eligible for ports.
+
+Suriname uses an explicit seven-district coastal/port set: Nickerie
+(`SUR-0`), Coronie (`SUR-6`), Saramacca (`SUR-8`), Paramaribo (`SUR-7`),
+Wanica (`SUR-9`), Commewijne (`SUR-5`), and Marowijne (`SUR-2`). All seven
+use `SEA_CENT_ATL_NW_S`; Brokopondo, Para, and Sipaliwini remain inland.
+**Why:** Suriname had no generated coastal or sea-zone metadata, while its
+port whitelist incorrectly enabled every district.
+**How to apply:** Keep the Suriname province and country sea-zone overrides in
+the shared engine, with only the seven requested northern coastal districts
 eligible for ports.
 
 Oman uses six named coastal/port regions: Muscat, Al Batinah, Musandam, Ash
