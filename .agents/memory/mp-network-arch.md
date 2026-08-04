@@ -139,3 +139,14 @@ returns stale positions since React sees no dependency change. Every `setState` 
 action must shallow-copy `armies`. Also gate the map's interpolation window (`tickDurationMs` /
 `tickMarker` props) off the same event that changes `armies`, not off an unrelated counter like a day
 counter — otherwise the glide window and the actual update cadence drift apart.
+
+**Gotcha — optimistic land paths must use diplomacy-aware routing:** client-side
+prediction must call the shared `findDiplomacyAwarePath`, not generic
+`findLandPath`; missing province snapshots are blocked rather than treated as
+unclaimed land.
+**Why:** A stale or partial multiplayer state previously let the client animate
+Mozambique armies through neutral Malawi or Zimbabwe before the host rejected
+the order.
+**How to apply:** Keep client prediction and host `moveArmy` on the same
+ownership/war/border-pass rules, and never draw a fallback path when the
+diplomacy-aware search returns `null`.

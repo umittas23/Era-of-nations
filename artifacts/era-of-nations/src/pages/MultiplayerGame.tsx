@@ -33,7 +33,7 @@ import {
   recruitCommander,
   assignCommander,
   setArmyFormation,
-  findLandPath,
+  findDiplomacyAwarePath,
   findSeaPath,
   isNavalArmy,
   isTransportArmy,
@@ -2382,7 +2382,7 @@ export default function MultiplayerGame() {
    *  • Sea zone → sea zone: findSeaPath
    *  • Land port → sea zone: PROVINCE_SEA_ZONES departure zone → findSeaPath
    *  • Naval army → land port: direct [targetProvinceId]
-   *  • Land army: findLandPath
+   *  • Land army: diplomacy-aware findDiplomacyAwarePath
    */
   const applyOptimisticMove = useCallback((armyId: string, targetProvinceId: string) => {
     if (isHost || !armiesRef.current) return;
@@ -2412,8 +2412,21 @@ export default function MultiplayerGame() {
         path = [targetProvinceId];
       }
     } else {
-      const landPath = findLandPath(currentArmy.provinceId, targetProvinceId);
-      path = landPath ? landPath.slice(1) : [targetProvinceId];
+      // Use the same ownership/war/border-pass rules as the host. The old
+      // generic findLandPath() could draw an optimistic route through a
+      // neutral country (for example Mozambique → Malawi), even though the
+      // authoritative moveArmy() would reject that order.
+      const liveState = stateRef.current;
+      const landPath = liveState
+        ? findDiplomacyAwarePath(
+            liveState,
+            currentArmy.countryIso3,
+            currentArmy.provinceId,
+            targetProvinceId,
+          )
+        : null;
+      if (!landPath) return;
+      path = landPath.slice(1);
     }
     if (path.length === 0) return; // already at destination
     optimisticMovesRef.current.set(armyId, {

@@ -945,8 +945,14 @@ export function findLandPath(fromId: string, toId: string): string[] | null {
  *   - The province has no owner (unclaimed land)
  */
 function canTransitProvince(state: GameState, armyIso3: string, provinceId: string): boolean {
-  const owner = state.provinces[provinceId]?.ownerCountryIso3;
-  if (!owner || owner === armyIso3) return true;
+  // A missing province snapshot is not an unclaimed province. Treat it as
+  // blocked so partial multiplayer state/delta data cannot open a route
+  // through a foreign country while ownership is still being hydrated.
+  const provinceState = state.provinces[provinceId];
+  if (!provinceState) return false;
+  const owner = provinceState.ownerCountryIso3;
+  if (!owner) return false;
+  if (owner === armyIso3) return true;
   const wars = state.warsByCountry?.[armyIso3] ?? [];
   if (wars.includes(owner)) return true;
   // Symmetric check: if the province owner has this army's country in its war
@@ -973,7 +979,7 @@ function canTransitProvince(state: GameState, armyIso3: string, provinceId: stri
  * border pass agreements) which changes at runtime.  moveArmy is called only
  * on explicit player/AI orders, not every tick, so the cost is acceptable.
  */
-function findDiplomacyAwarePath(
+export function findDiplomacyAwarePath(
   state: GameState,
   armyIso3: string,
   fromId: string,
