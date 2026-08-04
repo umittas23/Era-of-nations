@@ -230,6 +230,20 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "TUN-4": "SEA_MED_C_S", // Bizerte
   "TUN-2": "SEA_MED_C_S", // Béja
   "TUN-5": "SEA_MED_C_S", // Jendouba
+  // Libya's requested coastal cities and regions.
+  "LBY-10": "SEA_MED_C_S", // Nuqat al Khams
+  "LBY-11": "SEA_MED_C_S", // Zawiya
+  "LBY-13": "SEA_MED_C_S", // Tripoli / Tajura proxy
+  "LBY-9": "SEA_MED_C_S", // Al Jafara
+  "LBY-3": "SEA_MED_C_S", // Al Marqab
+  "LBY-7": "SEA_GULF_SIRTE", // Misrata
+  "LBY-18": "SEA_GULF_SIRTE", // Sirte
+  "LBY-16": "SEA_MED_EC_S", // Ajdabiya
+  "LBY-17": "SEA_GULF_SIRTE", // Benghazi
+  "LBY-14": "SEA_MED_EC_S", // Al Marj
+  "LBY-15": "SEA_MED_EC_S", // Jabal al Akhdar
+  "LBY-19": "SEA_MED_EC_S", // Derna / Al Qubbah proxy
+  "LBY-20": "SEA_MED_EC_S", // Tobruk / Al Butnan
   // Brazil's Atlantic coast.
   "BRA-26": "SEA_EQUAT_ATL_W", // Amapá
   "BRA-6": "SEA_EQUAT_ATL_W", // Pará
@@ -1318,6 +1332,32 @@ const TUNISIA_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Libya's requested coastal cities/regions. Tripoli and Derna do not have
+// separate records in the legacy registry, so their represented regional
+// records are used as province-level proxies.
+const LIBYA_COASTAL_PROVINCE_IDS = new Set([
+  "LBY-10", // Nuqat al Khams
+  "LBY-11", // Zawiya
+  "LBY-13", // Tripoli / Tajura proxy
+  "LBY-9",  // Al Jafara
+  "LBY-3",  // Al Marqab
+  "LBY-7",  // Misrata
+  "LBY-18", // Sirte
+  "LBY-16", // Ajdabiya
+  "LBY-17", // Benghazi
+  "LBY-14", // Al Marj
+  "LBY-15", // Jabal al Akhdar
+  "LBY-19", // Derna / Al Qubbah proxy
+  "LBY-20", // Tobruk / Al Butnan
+]);
+const LIBYA_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "LBY" &&
+      !LIBYA_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1521,6 +1561,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of ALGERIA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of TUNISIA_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of TUNISIA_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of LIBYA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of LIBYA_INLAND_PROVINCE_IDS) s.delete(id);
   // Egypt's generated coast list contains two non-requested entries that
   // must remain inland under the authoritative governorate whitelist.
   s.delete("EGY-0"); // Al Gharbiyah
@@ -1638,6 +1680,8 @@ for (const id of ALGERIA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id)
 for (const id of ALGERIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of TUNISIA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of TUNISIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of LIBYA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of LIBYA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
