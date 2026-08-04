@@ -187,6 +187,20 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "ZAF-1": "SEA_S_ATL_SE", // Western Cape
   "ZAF-8": "SEA_S_ATL_SE", // Eastern Cape
   "ZAF-7": "SEA_MOZAMBIQUE", // KwaZulu-Natal
+  // Morocco's requested Mediterranean and Atlantic regions.
+  "MAR-0": "SEA_GIBRALTAR", // Tanger-Tetouan
+  "MAR-2": "SEA_ALBORAN", // Al Hoceima
+  "MAR-9": "SEA_ALBORAN", // L'Oriental
+  "MAR-3": "SEA_CENT_ATL_NE", // Gharb / Rabat-Sale-Kenitra
+  "MAR-6": "SEA_CENT_ATL_NE", // Rabat-Sale-Kenitra
+  "MAR-4": "SEA_CENT_ATL_NE", // Chaouia / Casablanca-Settat
+  "MAR-5": "SEA_CENT_ATL_NE", // Grand Casablanca
+  "MAR-11": "SEA_CENT_ATL_NE", // Marrakech-Safi
+  "MAR-12": "SEA_CENT_ATL_NE", // Safi / Doukkala-Abda
+  "MAR-10": "SEA_CENT_ATL_NE", // Souss-Massa
+  "MAR-14": "SEA_CENT_ATL_NE", // Guelmim-Oued Noun
+  "MAR-13": "SEA_CENT_ATL_NE", // Laayoune-Sakia El Hamra
+  "MAR-15": "SEA_CENT_ATL_NE", // Dakhla-Oued Ed-Dahab
   // Brazil's Atlantic coast.
   "BRA-26": "SEA_EQUAT_ATL_W", // Amapá
   "BRA-6": "SEA_EQUAT_ATL_W", // Pará
@@ -1197,6 +1211,31 @@ const SOUTH_AFRICA_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Morocco's requested coastal/port regions. The source uses older
+// administrative records, so some modern regions map to multiple MAR IDs.
+const MOROCCO_COASTAL_PROVINCE_IDS = new Set([
+  "MAR-0",  // Tanger-Tetouan-Al Hoceima
+  "MAR-2",  // Tanger-Tetouan-Al Hoceima
+  "MAR-9",  // L'Oriental
+  "MAR-3",  // Rabat-Sale-Kenitra
+  "MAR-6",  // Rabat-Sale-Kenitra
+  "MAR-4",  // Casablanca-Settat
+  "MAR-5",  // Casablanca-Settat
+  "MAR-11", // Marrakech-Safi
+  "MAR-12", // Marrakech-Safi / Safi
+  "MAR-10", // Souss-Massa
+  "MAR-14", // Guelmim-Oued Noun
+  "MAR-13", // Laayoune-Sakia El Hamra
+  "MAR-15", // Dakhla-Oued Ed-Dahab
+]);
+const MOROCCO_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "MAR" &&
+      !MOROCCO_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1394,6 +1433,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of EGYPT_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of SOUTH_AFRICA_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of SOUTH_AFRICA_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of MOROCCO_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of MOROCCO_INLAND_PROVINCE_IDS) s.delete(id);
   // Egypt's generated coast list contains two non-requested entries that
   // must remain inland under the authoritative governorate whitelist.
   s.delete("EGY-0"); // Al Gharbiyah
@@ -1505,6 +1546,8 @@ for (const id of EGYPT_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of EGYPT_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of SOUTH_AFRICA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of SOUTH_AFRICA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of MOROCCO_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of MOROCCO_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);

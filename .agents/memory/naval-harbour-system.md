@@ -237,6 +237,20 @@ while the requested port whitelist needed all four user-specified provinces.
 **How to apply:** Keep only these four South African provinces in the shared
 coastal/port sets, with KwaZulu-Natal separated into the Mozambique Channel.
 
+Morocco's requested nine modern regions map to thirteen legacy province
+records: Tanger-Tetouan-Al Hoceima (`MAR-0`, `MAR-2`), L'Oriental
+(`MAR-9`), Rabat-Sale-Kenitra (`MAR-3`, `MAR-6`), Casablanca-Settat
+(`MAR-4`, `MAR-5`), Marrakech-Safi (`MAR-11`, `MAR-12`), Souss-Massa
+(`MAR-10`), Guelmim-Oued Noun (`MAR-14`), Laayoune-Sakia El Hamra
+(`MAR-13`), and Dakhla-Oued Ed-Dahab (`MAR-15`). `MAR-0` uses
+`SEA_GIBRALTAR`; `MAR-2` and `MAR-9` use `SEA_ALBORAN`; the remaining
+requested records use `SEA_CENT_ATL_NE`.
+**Why:** The game data predates Morocco's current regional boundaries, so a
+modern-region whitelist must include the corresponding legacy records while
+excluding Fes, Meknes-Tafilalet, and Tadla-Azilal.
+**How to apply:** Keep only these thirteen `MAR` records in the shared
+coastal/port sets and preserve their province-specific sea-zone mappings.
+
 Antarctica has two represented land records, `ATA-0` and `ATA-1`; both are
 coastal and port-eligible and use `SEA_SOUTHERN_ATL_W`.
 **Why:** The requested Antarctic port rule needs an explicit province and
