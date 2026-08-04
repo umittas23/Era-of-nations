@@ -894,9 +894,11 @@ const BRAZIL_INLAND_PROVINCE_IDS = new Set(
     .map((province) => province.id),
 );
 // Argentina's requested Atlantic coastal provinces:
-// Buenos Aires, Río Negro, Chubut, Santa Cruz, Tierra del Fuego
+// Buenos Aires, Ciudad de Buenos Aires, Río Negro, Chubut, Santa Cruz,
+// Tierra del Fuego
 const ARGENTINA_COASTAL_PROVINCE_IDS = new Set([
   "ARG-6", // Buenos Aires
+  "ARG-23", // Ciudad de Buenos Aires
   "ARG-8", // Río Negro
   "ARG-3", // Chubut
   "ARG-0", // Santa Cruz
