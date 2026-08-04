@@ -326,6 +326,16 @@ provinces.
 **How to apply:** Keep only these seven `AGO` records in the shared
 coastal/port sets and remove every other Angolan record from both sets.
 
+Mozambique's requested coastal provinces are Maputo (`MOZ-9`, `MOZ-10`),
+Gaza (`MOZ-5`), Inhambane (`MOZ-8`), Sofala (`MOZ-6`), Zambezia (`MOZ-7`),
+Nampula (`MOZ-4`), and Cabo Delgado (`MOZ-2`). Both Maputo records are
+enabled because the legacy registry splits that province into two records.
+All use `SEA_MOZAMBIQUE`.
+**Why:** The generated lists include inland Tete, Manica, and Niassa while
+omitting or inconsistently covering the requested Maputo representation.
+**How to apply:** Keep only these eight `MOZ` records in the shared
+coastal/port sets and remove every other Mozambican record from both sets.
+
 Antarctica has two represented land records, `ATA-0` and `ATA-1`; both are
 coastal and port-eligible and use `SEA_SOUTHERN_ATL_W`.
 **Why:** The requested Antarctic port rule needs an explicit province and

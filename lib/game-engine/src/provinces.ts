@@ -274,6 +274,15 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "AGO-5": "SEA_S_ATL_NE", // Cuanza Sul
   "AGO-11": "SEA_S_ATL_NE", // Benguela
   "AGO-17": "SEA_S_ATL_NE", // Namibe
+  // Mozambique's requested coastal provinces.
+  "MOZ-9": "SEA_MOZAMBIQUE", // Maputo
+  "MOZ-10": "SEA_MOZAMBIQUE", // Maputo legacy companion record
+  "MOZ-5": "SEA_MOZAMBIQUE", // Gaza
+  "MOZ-8": "SEA_MOZAMBIQUE", // Inhambane
+  "MOZ-6": "SEA_MOZAMBIQUE", // Sofala
+  "MOZ-7": "SEA_MOZAMBIQUE", // Zambezia
+  "MOZ-4": "SEA_MOZAMBIQUE", // Nampula
+  "MOZ-2": "SEA_MOZAMBIQUE", // Cabo Delgado
   // Brazil's Atlantic coast.
   "BRA-26": "SEA_EQUAT_ATL_W", // Amapá
   "BRA-6": "SEA_EQUAT_ATL_W", // Pará
@@ -1457,6 +1466,24 @@ const ANGOLA_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+const MOZAMBIQUE_COASTAL_PROVINCE_IDS = new Set([
+  "MOZ-9", // Maputo
+  "MOZ-10", // Maputo legacy companion record
+  "MOZ-5", // Gaza
+  "MOZ-8", // Inhambane
+  "MOZ-6", // Sofala
+  "MOZ-7", // Zambezia
+  "MOZ-4", // Nampula
+  "MOZ-2", // Cabo Delgado
+]);
+const MOZAMBIQUE_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "MOZ" &&
+      !MOZAMBIQUE_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1670,6 +1697,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of TANZANIA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of ANGOLA_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of ANGOLA_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of MOZAMBIQUE_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of MOZAMBIQUE_INLAND_PROVINCE_IDS) s.delete(id);
   // Egypt's generated coast list contains two non-requested entries that
   // must remain inland under the authoritative governorate whitelist.
   s.delete("EGY-0"); // Al Gharbiyah
@@ -1797,6 +1826,8 @@ for (const id of TANZANIA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id
 for (const id of TANZANIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of ANGOLA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of ANGOLA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of MOZAMBIQUE_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of MOZAMBIQUE_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
