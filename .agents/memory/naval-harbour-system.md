@@ -251,6 +251,18 @@ excluding Fes, Meknes-Tafilalet, and Tadla-Azilal.
 **How to apply:** Keep only these thirteen `MAR` records in the shared
 coastal/port sets and preserve their province-specific sea-zone mappings.
 
+Algeria uses an explicit 14-wilaya coastal/port set: El Tarf (`DZA-9`),
+Annaba (`DZA-8`), Skikda (`DZA-11`), Jijel (`DZA-10`), Bejaia (`DZA-32`),
+Tizi Ouzou (`DZA-21`), Boumerdes (`DZA-20`), Algiers (`DZA-19`), Tipaza
+(`DZA-22`), Chlef (`DZA-24`), Mostaganem (`DZA-26`), Oran (`DZA-2`), Aïn
+Temouchent (`DZA-1`), and Tlemcen (`DZA-4`). The eastern and central wilayas
+use `SEA_MED_W_S` or `SEA_ALGERIAN_N`; Mostaganem, Oran, Aïn Temouchent, and
+Tlemcen use `SEA_ALBORAN`.
+**Why:** Generated Algerian coast and port metadata included non-requested
+inland records and omitted several requested Mediterranean wilayas.
+**How to apply:** Keep only these 14 `DZA` records in the shared coastal/port
+sets and preserve their province-specific sea-zone mappings.
+
 Antarctica has two represented land records, `ATA-0` and `ATA-1`; both are
 coastal and port-eligible and use `SEA_SOUTHERN_ATL_W`.
 **Why:** The requested Antarctic port rule needs an explicit province and

@@ -201,6 +201,21 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "MAR-14": "SEA_CENT_ATL_NE", // Guelmim-Oued Noun
   "MAR-13": "SEA_CENT_ATL_NE", // Laayoune-Sakia El Hamra
   "MAR-15": "SEA_CENT_ATL_NE", // Dakhla-Oued Ed-Dahab
+  // Algeria's requested Mediterranean wilayas.
+  "DZA-9": "SEA_MED_W_S", // El Tarf
+  "DZA-8": "SEA_MED_W_S", // Annaba
+  "DZA-11": "SEA_MED_W_S", // Skikda
+  "DZA-10": "SEA_MED_W_S", // Jijel
+  "DZA-32": "SEA_MED_W_S", // Bejaia
+  "DZA-21": "SEA_ALGERIAN_N", // Tizi Ouzou
+  "DZA-20": "SEA_ALGERIAN_N", // Boumerdes
+  "DZA-19": "SEA_ALGERIAN_N", // Algiers
+  "DZA-22": "SEA_ALGERIAN_N", // Tipaza
+  "DZA-24": "SEA_ALGERIAN_N", // Chlef
+  "DZA-26": "SEA_ALBORAN", // Mostaganem
+  "DZA-2": "SEA_ALBORAN", // Oran
+  "DZA-1": "SEA_ALBORAN", // Aïn Temouchent
+  "DZA-4": "SEA_ALBORAN", // Tlemcen
   // Brazil's Atlantic coast.
   "BRA-26": "SEA_EQUAT_ATL_W", // Amapá
   "BRA-6": "SEA_EQUAT_ATL_W", // Pará
@@ -1236,6 +1251,33 @@ const MOROCCO_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Algeria's requested coastal/port wilayas:
+// El Tarf, Annaba, Skikda, Jijel, Bejaia, Tizi Ouzou, Boumerdes, Algiers,
+// Tipaza, Chlef, Mostaganem, Oran, Aïn Temouchent, and Tlemcen.
+const ALGERIA_COASTAL_PROVINCE_IDS = new Set([
+  "DZA-9",  // El Tarf
+  "DZA-8",  // Annaba
+  "DZA-11", // Skikda
+  "DZA-10", // Jijel
+  "DZA-32", // Bejaia
+  "DZA-21", // Tizi Ouzou
+  "DZA-20", // Boumerdes
+  "DZA-19", // Algiers
+  "DZA-22", // Tipaza
+  "DZA-24", // Chlef
+  "DZA-26", // Mostaganem
+  "DZA-2",  // Oran
+  "DZA-1",  // Aïn Temouchent
+  "DZA-4",  // Tlemcen
+]);
+const ALGERIA_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "DZA" &&
+      !ALGERIA_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1435,6 +1477,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of SOUTH_AFRICA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of MOROCCO_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of MOROCCO_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of ALGERIA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of ALGERIA_INLAND_PROVINCE_IDS) s.delete(id);
   // Egypt's generated coast list contains two non-requested entries that
   // must remain inland under the authoritative governorate whitelist.
   s.delete("EGY-0"); // Al Gharbiyah
@@ -1548,6 +1592,8 @@ for (const id of SOUTH_AFRICA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.ad
 for (const id of SOUTH_AFRICA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of MOROCCO_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of MOROCCO_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of ALGERIA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of ALGERIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
