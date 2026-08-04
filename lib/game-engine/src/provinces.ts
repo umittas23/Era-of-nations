@@ -1037,6 +1037,24 @@ const ECUADOR_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Uruguay's requested coastal/port departments:
+// Colonia, San José, Montevideo, Canelones, Maldonado, and Rocha.
+const URUGUAY_COASTAL_PROVINCE_IDS = new Set([
+  "URY-13", // Colonia
+  "URY-14", // San José
+  "URY-11", // Montevideo
+  "URY-7",  // Canelones
+  "URY-10", // Maldonado
+  "URY-12", // Rocha
+]);
+const URUGUAY_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "URY" &&
+      !URUGUAY_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1222,6 +1240,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of VENEZUELA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of ECUADOR_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of ECUADOR_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of URUGUAY_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of URUGUAY_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) s.delete(id);
@@ -1317,6 +1337,8 @@ for (const id of VENEZUELA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(i
 for (const id of VENEZUELA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of ECUADOR_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of ECUADOR_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of URUGUAY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of URUGUAY_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);

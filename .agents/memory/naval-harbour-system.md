@@ -175,6 +175,15 @@ whitelist omitted several requested coastal provinces, including Galápagos.
 **How to apply:** Keep the Ecuador coastal and port overrides in the shared
 engine and keep all six matched to the southeast Pacific zone.
 
+Uruguay uses an explicit six-department coastal/port set: Colonia (`URY-13`),
+San José (`URY-14`), Montevideo (`URY-11`), Canelones (`URY-7`), Maldonado
+(`URY-10`), and Rocha (`URY-12`). All six use the southwest South Atlantic
+sea zone.
+**Why:** Generated Uruguay coast data included non-requested inland and
+river-facing departments, while the requested list is authoritative.
+**How to apply:** Keep the Uruguay coastal and port overrides in the shared
+engine and keep the six departments matched to `SEA_S_ATL_SW`.
+
 Oman uses six named coastal/port regions: Muscat, Al Batinah, Musandam, Ash
 Sharqiyah, Dhofar, and Al Wusta. Because the source splits Al Batinah and Ash
 Sharqiyah into North/South records, the rule enables eight Oman province IDs.
