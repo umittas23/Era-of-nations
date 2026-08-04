@@ -147,6 +147,13 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "VEN-21": "SEA_CARIBBEAN", // Monagas
   "VEN-25": "SEA_CARIBBEAN", // Delta Amacuro
   "VEN-23": "SEA_CARIBBEAN", // Nueva Esparta
+  // Guyana's requested northern coastal regions.
+  "GUY-4": "SEA_CENT_ATL_NW_S", // Barima-Waini
+  "GUY-5": "SEA_CENT_ATL_NW_S", // Pomeroon-Supenaam
+  "GUY-8": "SEA_CENT_ATL_NW_S", // Essequibo Islands-West Demerara
+  "GUY-7": "SEA_CENT_ATL_NW_S", // Demerara-Mahaica
+  "GUY-0": "SEA_CENT_ATL_NW_S", // Mahaica-Berbice
+  "GUY-6": "SEA_CENT_ATL_NW_S", // East Berbice-Corentyne
   // Brazil's Atlantic coast.
   "BRA-26": "SEA_EQUAT_ATL_W", // Amapá
   "BRA-6": "SEA_EQUAT_ATL_W", // Pará
@@ -254,6 +261,9 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   const belizeSeaZones = countryIso3 === "BLZ"
     ? new Set(["SEA_CARIBBEAN"])
     : null;
+  const guyanaSeaZone = countryIso3 === "GUY"
+    ? "SEA_CENT_ATL_NW_S"
+    : null;
   const islandSeaZone = ISLAND_COUNTRY_SEA_ZONE_OVERRIDES[countryIso3] ?? null;
   // Country data uses ISO3 `ARE` for the United Arab Emirates, while older
   // generated sea-zone data used the alternate `UAE` code. Accept both until
@@ -271,6 +281,7 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
     nicaraguaSeaZones?.has(sz.id) ||
     elSalvadorSeaZones?.has(sz.id) ||
     belizeSeaZones?.has(sz.id) ||
+    sz.id === guyanaSeaZone ||
     sz.id === islandSeaZone,
   );
 }
@@ -1055,6 +1066,25 @@ const URUGUAY_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Guyana's requested coastal/port regions:
+// Barima-Waini, Pomeroon-Supenaam, Essequibo Islands-West Demerara,
+// Demerara-Mahaica, Mahaica-Berbice, and East Berbice-Corentyne.
+const GUYANA_COASTAL_PROVINCE_IDS = new Set([
+  "GUY-4", // Barima-Waini
+  "GUY-5", // Pomeroon-Supenaam
+  "GUY-8", // Essequibo Islands-West Demerara
+  "GUY-7", // Demerara-Mahaica
+  "GUY-0", // Mahaica-Berbice
+  "GUY-6", // East Berbice-Corentyne
+]);
+const GUYANA_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "GUY" &&
+      !GUYANA_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1242,6 +1272,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of ECUADOR_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of URUGUAY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of URUGUAY_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of GUYANA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of GUYANA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) s.delete(id);
@@ -1339,6 +1371,8 @@ for (const id of ECUADOR_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id)
 for (const id of ECUADOR_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of URUGUAY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of URUGUAY_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of GUYANA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of GUYANA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);

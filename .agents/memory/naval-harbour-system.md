@@ -184,6 +184,17 @@ river-facing departments, while the requested list is authoritative.
 **How to apply:** Keep the Uruguay coastal and port overrides in the shared
 engine and keep the six departments matched to `SEA_S_ATL_SW`.
 
+Guyana uses an explicit six-region coastal/port set: Barima-Waini (`GUY-4`),
+Pomeroon-Supenaam (`GUY-5`), Essequibo Islands-West Demerara (`GUY-8`),
+Demerara-Mahaica (`GUY-7`), Mahaica-Berbice (`GUY-0`), and East
+Berbice-Corentyne (`GUY-6`). All six use `SEA_CENT_ATL_NW_S`; the other four
+Guyana regions remain inland.
+**Why:** Guyana had no generated coastal or sea-zone metadata, while its port
+whitelist incorrectly enabled every region.
+**How to apply:** Keep the Guyana province and country sea-zone overrides in
+the shared engine, with only the six requested northern coastal regions
+eligible for ports.
+
 Oman uses six named coastal/port regions: Muscat, Al Batinah, Musandam, Ash
 Sharqiyah, Dhofar, and Al Wusta. Because the source splits Al Batinah and Ash
 Sharqiyah into North/South records, the rule enables eight Oman province IDs.
