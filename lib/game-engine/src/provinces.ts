@@ -154,6 +154,7 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "GUY-7": "SEA_CENT_ATL_NW_S", // Demerara-Mahaica
   "GUY-0": "SEA_CENT_ATL_NW_S", // Mahaica-Berbice
   "GUY-6": "SEA_CENT_ATL_NW_S", // East Berbice-Corentyne
+  "GUY-9": "SEA_CENT_ATL_NW_S", // Cuyuni-Mazaruni
   // Brazil's Atlantic coast.
   "BRA-26": "SEA_EQUAT_ATL_W", // Amapá
   "BRA-6": "SEA_EQUAT_ATL_W", // Pará
@@ -1068,7 +1069,8 @@ const URUGUAY_INLAND_PROVINCE_IDS = new Set(
 );
 // Guyana's requested coastal/port regions:
 // Barima-Waini, Pomeroon-Supenaam, Essequibo Islands-West Demerara,
-// Demerara-Mahaica, Mahaica-Berbice, and East Berbice-Corentyne.
+// Demerara-Mahaica, Mahaica-Berbice, East Berbice-Corentyne, and
+// Cuyuni-Mazaruni.
 const GUYANA_COASTAL_PROVINCE_IDS = new Set([
   "GUY-4", // Barima-Waini
   "GUY-5", // Pomeroon-Supenaam
@@ -1076,6 +1078,7 @@ const GUYANA_COASTAL_PROVINCE_IDS = new Set([
   "GUY-7", // Demerara-Mahaica
   "GUY-0", // Mahaica-Berbice
   "GUY-6", // East Berbice-Corentyne
+  "GUY-9", // Cuyuni-Mazaruni
 ]);
 const GUYANA_INLAND_PROVINCE_IDS = new Set(
   (provincesData as ProvinceStatic[])

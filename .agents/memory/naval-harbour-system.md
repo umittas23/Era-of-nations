@@ -184,11 +184,11 @@ river-facing departments, while the requested list is authoritative.
 **How to apply:** Keep the Uruguay coastal and port overrides in the shared
 engine and keep the six departments matched to `SEA_S_ATL_SW`.
 
-Guyana uses an explicit six-region coastal/port set: Barima-Waini (`GUY-4`),
+Guyana uses an explicit seven-region coastal/port set: Barima-Waini (`GUY-4`),
 Pomeroon-Supenaam (`GUY-5`), Essequibo Islands-West Demerara (`GUY-8`),
 Demerara-Mahaica (`GUY-7`), Mahaica-Berbice (`GUY-0`), and East
-Berbice-Corentyne (`GUY-6`). All six use `SEA_CENT_ATL_NW_S`; the other four
-Guyana regions remain inland.
+Berbice-Corentyne (`GUY-6`), plus Cuyuni-Mazaruni (`GUY-9`). All seven use
+`SEA_CENT_ATL_NW_S`; the other three Guyana regions remain inland.
 **Why:** Guyana had no generated coastal or sea-zone metadata, while its port
 whitelist incorrectly enabled every region.
 **How to apply:** Keep the Guyana province and country sea-zone overrides in
