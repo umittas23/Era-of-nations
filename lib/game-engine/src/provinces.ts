@@ -168,6 +168,19 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   // Antarctica's southern Atlantic coast.
   "ATA-0": "SEA_SOUTHERN_ATL_W", // Antarctica
   "ATA-1": "SEA_SOUTHERN_ATL_W", // Antarctica auxiliary record
+  // Egypt's requested Mediterranean, canal, Gulf, Red Sea, and Sinai coasts.
+  "EGY-13": "SEA_MED_FE_S", // Alexandria
+  "EGY-11": "SEA_MED_FE_S", // Beheira
+  "EGY-17": "SEA_MED_FE_S", // Kafr El-Sheikh
+  "EGY-7": "SEA_MED_FE_S", // Dakahlia
+  "EGY-9": "SEA_MED_FE_S", // Damietta
+  "EGY-8": "SEA_MED_FE_S", // Port Said
+  "EGY-25": "SEA_MED_FE_S", // North Sinai
+  "EGY-24": "SEA_GULF_AQABA", // South Sinai
+  "EGY-6": "SEA_GULF_SUEZ", // Suez
+  "EGY-1": "SEA_SUEZ", // Ismailia
+  "EGY-23": "SEA_RED_SEA", // Red Sea
+  "EGY-10": "SEA_MED_FE_S", // Matruh
   // Brazil's Atlantic coast.
   "BRA-26": "SEA_EQUAT_ATL_W", // Amapá
   "BRA-6": "SEA_EQUAT_ATL_W", // Pará
@@ -1136,6 +1149,31 @@ const SURINAME_INLAND_PROVINCE_IDS = new Set(
 const FRENCH_GUIANA_COASTAL_PROVINCE_IDS = new Set(["FRA-1"]);
 // Antarctica's represented land records can host a southern Atlantic port.
 const ANTARCTICA_COASTAL_PROVINCE_IDS = new Set(["ATA-0", "ATA-1"]);
+// Egypt's requested coastal governorates:
+// Alexandria, Beheira, Kafr El-Sheikh, Dakahlia, Damietta, Port Said,
+// North Sinai, South Sinai, Suez, Ismailia, Red Sea, and Matruh.
+const EGYPT_COASTAL_PROVINCE_IDS = new Set([
+  "EGY-13", // Alexandria
+  "EGY-11", // Beheira
+  "EGY-17", // Kafr El-Sheikh
+  "EGY-7",  // Dakahlia
+  "EGY-9",  // Damietta
+  "EGY-8",  // Port Said
+  "EGY-25", // North Sinai
+  "EGY-24", // South Sinai
+  "EGY-6",  // Suez
+  "EGY-1",  // Ismailia
+  "EGY-23", // Red Sea
+  "EGY-10", // Matruh
+]);
+const EGYPT_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "EGY" &&
+      !EGYPT_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1329,6 +1367,12 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of SURINAME_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of FRENCH_GUIANA_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of ANTARCTICA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of EGYPT_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of EGYPT_INLAND_PROVINCE_IDS) s.delete(id);
+  // Egypt's generated coast list contains two non-requested entries that
+  // must remain inland under the authoritative governorate whitelist.
+  s.delete("EGY-0"); // Al Gharbiyah
+  s.delete("EGY-4"); // Al Qalyubiyah
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) s.delete(id);
@@ -1432,6 +1476,8 @@ for (const id of SURINAME_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id
 for (const id of SURINAME_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FRENCH_GUIANA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of ANTARCTICA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of EGYPT_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of EGYPT_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);

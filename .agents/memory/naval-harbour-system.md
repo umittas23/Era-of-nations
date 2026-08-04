@@ -213,6 +213,19 @@ port/coast lists and sea-zone mapping did not enable its South American coast.
 **How to apply:** Keep `FRA-1` in the shared coastal and port sets without
 changing France's European coastal rules.
 
+Egypt uses an explicit 12-governorate coastal/port set: Alexandria
+(`EGY-13`), Beheira (`EGY-11`), Kafr El-Sheikh (`EGY-17`), Dakahlia
+(`EGY-7`), Damietta (`EGY-9`), Port Said (`EGY-8`), North Sinai (`EGY-25`),
+South Sinai (`EGY-24`), Suez (`EGY-6`), Ismailia (`EGY-1`), Red Sea
+(`EGY-23`), and Matruh (`EGY-10`). Mediterranean governorates use
+`SEA_MED_FE_S`; South Sinai uses `SEA_GULF_AQABA`; Suez uses
+`SEA_GULF_SUEZ`; Ismailia uses `SEA_SUEZ`; and Red Sea uses `SEA_RED_SEA`.
+**Why:** Generated Egypt coast data included non-requested inland records and
+the port list omitted several requested governorates, while the sea-zone
+metadata mixed Mediterranean, canal, Gulf, Sinai, and Red Sea access.
+**How to apply:** Keep only the 12 requested governorates in Egypt's shared
+coastal/port sets, with each port matched to its specific sea zone.
+
 Antarctica has two represented land records, `ATA-0` and `ATA-1`; both are
 coastal and port-eligible and use `SEA_SOUTHERN_ATL_W`.
 **Why:** The requested Antarctic port rule needs an explicit province and
