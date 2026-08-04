@@ -182,6 +182,11 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "EGY-1": "SEA_SUEZ", // Ismailia
   "EGY-23": "SEA_RED_SEA", // Red Sea
   "EGY-10": "SEA_MED_FE_S", // Matruh
+  // South Africa's requested coastal provinces.
+  "ZAF-0": "SEA_S_ATL_SE", // Northern Cape
+  "ZAF-1": "SEA_S_ATL_SE", // Western Cape
+  "ZAF-8": "SEA_S_ATL_SE", // Eastern Cape
+  "ZAF-7": "SEA_MOZAMBIQUE", // KwaZulu-Natal
   // Brazil's Atlantic coast.
   "BRA-26": "SEA_EQUAT_ATL_W", // Amapá
   "BRA-6": "SEA_EQUAT_ATL_W", // Pará
@@ -1176,6 +1181,22 @@ const EGYPT_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// South Africa's requested coastal/port provinces:
+// Western Cape, Eastern Cape, KwaZulu-Natal, and Northern Cape.
+const SOUTH_AFRICA_COASTAL_PROVINCE_IDS = new Set([
+  "ZAF-1", // Western Cape
+  "ZAF-8", // Eastern Cape
+  "ZAF-7", // KwaZulu-Natal
+  "ZAF-0", // Northern Cape
+]);
+const SOUTH_AFRICA_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "ZAF" &&
+      !SOUTH_AFRICA_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1371,6 +1392,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of ANTARCTICA_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of EGYPT_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of EGYPT_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of SOUTH_AFRICA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of SOUTH_AFRICA_INLAND_PROVINCE_IDS) s.delete(id);
   // Egypt's generated coast list contains two non-requested entries that
   // must remain inland under the authoritative governorate whitelist.
   s.delete("EGY-0"); // Al Gharbiyah
@@ -1480,6 +1503,8 @@ for (const id of FRENCH_GUIANA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.a
 for (const id of ANTARCTICA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of EGYPT_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of EGYPT_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of SOUTH_AFRICA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of SOUTH_AFRICA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);

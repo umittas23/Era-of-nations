@@ -225,8 +225,17 @@ South Sinai (`EGY-24`), Suez (`EGY-6`), Ismailia (`EGY-1`), Red Sea
 **Why:** Generated Egypt coast data included non-requested inland records and
 the port list omitted several requested governorates, while the sea-zone
 metadata mixed Mediterranean, canal, Gulf, Sinai, and Red Sea access.
-**How to apply:** Keep only the 12 requested governorates in Egypt's shared
+**How to apply:** Keep only the 13 requested governorates in Egypt's shared
 coastal/port sets, with each port matched to its specific sea zone.
+
+South Africa uses an explicit four-province coastal/port set: Northern Cape
+(`ZAF-0`), Western Cape (`ZAF-1`), Eastern Cape (`ZAF-8`), and KwaZulu-Natal
+(`ZAF-7`). Northern, Western, and Eastern Cape use `SEA_S_ATL_SE`;
+KwaZulu-Natal uses `SEA_MOZAMBIQUE`.
+**Why:** The generated South African coast data only marked Western Cape,
+while the requested port whitelist needed all four user-specified provinces.
+**How to apply:** Keep only these four South African provinces in the shared
+coastal/port sets, with KwaZulu-Natal separated into the Mozambique Channel.
 
 Antarctica has two represented land records, `ATA-0` and `ATA-1`; both are
 coastal and port-eligible and use `SEA_SOUTHERN_ATL_W`.
