@@ -263,6 +263,17 @@ inland records and omitted several requested Mediterranean wilayas.
 **How to apply:** Keep only these 14 `DZA` records in the shared coastal/port
 sets and preserve their province-specific sea-zone mappings.
 
+Tunisia uses 13 requested governorate records: Médenine (`TUN-20`), Gabès
+(`TUN-10`), Sfax (`TUN-13`), Mahdia (`TUN-15`), Monastir (`TUN-16`), Sousse
+(`TUN-18`), Nabeul (`TUN-6`), Ben Arous (`TUN-3`), Tunis (`TUN-7`), Ariana,
+Bizerte (`TUN-4`), Béja (`TUN-2`), and Jendouba (`TUN-5`). Ariana has no
+separate legacy record, so `TUN-1` (Manubah/Greater Tunis) is its province
+proxy. All requested records use `SEA_MED_C_S`.
+**Why:** The requested Ariana governorate is absent from the legacy province
+registry, while `TUN-1` is the closest represented Greater Tunis record.
+**How to apply:** Keep these 13 records in the shared coastal/port sets and
+remove all other Tunisian records from both sets.
+
 Antarctica has two represented land records, `ATA-0` and `ATA-1`; both are
 coastal and port-eligible and use `SEA_SOUTHERN_ATL_W`.
 **Why:** The requested Antarctic port rule needs an explicit province and
