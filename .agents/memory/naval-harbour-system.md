@@ -274,11 +274,11 @@ registry, while `TUN-1` is the closest represented Greater Tunis record.
 **How to apply:** Keep these 13 records in the shared coastal/port sets and
 remove all other Tunisian records from both sets.
 
-Libya uses 13 requested coastal city/region records: Nuqat al Khams
-(`LBY-10`), Zawiya (`LBY-11`), Tripoli (`LBY-13` proxy), Al Jafara (`LBY-9`),
-Al Marqab (`LBY-3`), Misrata (`LBY-7`), Sirte (`LBY-18`), Ajdabiya (`LBY-16`),
-Benghazi (`LBY-17`), Al Marj (`LBY-14`), Jabal al Akhdar (`LBY-15`), Derna
-(`LBY-19` proxy), and Tobruk (`LBY-20` proxy). Western Libya uses
+Libya uses 12 requested coastal city/region records: Nuqat al Khams
+(`LBY-10`), Zawiya (`LBY-11`), Tripoli (`LBY-13` proxy), Al Marqab (`LBY-3`),
+Misrata (`LBY-7`), Sirte (`LBY-18`), Ajdabiya (`LBY-16`), Benghazi (`LBY-17`),
+Al Marj (`LBY-14`), Jabal al Akhdar (`LBY-15`), Derna (`LBY-19` proxy), and
+Tobruk (`LBY-20` proxy). Western Libya uses
 `SEA_MED_C_S`, the Misrata/Sirte area uses `SEA_GULF_SIRTE`, and the eastern
 records use their existing Gulf of Sirte or eastern Mediterranean mappings.
 **Why:** Tripoli and Derna are not separate records in the legacy province

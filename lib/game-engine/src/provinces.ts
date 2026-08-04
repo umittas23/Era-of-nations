@@ -234,7 +234,6 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "LBY-10": "SEA_MED_C_S", // Nuqat al Khams
   "LBY-11": "SEA_MED_C_S", // Zawiya
   "LBY-13": "SEA_MED_C_S", // Tripoli / Tajura proxy
-  "LBY-9": "SEA_MED_C_S", // Al Jafara
   "LBY-3": "SEA_MED_C_S", // Al Marqab
   "LBY-7": "SEA_GULF_SIRTE", // Misrata
   "LBY-18": "SEA_GULF_SIRTE", // Sirte
@@ -1339,7 +1338,6 @@ const LIBYA_COASTAL_PROVINCE_IDS = new Set([
   "LBY-10", // Nuqat al Khams
   "LBY-11", // Zawiya
   "LBY-13", // Tripoli / Tajura proxy
-  "LBY-9",  // Al Jafara
   "LBY-3",  // Al Marqab
   "LBY-7",  // Misrata
   "LBY-18", // Sirte
