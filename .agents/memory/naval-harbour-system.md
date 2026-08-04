@@ -145,6 +145,17 @@ checks the selected emirate.
 **How to apply:** Keep the alias normalization in the shared province helper
 until the generated sea-zone JSON is refreshed everywhere.
 
+Colombia uses an explicit 11-department coastal/port set: La Guajira,
+Magdalena, Atlántico, Bolívar, Sucre, Córdoba, Antioquia, Chocó, Valle del
+Cauca, Cauca, and Nariño. The first eight use the Caribbean/Venezuela Gulf
+sea zone; the last three use the southeast Pacific zone.
+**Why:** Generated Colombia coast data included inland departments and mapped
+Pacific departments to the wrong sea zone, which could make port construction
+and naval deployment inconsistent with the requested geography.
+**How to apply:** Keep the Colombia coastal and port overrides in the shared
+engine. A port must match the target sea zone, so Caribbean and Pacific
+harbours are not interchangeable.
+
 Oman uses six named coastal/port regions: Muscat, Al Batinah, Musandam, Ash
 Sharqiyah, Dhofar, and Al Wusta. Because the source splits Al Batinah and Ash
 Sharqiyah into North/South records, the rule enables eight Oman province IDs.

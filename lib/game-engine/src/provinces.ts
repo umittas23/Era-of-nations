@@ -123,6 +123,18 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "BLZ-2": "SEA_CARIBBEAN", // Corozal
   "BLZ-4": "SEA_CARIBBEAN", // Stann Creek
   "BLZ-5": "SEA_CARIBBEAN", // Toledo
+  // Colombia's Caribbean and Pacific coasts.
+  "COL-6": "SEA_GULF_VENEZUELA", // La Guajira
+  "COL-24": "SEA_GULF_VENEZUELA", // Magdalena
+  "COL-20": "SEA_GULF_VENEZUELA", // Atlántico
+  "COL-21": "SEA_GULF_VENEZUELA", // Bolívar
+  "COL-25": "SEA_GULF_VENEZUELA", // Sucre
+  "COL-4": "SEA_GULF_VENEZUELA", // Córdoba
+  "COL-2": "SEA_GULF_VENEZUELA", // Antioquia
+  "COL-23": "SEA_GULF_VENEZUELA", // Chocó (Caribbean)
+  "COL-19": "SEA_SE_PAC_NE", // Valle del Cauca
+  "COL-15": "SEA_SE_PAC_NE", // Cauca
+  "COL-17": "SEA_SE_PAC_NE", // Nariño
   // Brazil's Atlantic coast.
   "BRA-26": "SEA_EQUAT_ATL_W", // Amapá
   "BRA-6": "SEA_EQUAT_ATL_W", // Pará
@@ -946,6 +958,31 @@ const PERU_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Colombia's requested coastal/port departments:
+// Caribbean: La Guajira, Magdalena, Atlántico, Bolívar, Sucre, Córdoba,
+//            Antioquia, Chocó
+// Pacific: Valle del Cauca, Cauca, Nariño
+const COLOMBIA_COASTAL_PROVINCE_IDS = new Set([
+  "COL-6",  // La Guajira
+  "COL-24", // Magdalena
+  "COL-20", // Atlántico
+  "COL-21", // Bolívar
+  "COL-25", // Sucre
+  "COL-4",  // Córdoba
+  "COL-2",  // Antioquia
+  "COL-23", // Chocó
+  "COL-19", // Valle del Cauca
+  "COL-15", // Cauca
+  "COL-17", // Nariño
+]);
+const COLOMBIA_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "COL" &&
+      !COLOMBIA_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1125,6 +1162,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of CHILE_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of PERU_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of PERU_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of COLOMBIA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of COLOMBIA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) s.delete(id);
@@ -1214,6 +1253,8 @@ for (const id of CHILE_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of CHILE_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of PERU_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of PERU_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of COLOMBIA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of COLOMBIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);

@@ -841,14 +841,16 @@ export function findSeaPath(fromId: string, toId: string): string[] | null {
 export function countryHasPortForSeaZone(
   state: GameState,
   countryIso3: string,
-  _seaZoneId: string,
+  seaZoneId: string,
 ): boolean {
-  // Check that the country owns at least one province with a port building (provincePorts)
+  // A port only serves the sea zone adjacent to its province. Keep this check
+  // province-specific so Caribbean and Pacific harbours are not interchangeable.
   const provincePorts = (state.provincePorts ?? {}) as Record<string, number>;
   return Object.entries(provincePorts).some(([pid, level]) => {
     if (level < 1) return false;
     const prov = state.provinces[pid];
-    return prov?.ownerCountryIso3 === countryIso3;
+    return prov?.ownerCountryIso3 === countryIso3 &&
+      PROVINCE_SEA_ZONES[pid] === seaZoneId;
   });
 }
 
