@@ -205,6 +205,14 @@ port whitelist incorrectly enabled every district.
 the shared engine, with only the seven requested northern coastal districts
 eligible for ports.
 
+French Guiana (`FRA-1`, `Guyane française`) is an additional French
+coastal/port province on the northern South American coast. It uses
+`SEA_CENT_ATL_NW_S`, alongside Guyana and Suriname.
+**Why:** French Guiana is represented inside France, but its generated French
+port/coast lists and sea-zone mapping did not enable its South American coast.
+**How to apply:** Keep `FRA-1` in the shared coastal and port sets without
+changing France's European coastal rules.
+
 Oman uses six named coastal/port regions: Muscat, Al Batinah, Musandam, Ash
 Sharqiyah, Dhofar, and Al Wusta. Because the source splits Al Batinah and Ash
 Sharqiyah into North/South records, the rule enables eight Oman province IDs.
