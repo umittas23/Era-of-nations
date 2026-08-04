@@ -175,6 +175,7 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "EGY-7": "SEA_MED_FE_S", // Dakahlia
   "EGY-9": "SEA_MED_FE_S", // Damietta
   "EGY-8": "SEA_MED_FE_S", // Port Said
+  "EGY-5": "SEA_SUEZ", // Ash Sharqiyah
   "EGY-25": "SEA_MED_FE_S", // North Sinai
   "EGY-24": "SEA_GULF_AQABA", // South Sinai
   "EGY-6": "SEA_GULF_SUEZ", // Suez
@@ -1151,7 +1152,7 @@ const FRENCH_GUIANA_COASTAL_PROVINCE_IDS = new Set(["FRA-1"]);
 const ANTARCTICA_COASTAL_PROVINCE_IDS = new Set(["ATA-0", "ATA-1"]);
 // Egypt's requested coastal governorates:
 // Alexandria, Beheira, Kafr El-Sheikh, Dakahlia, Damietta, Port Said,
-// North Sinai, South Sinai, Suez, Ismailia, Red Sea, and Matruh.
+// Ash Sharqiyah, North Sinai, South Sinai, Suez, Ismailia, Red Sea, and Matruh.
 const EGYPT_COASTAL_PROVINCE_IDS = new Set([
   "EGY-13", // Alexandria
   "EGY-11", // Beheira
@@ -1159,6 +1160,7 @@ const EGYPT_COASTAL_PROVINCE_IDS = new Set([
   "EGY-7",  // Dakahlia
   "EGY-9",  // Damietta
   "EGY-8",  // Port Said
+  "EGY-5",  // Ash Sharqiyah
   "EGY-25", // North Sinai
   "EGY-24", // South Sinai
   "EGY-6",  // Suez
