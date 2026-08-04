@@ -992,25 +992,159 @@ export function findDiplomacyAwarePath(
   if (!canTransitProvince(state, armyIso3, toId)) return null;
 
   const adj = getLandAdjacency();
-  const visited = new Set([fromId]);
-  const queue: string[][] = [[fromId]];
+  // Prefer routes that stay inside the army's own country even when a
+  // foreign country is technically passable because of a war or border pass.
+  // A plain hop-count BFS can otherwise choose the visually shorter
+  // Mozambique → Malawi → Mozambique route for Tete/Zambezia/Niassa.
+  const provinceCost = (provinceId: string): number =>
+    state.provinces[provinceId]?.ownerCountryIso3 === armyIso3 ? 0 : 1;
+  const queue: Array<{ path: string[]; foreignSteps: number }> = [{
+    path: [fromId],
+    foreignSteps: 0,
+  }];
+  const bestCost = new Map<string, { foreignSteps: number; hops: number }>([
+    [fromId, { foreignSteps: 0, hops: 0 }],
+  ]);
   let result: string[] | null = null;
 
   while (queue.length) {
-    const path = queue.shift()!;
+    // The graph is small enough that a sorted frontier is clearer and safer
+    // here than introducing a separate heap implementation.  Foreign steps
+    // dominate hop count, so any all-own-country route wins over a shorter
+    // route that crosses a permitted foreign country.
+    queue.sort((a, b) =>
+      (a.foreignSteps - b.foreignSteps) ||
+      (a.path.length - b.path.length),
+    );
+    const current = queue.shift()!;
+    const path = current.path;
     const last = path[path.length - 1]!;
+    const knownCost = bestCost.get(last);
+    if (
+      knownCost &&
+      (current.foreignSteps > knownCost.foreignSteps ||
+        (current.foreignSteps === knownCost.foreignSteps &&
+          path.length - 1 > knownCost.hops))
+    ) {
+      continue;
+    }
     for (const next of adj.get(last) ?? []) {
-      if (visited.has(next)) continue;
       // Both destination and intermediate nodes must be accessible.
       if (!canTransitProvince(state, armyIso3, next)) continue;
-      visited.add(next);
-      if (next === toId) { result = [...path, next]; break; }
-      queue.push([...path, next]);
+      const nextPath = [...path, next];
+      const nextForeignSteps =
+        current.foreignSteps + provinceCost(next);
+      const nextHops = nextPath.length - 1;
+      const previousCost = bestCost.get(next);
+      if (
+        previousCost &&
+        (nextForeignSteps > previousCost.foreignSteps ||
+          (nextForeignSteps === previousCost.foreignSteps &&
+            nextHops >= previousCost.hops))
+      ) {
+        continue;
+      }
+      bestCost.set(next, {
+        foreignSteps: nextForeignSteps,
+        hops: nextHops,
+      });
+      if (next === toId) {
+        // Do not stop on first discovery. A pending frontier item can have
+        // the same foreign-country cost but fewer hops, so it may still be a
+        // better fully-domestic Mozambique route.
+        result = nextPath;
+        continue;
+      }
+      queue.push({
+        path: nextPath,
+        foreignSteps: nextForeignSteps,
+      });
     }
-    if (result) break;
+    // Once every remaining candidate is strictly worse than the best target
+    // already found, no later path can improve the lexicographic cost.
+    if (result) {
+      const resultForeignSteps = result
+        .slice(1)
+        .filter((provinceId) => provinceCost(provinceId) > 0).length;
+      const resultHops = result.length - 1;
+      const nextCandidate = queue[0];
+      if (
+        !nextCandidate ||
+        nextCandidate.foreignSteps > resultForeignSteps ||
+        (nextCandidate.foreignSteps === resultForeignSteps &&
+          nextCandidate.path.length - 1 >= resultHops)
+      ) {
+        break;
+      }
+    }
   }
 
   return result;
+}
+
+/**
+ * Repair a move order that was created by an older client/server or by the
+ * generic land BFS.  Orders are replicated state, so fixing pathfinding at
+ * order creation alone is not enough: a stale path can still arrive in a
+ * multiplayer delta and be consumed by advanceArmyMovement.
+ *
+ * Normal land armies must have every leg in the static land graph and every
+ * province on that leg must be diplomatically traversable.  If the old path
+ * is invalid, preserve its final destination and rebuild the remainder from
+ * the army's current province.  Returning false makes the caller stop the
+ * army instead of allowing a direct/teleporting fallback.
+ */
+export function normalizeArmyMoveOrder(state: GameState, army: ArmyState): boolean {
+  if (army.order.type !== "move" || army.order.path.length === 0) return true;
+  if (isSeaZone(army.provinceId) || isNavalArmy(army) || isTransportArmy(army)) return true;
+
+  const path = army.order.path;
+  const adjacency = getLandAdjacency();
+  let valid = true;
+  let currentForeignSteps = 0;
+  let previous = army.provinceId;
+  for (const next of path) {
+    if (
+      isSeaZone(next) ||
+      !PROVINCES_BY_ID.has(next) ||
+      !(adjacency.get(previous)?.has(next) ?? false) ||
+      !canTransitProvince(state, army.countryIso3, next)
+    ) {
+      valid = false;
+      break;
+    }
+    if (state.provinces[next]?.ownerCountryIso3 !== army.countryIso3) {
+      currentForeignSteps++;
+    }
+    previous = next;
+  }
+  if (valid && currentForeignSteps === 0) return true;
+
+  const destination = path[path.length - 1]!;
+  const repaired = findDiplomacyAwarePath(
+    state,
+    army.countryIso3,
+    army.provinceId,
+    destination,
+  );
+  if (!repaired) {
+    army.order = { type: "hold" };
+    return false;
+  }
+
+  const repairedForeignSteps = repaired
+    .slice(1)
+    .filter((provinceId) =>
+      state.provinces[provinceId]?.ownerCountryIso3 !== army.countryIso3,
+    ).length;
+  if (valid && repairedForeignSteps >= currentForeignSteps) return true;
+
+  army.order = {
+    type: "move",
+    path: repaired.slice(1),
+    stepProgress: 0,
+  };
+  return true;
 }
 
 export type MoveResult = { ok: true } | { ok: false; reason: string };
@@ -1267,14 +1401,11 @@ export function moveArmy(state: GameState, armyId: string, targetProvinceId: str
     return { ok: false, reason: `border_blocked:${destOwner}` };
   }
 
-  // No land route at all — fall back to overseas/sea deployment if possible.
-  const troopsNeedingLift = landUnitHeadcount(army);
-  if (troopsNeedingLift > 0 && troopsNeedingLift > landCargoCapacity(army)) {
-    return { ok: false, reason: "no_land_route" };
-  }
-  // Sea units (and fully-embarked land units) can move directly.
-  army.order = { type: "move", path: [targetProvinceId], stepProgress: 0 };
-  return { ok: true };
+  // A normal land army cannot teleport to a distant province when the
+  // diplomacy-aware land graph has no route.  The previous fallback wrote the
+  // target directly into order.path, which let stale/partial multiplayer
+  // state appear to route through Malawi or another foreign country.
+  return { ok: false, reason: "no_land_route" };
 }
 
 export function holdArmy(state: GameState, armyId: string): MoveResult {
@@ -1756,6 +1887,12 @@ export function advanceArmyMovement(state: GameState, speedFraction: number): bo
         warsOfArmy.includes(other.countryIso3),
     );
     if (isEngaged) continue;
+
+    // Transport and naval orders deliberately contain sea-zone legs.  Only
+    // ordinary land armies use this repair pass.
+    if (!isNavalArmy(army) && !isTransportArmy(army)) {
+      if (!normalizeArmyMoveOrder(state, army)) continue;
+    }
 
     // ── GEMİ HAREKET SİSTEMİ (Ship.update() pattern) ────────────────────────
     // KURAL 1: Tıklamada konum değişmez — moveArmy sadece path/hedef belirler.

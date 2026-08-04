@@ -34,6 +34,7 @@ import {
   assignCommander,
   setArmyFormation,
   findDiplomacyAwarePath,
+  normalizeArmyMoveOrder,
   findSeaPath,
   isNavalArmy,
   isTransportArmy,
@@ -328,6 +329,34 @@ function mergeArmiesMap(
     merged[id] = p && (p === n || armiesEqual(p, n)) ? p : n;
   }
   return merged;
+}
+
+/**
+ * Normalize replicated land orders before they reach the canvas. A server
+ * checkpoint can contain an order created by an older client/pathfinder, so
+ * relying only on the next host movement tick still leaves a stale Malawi
+ * segment visible for a frame or two.
+ */
+function normalizeIncomingArmy(state: GameState, army: ArmyState): ArmyState {
+  if (army.order.type !== "move") return army;
+  const copy: ArmyState = {
+    ...army,
+    order: { ...army.order, path: [...army.order.path] },
+  };
+  normalizeArmyMoveOrder(state, copy);
+  return copy;
+}
+
+function normalizeIncomingState(state: GameState): GameState {
+  if (!state.armies) return state;
+  let hasMovingArmy = false;
+  const armies: Record<string, ArmyState> = {};
+  for (const [id, army] of Object.entries(state.armies)) {
+    const normalized = normalizeIncomingArmy(state, army);
+    armies[id] = normalized;
+    hasMovingArmy ||= army.order.type === "move";
+  }
+  return hasMovingArmy ? { ...state, armies } : state;
 }
 
 export default function MultiplayerGame() {
@@ -633,11 +662,12 @@ export default function MultiplayerGame() {
       setPlayers(data.players);
       prevPlayersRef.current = data.players;
       if (data.room.game_state) {
-        setState(data.room.game_state);
-        pausedRef.current = data.room.game_state.paused;
-        speedRef.current = data.room.game_state.speed;
-        setLivePaused(data.room.game_state.paused);
-        setLiveSpeed(data.room.game_state.speed);
+        const hydratedState = normalizeIncomingState(data.room.game_state);
+        setState(hydratedState);
+        pausedRef.current = hydratedState.paused;
+        speedRef.current = hydratedState.speed;
+        setLivePaused(hydratedState.paused);
+        setLiveSpeed(hydratedState.speed);
       }
       // Initialise the smooth clock from the persisted day_offset so the
       // joining client's date display starts at the correct day immediately,
@@ -754,14 +784,15 @@ export default function MultiplayerGame() {
           // predictions.  The 12-second cadence means any pending move has
           // had ample time for the host to process and confirm or reject it.
           optimisticMovesRef.current.clear();
-          armiesRef.current = msg.state.armies ?? null;
+           const normalizedState = normalizeIncomingState(msg.state);
+           armiesRef.current = normalizedState.armies ?? null;
           // Reconstruct departure info for any armies currently mid-step so they
           // animate immediately from the received stepProgress, without waiting
           // for the next ARMY_MOVE_COMMAND (which only fires on step boundaries).
           clientArmyDeparturesRef.current.clear();
           {
-            const syncArmies = msg.state.armies ?? {};
-            const syncSpeed = msg.state.speed ?? 1;
+             const syncArmies = normalizedState.armies ?? {};
+             const syncSpeed = normalizedState.speed ?? 1;
             for (const [id, army] of Object.entries(syncArmies)) {
               if (army.order.type === "move") {
                 const stepDurationMs = Math.round(1000 / Math.max(0.01, armyEffectiveSpeed(army) * syncSpeed));
@@ -780,20 +811,22 @@ export default function MultiplayerGame() {
           // setState, NOT startTransition) so it can never get stuck behind
           // the low-priority army/province transition below — see the
           // pausedRef/speedRef declaration comment for why that matters.
-          pausedRef.current = msg.state.paused;
-          speedRef.current = msg.state.speed;
-          setLivePaused(msg.state.paused);
-          setLiveSpeed(msg.state.speed);
+           pausedRef.current = normalizedState.paused;
+           speedRef.current = normalizedState.speed;
+           setLivePaused(normalizedState.paused);
+           setLiveSpeed(normalizedState.speed);
           // bumpArmyTickMarker resets lastTickAt in GameMapTickDriver urgently
           // (outside the transition) so the LERP window starts fresh.
           lastTickAtRef.current = performance.now();
           startTransition(() => {
             setState((prev) => {
-              if (!prev) return msg.state; // first sync after join — take it as-is
+               if (!prev) return normalizedState; // first sync after join
               // Merge armies to keep stable object identity for unchanged ones,
               // reducing armyBaseData recomputes on full-state syncs.
-              const armies = mergeArmiesMap(prev.armies, msg.state.armies);
-              return armies === prev.armies ? { ...msg.state, armies: prev.armies } : { ...msg.state, armies };
+               const armies = mergeArmiesMap(prev.armies, normalizedState.armies);
+               return armies === prev.armies
+                 ? { ...normalizedState, armies: prev.armies }
+                 : { ...normalizedState, armies };
             });
             setDayOffset(msg.dayOffset);
           });
@@ -883,14 +916,17 @@ export default function MultiplayerGame() {
             const cur = armiesRef.current ?? {};
             const next: Record<string, ArmyState> = { ...cur };
             let structuralChange = false;
-            for (const [id, army] of Object.entries(msg.armies)) {
-              if (army === null) {
+             for (const [id, rawArmy] of Object.entries(msg.armies)) {
+               if (rawArmy === null) {
                 delete next[id];
                 structuralChange = true;
                 optimisticMovesRef.current.delete(id); // army gone — clear any in-flight prediction
                 clientArmyDeparturesRef.current.delete(id); // army gone — clear departure tracking
                 shouldBumpTick = true; // authoritative: army was removed
               } else {
+                 const army = stateRef.current
+                   ? normalizeIncomingArmy(stateRef.current, rawArmy)
+                   : rawArmy;
                 const optimistic = optimisticMovesRef.current.get(id);
                 if (optimistic) {
                   const age = performance.now() - optimistic.sentAt;

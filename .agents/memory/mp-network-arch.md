@@ -150,3 +150,11 @@ the order.
 **How to apply:** Keep client prediction and host `moveArmy` on the same
 ownership/war/border-pass rules, and never draw a fallback path when the
 diplomacy-aware search returns `null`.
+
+**Gotcha — replicated army orders can outlive a pathfinding fix:** validating
+only new move requests is insufficient; old `order.path` arrays can arrive in
+full-state/delta messages and be drawn or consumed by the client.
+**Why:** Mozambique routes created before diplomacy-aware pathfinding could
+still visibly cross Malawi even after new requests were fixed.
+**How to apply:** Normalize incoming land orders and revalidate them during
+movement; prefer paths with zero foreign provinces before comparing hop count.
