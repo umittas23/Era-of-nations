@@ -35,3 +35,22 @@ the destination state's coastal or port status.
 
 Argentina's generated graph also left Buenos Aires isolated; keep its explicit symmetric links to
 La Pampa, Córdoba, Santa Fe, Entre Ríos, and Ciudad de Buenos Aires when maintaining Argentina.
+
+## Disconnected-component repair
+
+Some provinces had neighbours of their own but still belonged to a disconnected
+same-country component because a border was missed by the source topology. The
+shared engine now applies a repair edge set generated from the admin-1
+TopoJSON: only the nearest boundary pair within a 0.1° gap is used to join
+otherwise disconnected components. This repairs Chile's mainland chain and
+the same class of gaps in other countries without turning genuine islands into
+land provinces.
+
+**Why:** A same-country `no_land_route` can come from a split land graph, not
+from coastal eligibility or naval pathfinding. Connecting every nearby
+component would incorrectly let armies march across open water.
+
+**How to apply:** Keep repair edges in the shared `PROVINCES` graph so
+single-player and multiplayer use the same result. Leave true islands,
+overseas territories, foreign-land enclaves, and sea zones out of the repair
+list; those must continue to use a valid naval or transport route.
