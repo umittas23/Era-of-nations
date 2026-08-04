@@ -135,6 +135,18 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "COL-19": "SEA_SE_PAC_NE", // Valle del Cauca
   "COL-15": "SEA_SE_PAC_NE", // Cauca
   "COL-17": "SEA_SE_PAC_NE", // Nariño
+  // Venezuela's requested coastal states.
+  "VEN-7": "SEA_GULF_VENEZUELA", // Zulia
+  "VEN-1": "SEA_GULF_VENEZUELA", // Falcón
+  "VEN-9": "SEA_CARIBBEAN", // Carabobo
+  "VEN-16": "SEA_CARIBBEAN", // Aragua
+  "VEN-17": "SEA_CARIBBEAN", // La Guaira / Vargas
+  "VEN-22": "SEA_CARIBBEAN", // Miranda
+  "VEN-15": "SEA_CARIBBEAN", // Anzoátegui
+  "VEN-24": "SEA_CARIBBEAN", // Sucre
+  "VEN-21": "SEA_CARIBBEAN", // Monagas
+  "VEN-25": "SEA_CARIBBEAN", // Delta Amacuro
+  "VEN-23": "SEA_CARIBBEAN", // Nueva Esparta
   // Brazil's Atlantic coast.
   "BRA-26": "SEA_EQUAT_ATL_W", // Amapá
   "BRA-6": "SEA_EQUAT_ATL_W", // Pará
@@ -983,6 +995,30 @@ const COLOMBIA_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Venezuela's requested coastal/port states:
+// Zulia, Falcón, Carabobo, Aragua, La Guaira (source name: Vargas),
+// Miranda, Anzoátegui, Sucre, Monagas, Delta Amacuro, Nueva Esparta.
+const VENEZUELA_COASTAL_PROVINCE_IDS = new Set([
+  "VEN-7",  // Zulia
+  "VEN-1",  // Falcón
+  "VEN-9",  // Carabobo
+  "VEN-16", // Aragua
+  "VEN-17", // La Guaira (Vargas)
+  "VEN-22", // Miranda
+  "VEN-15", // Anzoátegui
+  "VEN-24", // Sucre
+  "VEN-21", // Monagas
+  "VEN-25", // Delta Amacuro
+  "VEN-23", // Nueva Esparta
+]);
+const VENEZUELA_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "VEN" &&
+      !VENEZUELA_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1164,6 +1200,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of PERU_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of COLOMBIA_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of COLOMBIA_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of VENEZUELA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of VENEZUELA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) s.delete(id);
@@ -1255,6 +1293,8 @@ for (const id of PERU_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of PERU_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of COLOMBIA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of COLOMBIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of VENEZUELA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of VENEZUELA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);

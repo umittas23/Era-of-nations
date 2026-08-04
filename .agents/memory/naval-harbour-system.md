@@ -156,6 +156,16 @@ and naval deployment inconsistent with the requested geography.
 engine. A port must match the target sea zone, so Caribbean and Pacific
 harbours are not interchangeable.
 
+Venezuela uses an explicit 11-state coastal/port set: Zulia, Falcón,
+Carabobo, Aragua, La Guaira (`VEN-17`, source name `Vargas`), Miranda,
+Anzoátegui, Sucre, Monagas, Delta Amacuro, and Nueva Esparta. Zulia and
+Falcón use the Venezuela Gulf sea zone; the other requested states use the
+Caribbean sea zone.
+**Why:** The generated Venezuela lists included inland states and an unnamed
+record, while the requested state set is authoritative.
+**How to apply:** Keep the Venezuela coastal and port overrides in the shared
+engine and keep each port matched to its province's sea zone.
+
 Oman uses six named coastal/port regions: Muscat, Al Batinah, Musandam, Ash
 Sharqiyah, Dhofar, and Al Wusta. Because the source splits Al Batinah and Ash
 Sharqiyah into North/South records, the rule enables eight Oman province IDs.
