@@ -893,6 +893,23 @@ const BRAZIL_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Argentina's requested Atlantic coastal provinces:
+// Buenos Aires, Río Negro, Chubut, Santa Cruz, Tierra del Fuego
+const ARGENTINA_COASTAL_PROVINCE_IDS = new Set([
+  "ARG-6", // Buenos Aires
+  "ARG-8", // Río Negro
+  "ARG-3", // Chubut
+  "ARG-0", // Santa Cruz
+  "ARG-1", // Tierra del Fuego
+]);
+const ARGENTINA_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "ARG" &&
+      !ARGENTINA_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1066,6 +1083,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of BELIZE_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of BRAZIL_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of BRAZIL_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of ARGENTINA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of ARGENTINA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) s.delete(id);
@@ -1149,6 +1168,8 @@ for (const id of BELIZE_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of BELIZE_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of BRAZIL_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of BRAZIL_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of ARGENTINA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of ARGENTINA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
@@ -1445,6 +1466,20 @@ const BRAZIL_LAND_EDGES: readonly [string, string][] = [
   ["BRA-15", "BRA-13"], // Santa Catarina — Rio Grande do Sul
 ];
 for (const [a, b] of BRAZIL_LAND_EDGES) {
+  (LAND_NEIGHBOR_OVERRIDES[a] ??= []).push(b);
+  (LAND_NEIGHBOR_OVERRIDES[b] ??= []).push(a);
+}
+
+// Buenos Aires was missing from the generated adjacency graph, isolating the
+// province and making domestic movement fall through to the transport fallback.
+const ARGENTINA_LAND_EDGES: readonly [string, string][] = [
+  ["ARG-6", "ARG-7"], // Buenos Aires — La Pampa
+  ["ARG-6", "ARG-10"], // Buenos Aires — Córdoba
+  ["ARG-6", "ARG-21"], // Buenos Aires — Santa Fe
+  ["ARG-6", "ARG-20"], // Buenos Aires — Entre Ríos
+  ["ARG-6", "ARG-23"], // Buenos Aires — Ciudad de Buenos Aires
+];
+for (const [a, b] of ARGENTINA_LAND_EDGES) {
   (LAND_NEIGHBOR_OVERRIDES[a] ??= []).push(b);
   (LAND_NEIGHBOR_OVERRIDES[b] ??= []).push(a);
 }

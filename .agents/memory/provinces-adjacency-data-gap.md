@@ -32,3 +32,6 @@ check the explicit symmetric Brazil state-border override before changing transp
 
 **Why:** The misleading ship-required fallback is triggered by missing land connectivity, not by
 the destination state's coastal or port status.
+
+Argentina's generated graph also left Buenos Aires isolated; keep its explicit symmetric links to
+La Pampa, Córdoba, Santa Fe, Entre Ríos, and Ciudad de Buenos Aires when maintaining Argentina.
