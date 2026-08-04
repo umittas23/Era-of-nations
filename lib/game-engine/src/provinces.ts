@@ -2431,6 +2431,24 @@ const CANADA_LAND_NEIGHBORS: Record<string, readonly string[]> = {
   "CAN-12": ["CAN-9", "CAN-10"], // Prince Edward Island
 };
 
+// The generated Mozambique graph leaves Nampula and Inhambane isolated and
+// contains incomplete internal links. Keep cross-border neighbours from the
+// source data, but use this authoritative symmetric graph for Mozambique's
+// domestic army movement.
+const MOZAMBIQUE_LAND_NEIGHBORS: Record<string, readonly string[]> = {
+  "MOZ-0": ["MOZ-1", "MOZ-6", "MOZ-7"],       // Tete
+  "MOZ-1": ["MOZ-0", "MOZ-5", "MOZ-6"],       // Manica
+  "MOZ-2": ["MOZ-3", "MOZ-4"],                // Cabo Delgado
+  "MOZ-3": ["MOZ-2", "MOZ-4", "MOZ-7"],       // Niassa
+  "MOZ-4": ["MOZ-2", "MOZ-3", "MOZ-7"],       // Nampula
+  "MOZ-5": ["MOZ-1", "MOZ-8", "MOZ-9"],       // Gaza
+  "MOZ-6": ["MOZ-0", "MOZ-1", "MOZ-7", "MOZ-8"], // Sofala
+  "MOZ-7": ["MOZ-0", "MOZ-3", "MOZ-4", "MOZ-6"], // Zambezia
+  "MOZ-8": ["MOZ-5", "MOZ-6"],                // Inhambane
+  "MOZ-9": ["MOZ-5", "MOZ-10"],               // Maputo Province
+  "MOZ-10": ["MOZ-9"],                         // Maputo City
+};
+
 export const PROVINCES: ProvinceStatic[] = [
   ...ALL_DATA_PROVINCES,
 ].map((province) => {
@@ -2444,6 +2462,11 @@ export const PROVINCES: ProvinceStatic[] = [
           ...province.neighbors.filter((neighborId) => !neighborId.startsWith("CAN-")),
           ...(CANADA_LAND_NEIGHBORS[province.id] ?? []),
         ]
+      : province.countryIso3 === "MOZ"
+        ? [
+            ...province.neighbors.filter((neighborId) => !neighborId.startsWith("MOZ-")),
+            ...(MOZAMBIQUE_LAND_NEIGHBORS[province.id] ?? []),
+          ]
       : province.neighbors;
   const addNeighbors = (ids: string[]) => {
     const missing = ids.filter((id) => !neighbors.includes(id));

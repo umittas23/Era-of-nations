@@ -336,6 +336,17 @@ omitting or inconsistently covering the requested Maputo representation.
 **How to apply:** Keep only these eight `MOZ` records in the shared
 coastal/port sets and remove every other Mozambican record from both sets.
 
+Mozambique's domestic army graph is authoritative rather than generated:
+`MOZ-0..10` use the explicit symmetric province table, while generated
+cross-border neighbours are preserved. It connects the previously isolated
+Nampula and Inhambane records and keeps Maputo Province/City linked through
+the Gaza–Maputo route.
+**Why:** The generated graph omitted real internal borders, causing army
+orders to fall into naval transport or stop at isolated provinces.
+**How to apply:** When changing Mozambique movement, replace only `MOZ-*`
+neighbours with the authoritative table; do not remove valid `TZA`, `MWI`,
+`ZWE`, `SWZ`, or `ZAF` border edges.
+
 Antarctica has two represented land records, `ATA-0` and `ATA-1`; both are
 coastal and port-eligible and use `SEA_SOUTHERN_ATL_W`.
 **Why:** The requested Antarctic port rule needs an explicit province and
