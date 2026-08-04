@@ -255,6 +255,17 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   // Kenya's requested coastal counties are represented by the legacy
   // aggregate Coast record.
   "KEN-0": "SEA_IND_W", // Mombasa, Kwale, Kilifi, Tana River, Lamu proxy
+  // Tanzania's requested mainland coast and Zanzibar/Pemba islands.
+  "TZA-25": "SEA_MOZAMBIQUE", // Tanga
+  "TZA-12": "SEA_MOZAMBIQUE", // Pwani
+  "TZA-8": "SEA_MOZAMBIQUE", // Dar es Salaam
+  "TZA-17": "SEA_MOZAMBIQUE", // Lindi
+  "TZA-18": "SEA_MOZAMBIQUE", // Mtwara
+  "TZA-10": "SEA_MOZAMBIQUE", // North Pemba
+  "TZA-11": "SEA_MOZAMBIQUE", // South Pemba
+  "TZA-2": "SEA_MOZAMBIQUE", // South/Central Zanzibar
+  "TZA-13": "SEA_MOZAMBIQUE", // North Unguja
+  "TZA-14": "SEA_MOZAMBIQUE", // West Zanzibar
   // Brazil's Atlantic coast.
   "BRA-26": "SEA_EQUAT_ATL_W", // Amapá
   "BRA-6": "SEA_EQUAT_ATL_W", // Pará
@@ -1399,6 +1410,28 @@ const KENYA_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Tanzania's requested coastal regions and islands:
+// Tanga, Pwani, Dar es Salaam, Lindi, Mtwara, Pemba, and Zanzibar.
+const TANZANIA_COASTAL_PROVINCE_IDS = new Set([
+  "TZA-25", // Tanga
+  "TZA-12", // Pwani
+  "TZA-8",  // Dar es Salaam
+  "TZA-17", // Lindi
+  "TZA-18", // Mtwara
+  "TZA-10", // North Pemba
+  "TZA-11", // South Pemba
+  "TZA-2",  // South/Central Zanzibar
+  "TZA-13", // North Unguja
+  "TZA-14", // West Zanzibar
+]);
+const TANZANIA_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "TZA" &&
+      !TANZANIA_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1608,6 +1641,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of NIGERIA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of KENYA_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of KENYA_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of TANZANIA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of TANZANIA_INLAND_PROVINCE_IDS) s.delete(id);
   // Egypt's generated coast list contains two non-requested entries that
   // must remain inland under the authoritative governorate whitelist.
   s.delete("EGY-0"); // Al Gharbiyah
@@ -1731,6 +1766,8 @@ for (const id of NIGERIA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id)
 for (const id of NIGERIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of KENYA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of KENYA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of TANZANIA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of TANZANIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);

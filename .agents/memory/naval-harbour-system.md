@@ -307,6 +307,16 @@ requested harbour access without enabling inland Kenya.
 **How to apply:** Keep only `KEN-0` in Kenya's shared coastal/port sets and
 preserve its western Indian Ocean sea-zone mapping.
 
+Tanzania's requested coastal set covers mainland Tanga (`TZA-25`), Pwani
+(`TZA-12`), Dar es Salaam (`TZA-8`), Lindi (`TZA-17`), Mtwara (`TZA-18`),
+both Pemba records (`TZA-10`, `TZA-11`), and all represented Zanzibar/Unguja
+records (`TZA-2`, `TZA-13`, `TZA-14`). All use `SEA_MOZAMBIQUE`.
+**Why:** The source splits Pemba and Zanzibar into multiple island records,
+while its generated coastal list incorrectly includes inland Ruvuma and
+Morogoro.
+**How to apply:** Keep only these 10 `TZA` records in the shared coastal/port
+sets and remove all other Tanzanian records from both sets.
+
 Antarctica has two represented land records, `ATA-0` and `ATA-1`; both are
 coastal and port-eligible and use `SEA_SOUTHERN_ATL_W`.
 **Why:** The requested Antarctic port rule needs an explicit province and
