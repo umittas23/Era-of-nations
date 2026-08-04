@@ -297,6 +297,16 @@ states such as Lagos and Akwa Ibom.
 **How to apply:** Keep only these eight `NGA` records in the shared
 coastal/port sets and remove all other Nigerian records from both sets.
 
+Kenya's requested coastal counties—Mombasa, Kwale, Kilifi, Tana River, and
+Lamu—are combined in the legacy province registry's `KEN-0` Coast record.
+`KEN-0` is the shared coastal/port proxy and uses `SEA_IND_W`; all other
+Kenyan records remain inland.
+**Why:** The source data has no separate province IDs for the five modern
+coastal counties, so opening `KEN-0` is the only way to represent their
+requested harbour access without enabling inland Kenya.
+**How to apply:** Keep only `KEN-0` in Kenya's shared coastal/port sets and
+preserve its western Indian Ocean sea-zone mapping.
+
 Antarctica has two represented land records, `ATA-0` and `ATA-1`; both are
 coastal and port-eligible and use `SEA_SOUTHERN_ATL_W`.
 **Why:** The requested Antarctic port rule needs an explicit province and
