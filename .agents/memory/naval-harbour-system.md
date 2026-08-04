@@ -166,6 +166,15 @@ record, while the requested state set is authoritative.
 **How to apply:** Keep the Venezuela coastal and port overrides in the shared
 engine and keep each port matched to its province's sea zone.
 
+Ecuador uses an explicit six-province coastal/port set: Esmeraldas (`ECU-18`),
+Manabí (`ECU-10`, source name `Manabi`), Guayas (`ECU-8`), Santa Elena
+(`ECU-22`), El Oro (`ECU-1`), and Galápagos (`ECU-4`). All six use the
+southeast Pacific sea zone.
+**Why:** Generated Ecuador coast data included inland provinces and the port
+whitelist omitted several requested coastal provinces, including Galápagos.
+**How to apply:** Keep the Ecuador coastal and port overrides in the shared
+engine and keep all six matched to the southeast Pacific zone.
+
 Oman uses six named coastal/port regions: Muscat, Al Batinah, Musandam, Ash
 Sharqiyah, Dhofar, and Al Wusta. Because the source splits Al Batinah and Ash
 Sharqiyah into North/South records, the rule enables eight Oman province IDs.
