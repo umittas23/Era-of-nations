@@ -243,6 +243,15 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "LBY-15": "SEA_MED_EC_S", // Jabal al Akhdar
   "LBY-19": "SEA_MED_EC_S", // Derna / Al Qubbah proxy
   "LBY-20": "SEA_MED_EC_S", // Tobruk / Al Butnan
+  // Nigeria's requested coastal states.
+  "NGA-10": "SEA_GULF_GUINEA", // Lagos
+  "NGA-12": "SEA_GULF_GUINEA", // Ogun
+  "NGA-13": "SEA_GULF_GUINEA", // Ondo
+  "NGA-20": "SEA_GULF_GUINEA", // Delta
+  "NGA-5": "SEA_GULF_GUINEA", // Bayelsa
+  "NGA-4": "SEA_GULF_GUINEA", // Rivers
+  "NGA-2": "SEA_GULF_GUINEA", // Akwa Ibom
+  "NGA-7": "SEA_GULF_GUINEA", // Cross River
   // Brazil's Atlantic coast.
   "BRA-26": "SEA_EQUAT_ATL_W", // Amapá
   "BRA-6": "SEA_EQUAT_ATL_W", // Pará
@@ -1356,6 +1365,26 @@ const LIBYA_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Nigeria's requested coastal states:
+// Lagos, Ogun, Ondo, Delta, Bayelsa, Rivers, Akwa Ibom, and Cross River.
+const NIGERIA_COASTAL_PROVINCE_IDS = new Set([
+  "NGA-10", // Lagos
+  "NGA-12", // Ogun
+  "NGA-13", // Ondo
+  "NGA-20", // Delta
+  "NGA-5",  // Bayelsa
+  "NGA-4",  // Rivers
+  "NGA-2",  // Akwa Ibom
+  "NGA-7",  // Cross River
+]);
+const NIGERIA_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "NGA" &&
+      !NIGERIA_COASTAL_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1561,6 +1590,8 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of TUNISIA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of LIBYA_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of LIBYA_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of NIGERIA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of NIGERIA_INLAND_PROVINCE_IDS) s.delete(id);
   // Egypt's generated coast list contains two non-requested entries that
   // must remain inland under the authoritative governorate whitelist.
   s.delete("EGY-0"); // Al Gharbiyah
@@ -1680,6 +1711,8 @@ for (const id of TUNISIA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id)
 for (const id of TUNISIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of LIBYA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of LIBYA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of NIGERIA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of NIGERIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);

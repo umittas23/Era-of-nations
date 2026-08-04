@@ -284,8 +284,18 @@ records use their existing Gulf of Sirte or eastern Mediterranean mappings.
 **Why:** Tripoli and Derna are not separate records in the legacy province
 registry, so their represented regional records must serve as province-level
 proxies without opening Libya's inland regions.
-**How to apply:** Keep only these 13 `LBY` records in the shared coastal/port
+**How to apply:** Keep only these 12 `LBY` records in the shared coastal/port
 sets and preserve their province-specific sea-zone mappings.
+
+Nigeria uses an explicit eight-state coastal/port set: Lagos (`NGA-10`),
+Ogun (`NGA-12`), Ondo (`NGA-13`), Delta (`NGA-20`), Bayelsa (`NGA-5`),
+Rivers (`NGA-4`), Akwa Ibom (`NGA-2`), and Cross River (`NGA-7`). All use
+`SEA_GULF_GUINEA`.
+**Why:** The requested state list is authoritative; generated metadata
+included some non-requested coastal-looking records and omitted requested
+states such as Lagos and Akwa Ibom.
+**How to apply:** Keep only these eight `NGA` records in the shared
+coastal/port sets and remove all other Nigerian records from both sets.
 
 Antarctica has two represented land records, `ATA-0` and `ATA-1`; both are
 coastal and port-eligible and use `SEA_SOUTHERN_ATL_W`.
