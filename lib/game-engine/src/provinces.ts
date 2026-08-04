@@ -165,6 +165,9 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "SUR-2": "SEA_CENT_ATL_NW_S", // Marowijne
   // French Guiana's northern Atlantic coast.
   "FRA-1": "SEA_CENT_ATL_NW_S", // Guyane française
+  // Antarctica's southern Atlantic coast.
+  "ATA-0": "SEA_SOUTHERN_ATL_W", // Antarctica
+  "ATA-1": "SEA_SOUTHERN_ATL_W", // Antarctica auxiliary record
   // Brazil's Atlantic coast.
   "BRA-26": "SEA_EQUAT_ATL_W", // Amapá
   "BRA-6": "SEA_EQUAT_ATL_W", // Pará
@@ -281,6 +284,9 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   const frenchGuianaSeaZone = countryIso3 === "FRA"
     ? "SEA_CENT_ATL_NW_S"
     : null;
+  const antarcticaSeaZone = countryIso3 === "ATA"
+    ? "SEA_SOUTHERN_ATL_W"
+    : null;
   const islandSeaZone = ISLAND_COUNTRY_SEA_ZONE_OVERRIDES[countryIso3] ?? null;
   // Country data uses ISO3 `ARE` for the United Arab Emirates, while older
   // generated sea-zone data used the alternate `UAE` code. Accept both until
@@ -301,6 +307,7 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
     sz.id === guyanaSeaZone ||
     sz.id === surinameSeaZone ||
     sz.id === frenchGuianaSeaZone ||
+    sz.id === antarcticaSeaZone ||
     sz.id === islandSeaZone,
   );
 }
@@ -1127,6 +1134,8 @@ const SURINAME_INLAND_PROVINCE_IDS = new Set(
 );
 // France's French Guiana region is a South American Atlantic port province.
 const FRENCH_GUIANA_COASTAL_PROVINCE_IDS = new Set(["FRA-1"]);
+// Antarctica's represented land records can host a southern Atlantic port.
+const ANTARCTICA_COASTAL_PROVINCE_IDS = new Set(["ATA-0", "ATA-1"]);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1319,6 +1328,7 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   for (const id of SURINAME_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of SURINAME_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of FRENCH_GUIANA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of ANTARCTICA_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of FULLY_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) s.add(id);
   for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) s.delete(id);
@@ -1421,6 +1431,7 @@ for (const id of GUYANA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id
 for (const id of SURINAME_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of SURINAME_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FRENCH_GUIANA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of ANTARCTICA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);

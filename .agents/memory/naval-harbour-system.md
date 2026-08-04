@@ -213,6 +213,14 @@ port/coast lists and sea-zone mapping did not enable its South American coast.
 **How to apply:** Keep `FRA-1` in the shared coastal and port sets without
 changing France's European coastal rules.
 
+Antarctica has two represented land records, `ATA-0` and `ATA-1`; both are
+coastal and port-eligible and use `SEA_SOUTHERN_ATL_W`.
+**Why:** The requested Antarctic port rule needs an explicit province and
+country sea-zone override because the records have no generated sea mapping
+and the port whitelist omitted them.
+**How to apply:** Keep both Antarctic records in the shared coastal/port sets
+and expose the southern Atlantic zone for `ATA`.
+
 Oman uses six named coastal/port regions: Muscat, Al Batinah, Musandam, Ash
 Sharqiyah, Dhofar, and Al Wusta. Because the source splits Al Batinah and Ash
 Sharqiyah into North/South records, the rule enables eight Oman province IDs.
