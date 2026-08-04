@@ -1794,6 +1794,35 @@ for (const [a, b] of ARGENTINA_LAND_EDGES) {
   (LAND_NEIGHBOR_OVERRIDES[b] ??= []).push(a);
 }
 
+// Egypt's generated graph omitted several genuine internal borders and the
+// component repair pass added a false direct Cize → Red Sea shortcut. Keep
+// these corrections in the shared engine so single- and multiplayer routes
+// use the same physical land graph.
+const EGYPT_LAND_EDGES: readonly [string, string][] = [
+  ["EGY-13", "EGY-11"], // Alexandria — Beheira
+  ["EGY-13", "EGY-10"], // Alexandria — Matruh
+  ["EGY-7", "EGY-9"],   // Dakahlia — Damietta
+  ["EGY-8", "EGY-7"],   // Port Said — Dakahlia
+  ["EGY-8", "EGY-25"],  // Port Said — North Sinai
+  ["EGY-6", "EGY-23"],  // Suez — Red Sea
+  ["EGY-18", "EGY-23"], // Aswan — Red Sea
+  ["EGY-20", "EGY-23"], // New Valley — Red Sea
+  ["EGY-21", "EGY-23"], // Qena — Red Sea
+];
+for (const [a, b] of EGYPT_LAND_EDGES) {
+  (LAND_NEIGHBOR_OVERRIDES[a] ??= []).push(b);
+  (LAND_NEIGHBOR_OVERRIDES[b] ??= []).push(a);
+}
+
+const LAND_NEIGHBOR_REMOVES: Record<string, Set<string>> = {};
+const EGYPT_INVALID_LAND_EDGES: readonly [string, string][] = [
+  ["EGY-14", "EGY-23"], // Cize and Red Sea do not share a land border.
+];
+for (const [a, b] of EGYPT_INVALID_LAND_EDGES) {
+  (LAND_NEIGHBOR_REMOVES[a] ??= new Set()).add(b);
+  (LAND_NEIGHBOR_REMOVES[b] ??= new Set()).add(a);
+}
+
 // The generated province adjacency has a second class of data gaps: some
 // provinces have neighbours, but their country's graph is split into several
 // components because a shared border was missed by the source topology. These
@@ -2077,6 +2106,11 @@ export const PROVINCES: ProvinceStatic[] = [
     ? undefined
     : LAND_NEIGHBOR_OVERRIDES[province.id];
   if (landOverrides) addNeighbors(landOverrides);
+
+  const landRemoves = LAND_NEIGHBOR_REMOVES[province.id];
+  if (landRemoves) {
+    neighbors = neighbors.filter((neighborId) => !landRemoves.has(neighborId));
+  }
 
   if (["LTU-8", "POL-0", "POL-1", "POL-3", "ALB-0", "ALB-1", "ALB-2", "ALB-10", "ALB-11", "ALB-4", "MNE-0", "MNE-1", "MNE-2", "MNE-3", "MNE-6", "MNE-7", "MNE-18"].includes(province.id) &&
       !neighbors.includes("SEA_BALTIC")) addNeighbors(["SEA_BALTIC"]);

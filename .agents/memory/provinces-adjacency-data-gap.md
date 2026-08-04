@@ -54,3 +54,11 @@ component would incorrectly let armies march across open water.
 single-player and multiplayer use the same result. Leave true islands,
 overseas territories, foreign-land enclaves, and sea zones out of the repair
 list; those must continue to use a valid naval or transport route.
+
+Egypt has an explicit land-graph correction layer: restore missing symmetric
+links around Alexandria, Damietta, Port Said, Suez, and the Red Sea, while
+removing the invalid Cize–Red Sea shortcut.
+**Why:** One-way or missing Egyptian borders caused routes to break or take a
+visually nonsensical direct jump across the desert.
+**How to apply:** Keep Egyptian movement on these shared land edges; do not
+reintroduce `EGY-14` ↔ `EGY-23` as a land connection.
