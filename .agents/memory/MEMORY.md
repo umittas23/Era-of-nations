@@ -32,3 +32,4 @@
 - [Ivory Coast port override](ivory-coast-port-override.md) — modern requested regions map to three legacy province records in the current data.
 - [Ghana port override](ghana-port-override.md) — Western and Volta need coastal overrides in addition to the port whitelist.
 - [Somalia port override](somalia-port-override.md) — Somaliland regions are combined into SOL-0; southern/coastal SOM records are explicitly whitelisted.
+- [Madagascar port override](madagascar-port-override.md) — paired modern regions map to MDG-3 and MDG-21; 15 MDG records are explicitly allowed.

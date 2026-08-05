@@ -170,7 +170,11 @@
     "SOM-6",
     "SOM-7",
     "SOM-9",
-    "SOM-12"
+    "SOM-12",
+    "MDG-3",
+    "MDG-8",
+    "MDG-10",
+    "MDG-16"
   ],
   "remove": [
     "ESP-0",

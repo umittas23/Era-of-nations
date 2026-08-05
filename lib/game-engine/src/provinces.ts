@@ -1667,6 +1667,34 @@ const SOMALIA_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Madagascar's requested coastal regions. The map uses the legacy
+// Vatovavy-Fitovinany record for both Vatovavy and Fitovinany, and
+// Analanjirofo for the northern Analanjirofo/Ambatosoa coastline.
+const MADAGASCAR_PORT_PROVINCE_IDS = new Set([
+  "MDG-12", // Diana
+  "MDG-18", // Sava
+  "MDG-19", // Sofia
+  "MDG-10", // Boeny
+  "MDG-9",  // Betsiboka
+  "MDG-16", // Melaky
+  "MDG-17", // Menabe
+  "MDG-6",  // Atsimo-Andrefana
+  "MDG-4",  // Androy
+  "MDG-5",  // Anosy
+  "MDG-7",  // Atsimo-Atsinanana
+  "MDG-21", // Vatovavy-Fitovinany
+  "MDG-8",  // Atsinanana
+  "MDG-3",  // Analanjirofo + Ambatosoa
+  "MDG-0",  // Alaotra-Mangoro
+]);
+const MADAGASCAR_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "MDG" &&
+      !MADAGASCAR_PORT_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -1913,6 +1941,8 @@ for (const id of GHANA_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of GHANA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of SOMALIA_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of SOMALIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of MADAGASCAR_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of MADAGASCAR_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.
