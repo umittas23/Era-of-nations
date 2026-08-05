@@ -66,3 +66,7 @@ reintroduce `EGY-14` ↔ `EGY-23` as a land connection.
 Guinea-Bissau's `GNB-2` (Bolama) is a genuine island and must remain disconnected from all land provinces in the land graph. It is reachable only through the shared naval transport path, with a port at the destination.
 **Why:** The generated adjacency data incorrectly connected Bolama to mainland provinces, allowing armies without landing ships to walk across open water.
 **How to apply:** Preserve the explicit invalid-edge removals for `GNB-2`; do not repair these edges from centroid proximity or add them back to `provinces.json`.
+
+Sierra Leone's requested port regions map directly to `SLE-0` Southern, `SLE-1` Western, and `SLE-2` Northern; `SLE-3` is Eastern and remains excluded.
+**Why:** The province registry uses numeric IDs rather than the modern region names, while all four Sierra Leone records already have valid coastal and sea-zone data.
+**How to apply:** Keep only `SLE-0`, `SLE-1`, and `SLE-2` in the port whitelist when maintaining Sierra Leone.
