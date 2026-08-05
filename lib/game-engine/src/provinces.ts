@@ -1518,6 +1518,12 @@ const FULLY_COASTAL_COUNTRY_CODES = new Set([
   "BHS", // Bahamas
   "HTI", // Haiti
   "PRI", // Puerto Rico
+  // African island countries: every represented island region can host a port.
+  "CPV", // Cabo Verde
+  "COM", // Comoros
+  "MUS", // Mauritius
+  "SYC", // Seychelles
+  "STP", // São Tomé and Príncipe
   // Small island countries and island administrations: every represented
   // administrative unit has direct sea access for harbour construction.
   "ABW", // Aruba
@@ -1530,7 +1536,6 @@ const FULLY_COASTAL_COUNTRY_CODES = new Set([
   "BRB", // Barbados
   "CLP", // Clipperton Island
   "COK", // Cook Islands
-  "COM", // Comoros
   "CUW", // Curaçao
   "CYM", // Cayman Islands
   "DMA", // Dominica
@@ -1558,7 +1563,6 @@ const FULLY_COASTAL_COUNTRY_CODES = new Set([
   "SHN", // Saint Helena, Ascension and Tristan da Cunha
   "SLB", // Solomon Islands
   "SPM", // Saint Pierre and Miquelon
-  "STP", // São Tomé and Príncipe
   "SXM", // Sint Maarten
   "TCA", // Turks and Caicos Islands
   "TON", // Tonga
