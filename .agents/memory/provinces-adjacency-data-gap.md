@@ -86,3 +86,7 @@ Benin's requested port regions map to `BEN-9` Mono, `BEN-3` Atlantique, and `BEN
 Cameroon's requested port regions map to `CMR-8` Sud-Ouest, `CMR-1` Littoral, and `CMR-9` Sud; the other Cameroon records remain excluded.
 **Why:** The province registry uses numeric IDs; `CMR-1` and `CMR-9` needed coastal overrides while `CMR-8` was already in the generated coastal list.
 **How to apply:** Keep only `CMR-1`, `CMR-8`, and `CMR-9` enabled in the Cameroon port whitelist.
+
+Equatorial Guinea's requested port regions map to `GNQ-3` Litoral, `GNQ-5` Bioko Norte, and `GNQ-6` Bioko Sur; Annobón and the mainland interior records remain excluded.
+**Why:** The province registry uses numeric IDs; `GNQ-3` needed a coastal override while both Bioko records were already in the generated coastal list.
+**How to apply:** Keep only `GNQ-3`, `GNQ-5`, and `GNQ-6` enabled in the Equatorial Guinea port whitelist.
