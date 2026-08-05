@@ -550,6 +550,135 @@ const JAPAN_PORT_PROVINCE_IDS = (provincesData as ProvinceStatic[])
   .map((province) => province.id);
 const INDIA_PORT_OVERRIDE_IDS = new Set(["IND-12"]); // Andaman and Nicobar
 const INDONESIA_COASTAL_OVERRIDE_IDS = new Set(["IDN-2", "IDN-16"]); // West Java, West Sulawesi
+const AUSTRALIA_COASTAL_PROVINCE_IDS = new Set([
+  "AUS-0", // Macquarie Island
+  "AUS-1", // Jervis Bay Territory
+  "AUS-2", // Northern Territory
+  "AUS-3", // Western Australia
+  "AUS-5", // New South Wales
+  "AUS-6", // South Australia
+  "AUS-7", // Victoria
+  "AUS-8", // Queensland
+  "AUS-9", // Lord Howe Island
+  "AUS-10", // Tasmania
+]);
+const AUSTRALIA_INLAND_PROVINCE_IDS = new Set(["AUS-4"]); // Australian Capital Territory
+const UNITED_KINGDOM_COASTAL_PORT_PROVINCE_IDS = new Set([
+  "GBR-36", // Gloucestershire / Severn estuary
+  "GBR-40", // Bristol
+  "GBR-42", // South Gloucestershire
+  "GBR-45", // Bournemouth
+  "GBR-56", // Bexley
+  "GBR-109", // Cardiff
+  "GBR-125", // Monmouthshire
+  "GBR-126", // Newport
+  "GBR-134", // Plymouth
+  "GBR-135", // Torbay
+  "GBR-139", // Brighton and Hove
+  "GBR-143", // Medway
+  "GBR-144", // Southend-on-Sea
+  "GBR-160", // Portsmouth
+  "GBR-183", // Newcastle upon Tyne
+  "GBR-185", // South Tyneside
+  "GBR-186", // Sunderland
+  "GBR-188", // Knowsley / Mersey estuary
+  "GBR-190", // Liverpool
+  "GBR-231", // Isles of Scilly
+]);
+const UNITED_KINGDOM_INLAND_PROVINCE_IDS = new Set([
+  "GBR-6", // North Lanarkshire
+  "GBR-9", // South Lanarkshire
+  "GBR-15", // Stirling
+  "GBR-17", // Perthshire and Kinross
+  "GBR-26", // Darlington
+  "GBR-35", // Milton Keynes
+  "GBR-48", // Cambridgeshire
+  "GBR-53", // Derby
+  "GBR-56", // Bexley
+  "GBR-58", // Bromley
+  "GBR-79", // Omagh
+  "GBR-98", // Castlereagh
+  "GBR-102", // Halton
+  "GBR-104", // Powys
+  "GBR-113", // York
+  "GBR-120", // Wrexham
+  "GBR-124", // Blaenau Gwent
+  "GBR-129", // Fermanagh
+  "GBR-156", // Surrey
+  "GBR-164", // Nottingham
+  "GBR-175", // Warrington
+  "GBR-183", // Newcastle upon Tyne
+  "GBR-193", // Kirklees
+]);
+const IRELAND_INLAND_PROVINCE_IDS = new Set([
+  "IRL-6", // South Tipperary
+  "IRL-15", // Offaly
+  "IRL-20", // Kilkenny
+  "IRL-25", // Roscommon
+  "IRL-29", // Longford
+]);
+const SRI_LANKA_COASTAL_PROVINCE_IDS = new Set([
+  "LKA-3", // Ampara
+  "LKA-4", // Batticaloa
+  "LKA-6", // Trincomalee
+  "LKA-9", // Mannar
+  "LKA-10", // Mullaitivu
+  "LKA-11", // Jaffna
+  "LKA-12", // Kilinochchi
+  "LKA-14", // Puttalam
+  "LKA-16", // Galle
+  "LKA-17", // Hambantota
+  "LKA-18", // Matara
+  "LKA-22", // Colombo
+  "LKA-23", // Gampaha
+  "LKA-24", // Kalutara
+]);
+const SRI_LANKA_INLAND_PROVINCE_IDS = new Set([
+  "LKA-0", // Kandy
+  "LKA-1", // Matale
+  "LKA-2", // Nuwara Eliya
+  "LKA-5", // Polonnaruwa
+  "LKA-7", // Anuradhapura
+  "LKA-8", // Vavuniya
+  "LKA-13", // Kurunegala
+  "LKA-15", // Ratnapura
+  "LKA-19", // Badulla
+  "LKA-20", // Monaragala
+  "LKA-21", // Kegalle
+]);
+const TAIWAN_COASTAL_PROVINCE_IDS = new Set([
+  "TWN-0", // Kaohsiung City
+  "TWN-1", // Pingtung
+  "TWN-2", // Tainan City
+  "TWN-3", // Hsinchu City
+  "TWN-4", // Hsinchu
+  "TWN-5", // Yilan
+  "TWN-6", // Keelung City
+  "TWN-7", // Miaoli
+  "TWN-9", // New Taipei City
+  "TWN-10", // Taoyuan
+  "TWN-11", // Changhua
+  "TWN-12", // Chiayi
+  "TWN-14", // Hualien
+  "TWN-16", // Taichung City
+  "TWN-17", // Yunlin
+  "TWN-18", // Taitung
+  "TWN-19", // Penghu
+  "TWN-20", // Kinmen
+]);
+const TAIWAN_INLAND_PROVINCE_IDS = new Set(["TWN-8", "TWN-13", "TWN-15"]);
+const PAPUA_NEW_GUINEA_COASTAL_PROVINCE_IDS = new Set([
+  "PNG-3", // Sandaun
+  "PNG-7", // North Solomons / Bougainville
+  "PNG-16", // National Capital District
+  "PNG-18", // Northern
+]);
+const PAPUA_NEW_GUINEA_INLAND_PROVINCE_IDS = new Set([
+  "PNG-0", // Enga
+  "PNG-4", // Chimbu
+  "PNG-5", // Eastern Highlands
+  "PNG-8", // Southern Highlands
+]);
 const PHILIPPINES_INLAND_PROVINCE_IDS = new Set([
   "PHL-25", // Abra
   "PHL-28", // Apayao
@@ -1551,6 +1680,14 @@ const FULLY_COASTAL_COUNTRY_CODES = new Set([
   "JAM", // Jamaica
   "BHS", // Bahamas
   "HTI", // Haiti
+  "ATG", // Antigua and Barbuda
+  "BRB", // Barbados
+  "DMA", // Dominica
+  "GRD", // Grenada
+  "KNA", // Saint Kitts and Nevis
+  "LCA", // Saint Lucia
+  "TTO", // Trinidad and Tobago
+  "VCT", // Saint Vincent and the Grenadines
   "PRI", // Puerto Rico
   // African island countries: every represented island region can host a port.
   "CPV", // Cabo Verde
@@ -1564,26 +1701,20 @@ const FULLY_COASTAL_COUNTRY_CODES = new Set([
   "AIA", // Anguilla
   "ASM", // American Samoa
   "ATC", // Ashmore and Cartier Islands
-  "ATG", // Antigua and Barbuda
   "BLM", // Saint Barthélemy
   "BMU", // Bermuda
-  "BRB", // Barbados
   "CLP", // Clipperton Island
   "COK", // Cook Islands
   "CUW", // Curaçao
   "CYM", // Cayman Islands
-  "DMA", // Dominica
   "FJI", // Fiji
   "FLK", // Falkland Islands
   "FSM", // Micronesia
-  "GRD", // Grenada
   "GUM", // Guam
   "HMD", // Heard Island and McDonald Islands
   "IOA", // Cocos (Keeling) Islands and Christmas Island
   "IOT", // British Indian Ocean Territory
   "KIR", // Kiribati
-  "KNA", // Saint Kitts and Nevis
-  "LCA", // Saint Lucia
   "MAF", // Saint Martin
   "MHL", // Marshall Islands
   "MNP", // Northern Mariana Islands
@@ -1600,10 +1731,8 @@ const FULLY_COASTAL_COUNTRY_CODES = new Set([
   "SXM", // Sint Maarten
   "TCA", // Turks and Caicos Islands
   "TON", // Tonga
-  "TTO", // Trinidad and Tobago
   "TUV", // Tuvalu
   "UMI", // United States Minor Outlying Islands
-  "VCT", // Saint Vincent and the Grenadines
   "VGB", // British Virgin Islands
   "VIR", // U.S. Virgin Islands
   "VUT", // Vanuatu
@@ -1755,6 +1884,16 @@ const COASTAL_PROVINCE_SET: Set<string> = (() => {
   // aligned so single-player and multiplayer share the same port rules.
   s.add("CHN-11");
   for (const id of INDONESIA_COASTAL_OVERRIDE_IDS) s.add(id);
+  for (const id of AUSTRALIA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of AUSTRALIA_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of UNITED_KINGDOM_COASTAL_PORT_PROVINCE_IDS) s.add(id);
+  for (const id of UNITED_KINGDOM_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of IRELAND_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of SRI_LANKA_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of SRI_LANKA_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of TAIWAN_COASTAL_PROVINCE_IDS) s.add(id);
+  for (const id of TAIWAN_INLAND_PROVINCE_IDS) s.delete(id);
+  for (const id of PAPUA_NEW_GUINEA_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of PHILIPPINES_COASTAL_OVERRIDE_IDS) s.add(id);
   for (const id of PHILIPPINES_INLAND_PROVINCE_IDS) s.delete(id);
   for (const id of VIETNAM_COASTAL_PROVINCE_IDS) s.add(id);
@@ -1981,6 +2120,17 @@ for (const id of ANGOLA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id
 for (const id of MOZAMBIQUE_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of MOZAMBIQUE_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of AUSTRALIA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of UNITED_KINGDOM_COASTAL_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of IRELAND_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of SRI_LANKA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of TAIWAN_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of PAPUA_NEW_GUINEA_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of AUSTRALIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of UNITED_KINGDOM_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of SRI_LANKA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of TAIWAN_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of PAPUA_NEW_GUINEA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of HAITI_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
