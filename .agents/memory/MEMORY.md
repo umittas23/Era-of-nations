@@ -38,3 +38,4 @@
 - [Mauritania port override](mauritania-port-override.md) — only Dakhlet Nouadhibou, Inchiri, Nouakchott, and Trarza are allowed; MRT-2 needs a coastal override.
 - [Gambia port override](gambia-port-override.md) — Banjul and West Coast are active; Kanifing uses the West Coast map record and GMB maps to the Equatorial Atlantic.
 - [Guinea-Bissau port override](guinea-bissau-port-override.md) — Biombo, Bolama, Cacheu, Oio, Quinara, and Tombali are active; GNB-5/GNB-8 need coastal overrides.
+- [Guinea port override](guinea-port-override.md) — Boffa, Boke, Coyah, Dubréka, and Forécariah are active through the existing Gulf of Guinea mapping.
