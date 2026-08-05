@@ -161,7 +161,9 @@
     "MEX-31",
     "MEX-32",
     "SEN-3",
-    "SEN-12"
+    "SEN-12",
+    "GHA-7",
+    "GHA-9"
   ],
   "remove": [
     "ESP-0",
