@@ -70,3 +70,7 @@ Guinea-Bissau's `GNB-2` (Bolama) is a genuine island and must remain disconnecte
 Sierra Leone's requested port regions map directly to `SLE-0` Southern, `SLE-1` Western, and `SLE-2` Northern; `SLE-3` is Eastern and remains excluded.
 **Why:** The province registry uses numeric IDs rather than the modern region names, while all four Sierra Leone records already have valid coastal and sea-zone data.
 **How to apply:** Keep only `SLE-0`, `SLE-1`, and `SLE-2` in the port whitelist when maintaining Sierra Leone.
+
+Liberia's requested port regions map to `LBR-8` Grand Cape Mount, `LBR-5` Bomi, `LBR-10` Montserrado, `LBR-11` Margibi, `LBR-7` Grand Bassa, `LBR-13` River Cess, `LBR-4` Sinoe, `LBR-2` Grand Kru, and `LBR-3` Maryland.
+**Why:** The province registry uses numeric IDs; `LBR-3`, `LBR-10`, and `LBR-13` also need coastal overrides even though all requested regions are valid port targets.
+**How to apply:** Keep only those nine `LBR` IDs in the port whitelist; leave River Gee, Gbapolu, Bong, Lofa, Nimba, and Grand Gedeh excluded.
