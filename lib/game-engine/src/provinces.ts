@@ -168,6 +168,12 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   // Antarctica's southern Atlantic coast.
   "ATA-0": "SEA_SOUTHERN_ATL_W", // Antarctica
   "ATA-1": "SEA_SOUTHERN_ATL_W", // Antarctica auxiliary record
+  // French Southern and Antarctic Lands: the island groups span three
+  // southern Indian Ocean sea zones.
+  "ATF-0": "SEA_IND_CW", // Kerguelen
+  "ATF-1": "SEA_IND_CW", // Crozet
+  "ATF-2": "SEA_IND_CE", // Saint-Paul and Amsterdam
+  "ATF-3": "SEA_IND_W", // Éparses islands
   // Egypt's requested Mediterranean, canal, Gulf, Red Sea, and Sinai coasts.
   "EGY-13": "SEA_MED_FE_S", // Alexandria
   "EGY-11": "SEA_MED_FE_S", // Beheira
@@ -419,6 +425,9 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   const antarcticaSeaZone = countryIso3 === "ATA"
     ? "SEA_SOUTHERN_ATL_W"
     : null;
+  const frenchSouthernLandsSeaZones = countryIso3 === "ATF"
+    ? new Set(["SEA_IND_W", "SEA_IND_CW", "SEA_IND_CE"])
+    : null;
   const westernSaharaSeaZone = countryIso3 === "SAH"
     ? "SEA_CENT_ATL_NE"
     : null;
@@ -453,6 +462,7 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
     sz.id === frenchGuianaSeaZone ||
     frenchOverseasSeaZones?.has(sz.id) ||
     sz.id === antarcticaSeaZone ||
+    frenchSouthernLandsSeaZones?.has(sz.id) ||
     sz.id === westernSaharaSeaZone ||
     sz.id === gambiaSeaZone ||
     sz.id === somalilandSeaZone ||
@@ -1738,6 +1748,7 @@ const FULLY_COASTAL_COUNTRY_CODES = new Set([
   "VUT", // Vanuatu
   "WLF", // Wallis and Futuna
   "WSM", // Samoa
+  "ATF", // French Southern and Antarctic Lands
 ]);
 const FULLY_COASTAL_PROVINCE_IDS = new Set(
   (provincesData as ProvinceStatic[])
