@@ -94,3 +94,7 @@ Equatorial Guinea's requested port regions map to `GNQ-3` Litoral, `GNQ-5` Bioko
 Equatorial Guinea's capital/start province is `GNQ-3` Litoral; `GNQ-5` Bioko Norte and `GNQ-6` Bioko Sur stay disconnected from the mainland land graph.
 **Why:** Without an explicit capital mapping, the starting army fell back to isolated `GNQ-0` Annobón and incorrectly surfaced the ship-required message even for mainland movement.
 **How to apply:** Keep Bioko reachable only through transport-ship sea routes; after unloading, preserve the `GNQ-5` ↔ `GNQ-6` land link for movement within Bioko.
+
+Gabon's requested port regions map to `GAB-0` Estuaire, `GAB-6` Ogooué-Maritime, and `GAB-5` Nyanga; the other Gabon records remain excluded.
+**Why:** The province registry uses numeric IDs, and all three requested regions already have valid coastal geometry.
+**How to apply:** Keep only `GAB-0`, `GAB-5`, and `GAB-6` enabled in the Gabon port whitelist.
