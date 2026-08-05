@@ -34,3 +34,4 @@
 - [Somalia port override](somalia-port-override.md) — Somaliland regions are combined into SOL-0; southern/coastal SOM records are explicitly whitelisted.
 - [Madagascar port override](madagascar-port-override.md) — paired modern regions map to MDG-3 and MDG-21; 15 MDG records are explicitly allowed.
 - [African island port rules](african-island-port-rules.md) — Cabo Verde, Comoros, Mauritius, Seychelles, and São Tomé use the fully coastal rule; Madagascar stays explicit.
+- [Western Sahara port override](western-sahara-port-override.md) — Western Sahara is the single `SAH-0` map record and needs both port and coastal entries.
