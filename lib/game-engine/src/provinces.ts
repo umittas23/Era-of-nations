@@ -288,6 +288,8 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "MOZ-8": "SEA_MOZAMBIQUE", // Inhambane
   "MOZ-6": "SEA_MOZAMBIQUE", // Sofala
   "MOZ-7": "SEA_MOZAMBIQUE", // Zambezia
+  // Somaliland's combined coastal map record.
+  "SOL-0": "SEA_GULF_ADEN",
   "MOZ-4": "SEA_MOZAMBIQUE", // Nampula
   "MOZ-2": "SEA_MOZAMBIQUE", // Cabo Delgado
   // Brazil's Atlantic coast.
@@ -415,6 +417,9 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   const gambiaSeaZone = countryIso3 === "GMB"
     ? "SEA_EQUAT_ATL_E"
     : null;
+  const somalilandSeaZone = countryIso3 === "SOL"
+    ? "SEA_GULF_ADEN"
+    : null;
   const democraticCongoSeaZone = countryIso3 === "COD"
     ? "SEA_S_ATL_NE"
     : null;
@@ -441,6 +446,7 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
     sz.id === antarcticaSeaZone ||
     sz.id === westernSaharaSeaZone ||
     sz.id === gambiaSeaZone ||
+    sz.id === somalilandSeaZone ||
     sz.id === democraticCongoSeaZone ||
     sz.id === islandSeaZone,
   );
