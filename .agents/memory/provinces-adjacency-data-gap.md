@@ -122,3 +122,7 @@ Eritrea's requested port regions map to `ERI-5` Debubawi Keyih Bahri and `ERI-2`
 Sudan's requested port region maps to `SDN-1` Red Sea; all other Sudanese records remain excluded.
 **Why:** `SDN-1` already has valid coastal geometry and a `SEA_RED_SEA` province mapping.
 **How to apply:** Keep only `SDN-1` enabled in the Sudan port whitelist.
+
+France's represented island provinces now support ports: `FRA-0` Martinique, `FRA-2` La Réunion, `FRA-3` Mayotte, and `FRA-4` Guadeloupe; Corsica remains enabled through `FRA-24` and `FRA-40`.
+**Why:** The overseas island records were coastal but absent from the port whitelist, and their generated sea-zone mappings pointed to mainland French waters instead of their actual Caribbean or Indian Ocean zones.
+**How to apply:** Keep the four overseas island IDs in the port whitelist, map Martinique/Guadeloupe to `SEA_CARIBBEAN`, La Réunion/Mayotte to `SEA_MOZAMBIQUE`, and do not broaden this change to mainland France or French Guiana.

@@ -290,6 +290,11 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "MOZ-7": "SEA_MOZAMBIQUE", // Zambezia
   // Somaliland's combined coastal map record.
   "SOL-0": "SEA_GULF_ADEN",
+  // France's overseas island departments.
+  "FRA-0": "SEA_CARIBBEAN", // Martinique
+  "FRA-2": "SEA_MOZAMBIQUE", // La Réunion
+  "FRA-3": "SEA_MOZAMBIQUE", // Mayotte
+  "FRA-4": "SEA_CARIBBEAN", // Guadeloupe
   "MOZ-4": "SEA_MOZAMBIQUE", // Nampula
   "MOZ-2": "SEA_MOZAMBIQUE", // Cabo Delgado
   // Brazil's Atlantic coast.
@@ -408,6 +413,9 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   const frenchGuianaSeaZone = countryIso3 === "FRA"
     ? "SEA_CENT_ATL_NW_S"
     : null;
+  const frenchOverseasSeaZones = countryIso3 === "FRA"
+    ? new Set(["SEA_CARIBBEAN", "SEA_MOZAMBIQUE"])
+    : null;
   const antarcticaSeaZone = countryIso3 === "ATA"
     ? "SEA_SOUTHERN_ATL_W"
     : null;
@@ -443,6 +451,7 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
     sz.id === guyanaSeaZone ||
     sz.id === surinameSeaZone ||
     sz.id === frenchGuianaSeaZone ||
+    frenchOverseasSeaZones?.has(sz.id) ||
     sz.id === antarcticaSeaZone ||
     sz.id === westernSaharaSeaZone ||
     sz.id === gambiaSeaZone ||
