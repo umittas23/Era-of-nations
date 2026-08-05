@@ -78,3 +78,7 @@ Liberia's requested port regions map to `LBR-8` Grand Cape Mount, `LBR-5` Bomi, 
 Togo's requested port region maps to `TGO-1` Maritime; the other Togo records (`TGO-0`, `TGO-2`, `TGO-3`, `TGO-4`) remain excluded.
 **Why:** Togo's generated coastal list omitted Maritime even though its sea-zone mapping exists, so `TGO-1` needs an explicit coastal override as well as the port whitelist entry.
 **How to apply:** Keep only `TGO-1` enabled for Togo port construction.
+
+Benin's requested port regions map to `BEN-9` Mono, `BEN-3` Atlantique, and `BEN-6` Ouémé; all three already have valid coastal geometry.
+**Why:** The province registry uses numeric IDs and includes other Benin coastal records such as Littoral, but only the three requested regions should build ports.
+**How to apply:** Keep only `BEN-3`, `BEN-6`, and `BEN-9` enabled in the Benin port whitelist.
