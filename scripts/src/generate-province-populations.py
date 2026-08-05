@@ -350,6 +350,22 @@ PROVINCE_POPS = {
     'PER-16':  416000,  'PER-17':  391000,  'PER-18': 1067000,  'PER-19': 1197000,
     'PER-20':  774000,  'PER-21':  507000,  'PER-22':  839000,  'PER-23':  990000,
     'PER-24': 1073000,  'PER-25':  447000,
+
+    # ── AUSTRALIA (ABS estimated resident population, 30 June 2024) ───────────
+    # The map contains Australia's six states and two mainland territories,
+    # plus three small external/island records. Keep each record distinct
+    # instead of assigning the same national fallback to every province.
+    'AUS-0':     1000,  # Macquarie Island
+    'AUS-1':     1000,  # Jervis Bay Territory
+    'AUS-2':   255000,  # Northern Territory
+    'AUS-3':  2965000,  # Western Australia
+    'AUS-4':   474000,  # Australian Capital Territory
+    'AUS-5':  8484000,  # New South Wales
+    'AUS-6':  1878000,  # South Australia
+    'AUS-7':  6981000,  # Victoria
+    'AUS-8':  5586000,  # Queensland
+    'AUS-9':     1000,  # Lord Howe Island
+    'AUS-10':  575000,  # Tasmania
 }
 
 # ── Algorithm ──────────────────────────────────────────────────────────────────
