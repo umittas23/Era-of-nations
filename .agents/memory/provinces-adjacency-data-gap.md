@@ -110,3 +110,7 @@ The Democratic Republic of the Congo's requested port region maps to `COD-4` Bas
 Namibia's requested port regions map to `NAM-3` Kunene, `NAM-4` Erongo, `NAM-1` Hardap, and `NAM-0` Karas; the other Namibian records remain excluded.
 **Why:** The province registry uses numeric IDs, and all four requested regions already have valid coastal geometry.
 **How to apply:** Keep only `NAM-0`, `NAM-1`, `NAM-3`, and `NAM-4` enabled in the Namibia port whitelist.
+
+Djibouti's requested port regions map to `DJI-2` Arta, `DJI-5` Tadjourah, and `DJI-4` Obock; the other Djibouti records remain excluded.
+**Why:** Arta and Tadjourah were already coastal, while Obock required a coastal override; all three use the existing `SEA_GULF_ADEN` mapping.
+**How to apply:** Keep only `DJI-2`, `DJI-4`, and `DJI-5` enabled in the Djibouti port whitelist, with `DJI-4` in the coastal override add set.
