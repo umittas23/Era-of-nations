@@ -565,6 +565,7 @@ const AUSTRALIA_COASTAL_PROVINCE_IDS = new Set([
   "AUS-1", // Jervis Bay Territory
   "AUS-2", // Northern Territory
   "AUS-3", // Western Australia
+  "AUS-4", // Australian Capital Territory
   "AUS-5", // New South Wales
   "AUS-6", // South Australia
   "AUS-7", // Victoria
@@ -572,7 +573,7 @@ const AUSTRALIA_COASTAL_PROVINCE_IDS = new Set([
   "AUS-9", // Lord Howe Island
   "AUS-10", // Tasmania
 ]);
-const AUSTRALIA_INLAND_PROVINCE_IDS = new Set(["AUS-4"]); // Australian Capital Territory
+const AUSTRALIA_INLAND_PROVINCE_IDS = new Set<string>();
 const UNITED_KINGDOM_COASTAL_PORT_PROVINCE_IDS = new Set([
   "GBR-36", // Gloucestershire / Severn estuary
   "GBR-40", // Bristol
