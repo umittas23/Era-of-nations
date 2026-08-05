@@ -37,3 +37,4 @@
 - [Western Sahara port override](western-sahara-port-override.md) — Western Sahara is the single `SAH-0` map record and needs both port and coastal entries.
 - [Mauritania port override](mauritania-port-override.md) — only Dakhlet Nouadhibou, Inchiri, Nouakchott, and Trarza are allowed; MRT-2 needs a coastal override.
 - [Gambia port override](gambia-port-override.md) — Banjul and West Coast are active; Kanifing uses the West Coast map record and GMB maps to the Equatorial Atlantic.
+- [Guinea-Bissau port override](guinea-bissau-port-override.md) — Biombo, Bolama, Cacheu, Oio, Quinara, and Tombali are active; GNB-5/GNB-8 need coastal overrides.
