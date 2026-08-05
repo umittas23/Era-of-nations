@@ -272,6 +272,8 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "TZA-13": "SEA_MOZAMBIQUE", // North Unguja
   "TZA-14": "SEA_MOZAMBIQUE", // West Zanzibar
   // Angola's requested Atlantic provinces.
+  "COD-4": "SEA_S_ATL_NE", // Bas-Congo / Kongo Central
+  "COD-5": "SEA_S_ATL_NE", // Kinshasa City / lower Congo coast proxy
   "AGO-9": "SEA_S_ATL_NE", // Cabinda
   "AGO-8": "SEA_S_ATL_NE", // Zaire
   "AGO-3": "SEA_S_ATL_NE", // Bengo
@@ -413,6 +415,9 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   const gambiaSeaZone = countryIso3 === "GMB"
     ? "SEA_EQUAT_ATL_E"
     : null;
+  const democraticCongoSeaZone = countryIso3 === "COD"
+    ? "SEA_S_ATL_NE"
+    : null;
   const islandSeaZone = ISLAND_COUNTRY_SEA_ZONE_OVERRIDES[countryIso3] ?? null;
   // Country data uses ISO3 `ARE` for the United Arab Emirates, while older
   // generated sea-zone data used the alternate `UAE` code. Accept both until
@@ -436,6 +441,7 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
     sz.id === antarcticaSeaZone ||
     sz.id === westernSaharaSeaZone ||
     sz.id === gambiaSeaZone ||
+    sz.id === democraticCongoSeaZone ||
     sz.id === islandSeaZone,
   );
 }

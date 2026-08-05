@@ -1,6 +1,7 @@
 {
   "_comment": "Manual overrides for coastal province detection. Add province IDs to 'add' to force-mark as coastal, or to 'remove' to force-mark as inland.",
   "add": [
+    "COD-4",
     "GBR-28",
     "GBR-30",
     "GBR-32",
