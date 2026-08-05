@@ -1613,6 +1613,22 @@ const DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Ivory Coast's requested coastal regions are represented by the available
+// legacy province records: Lagunes covers Grands-Ponts, Bas-Sassandra covers
+// San-Pédro and Gbôklé, and Sud-Comoé remains its own record.
+const IVORY_COAST_PORT_PROVINCE_IDS = new Set([
+  "CIV-14", // Lagunes / Grands-Ponts
+  "CIV-9",  // Bas-Sassandra / San-Pédro + Gbôklé
+  "CIV-18", // Sud-Comoé
+]);
+const IVORY_COAST_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "CIV" &&
+      !IVORY_COAST_PORT_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -1853,6 +1869,8 @@ for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_S
 for (const id of HAITI_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of SENEGAL_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of SENEGAL_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of IVORY_COAST_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of IVORY_COAST_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.

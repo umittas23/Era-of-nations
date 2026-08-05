@@ -29,3 +29,4 @@
 - [Land hit-test before sea fallback](land-hit-test-sea-fallback.md) — only resolve ocean targets after exact land-mask validation; protect tiny corrected coastal provinces from display merging.
 - [Movement visual segment synchronization](movement-visual-sync.md) — replay skipped fast-unit land segments so live army tokens and route arrows stay on the same path.
 - [Senegal port override](senegal-port-override.md) — port whitelist entries must not also appear in the coastal override remove set.
+- [Ivory Coast port override](ivory-coast-port-override.md) — modern requested regions map to three legacy province records in the current data.
