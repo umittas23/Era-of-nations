@@ -118,3 +118,7 @@ Djibouti's requested port regions map to `DJI-2` Arta, `DJI-5` Tadjourah, and `D
 Eritrea's requested port regions map to `ERI-5` Debubawi Keyih Bahri and `ERI-2` Debub; the other Eritrean records remain excluded.
 **Why:** Both requested regions already have valid coastal geometry and `SEA_RED_SEA` province mappings.
 **How to apply:** Keep only `ERI-2` and `ERI-5` enabled in the Eritrea port whitelist.
+
+Sudan's requested port region maps to `SDN-1` Red Sea; all other Sudanese records remain excluded.
+**Why:** `SDN-1` already has valid coastal geometry and a `SEA_RED_SEA` province mapping.
+**How to apply:** Keep only `SDN-1` enabled in the Sudan port whitelist.
