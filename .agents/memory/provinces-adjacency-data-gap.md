@@ -114,3 +114,7 @@ Namibia's requested port regions map to `NAM-3` Kunene, `NAM-4` Erongo, `NAM-1` 
 Djibouti's requested port regions map to `DJI-2` Arta, `DJI-5` Tadjourah, and `DJI-4` Obock; the other Djibouti records remain excluded.
 **Why:** Arta and Tadjourah were already coastal, while Obock required a coastal override; all three use the existing `SEA_GULF_ADEN` mapping.
 **How to apply:** Keep only `DJI-2`, `DJI-4`, and `DJI-5` enabled in the Djibouti port whitelist, with `DJI-4` in the coastal override add set.
+
+Eritrea's requested port regions map to `ERI-5` Debubawi Keyih Bahri and `ERI-2` Debub; the other Eritrean records remain excluded.
+**Why:** Both requested regions already have valid coastal geometry and `SEA_RED_SEA` province mappings.
+**How to apply:** Keep only `ERI-2` and `ERI-5` enabled in the Eritrea port whitelist.
