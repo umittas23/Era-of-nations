@@ -163,7 +163,14 @@
     "SEN-3",
     "SEN-12",
     "GHA-7",
-    "GHA-9"
+    "GHA-9",
+    "SOL-0",
+    "SOM-4",
+    "SOM-5",
+    "SOM-6",
+    "SOM-7",
+    "SOM-9",
+    "SOM-12"
   ],
   "remove": [
     "ESP-0",

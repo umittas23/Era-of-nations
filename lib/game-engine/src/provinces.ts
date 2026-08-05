@@ -1645,6 +1645,28 @@ const GHANA_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Somalia's requested coastal regions. The current map combines the
+// Somaliland regions (Adal, Maroodi Jeex, Sahil, Sanaag) into SOL-0.
+const SOMALIA_PORT_PROVINCE_IDS = new Set([
+  "SOL-0", // Adal + Maroodi Jeex + Sahil + Sanaag
+  "SOM-0", // Bari
+  "SOM-10", // Mudug
+  "SOM-11", // Nugaal
+  "SOM-7", // Galguduud
+  "SOM-9", // Shabeellaha Dhexe
+  "SOM-6", // Banaadir
+  "SOM-5", // Shabeellaha Hoose
+  "SOM-4", // Jubbada Dhexe
+  "SOM-12", // Jubbada Hoose
+]);
+const SOMALIA_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      ["SOM", "SOL"].includes(province.countryIso3) &&
+      !SOMALIA_PORT_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 const COASTAL_PROVINCE_SET: Set<string> = (() => {
   const s = new Set(coastalProvincesData as string[]);
   for (const id of _overrides.add) s.add(id);
@@ -1889,6 +1911,8 @@ for (const id of IVORY_COAST_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id
 for (const id of IVORY_COAST_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of GHANA_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of GHANA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of SOMALIA_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of SOMALIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.
