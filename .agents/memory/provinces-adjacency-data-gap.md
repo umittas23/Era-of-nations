@@ -90,3 +90,7 @@ Cameroon's requested port regions map to `CMR-8` Sud-Ouest, `CMR-1` Littoral, an
 Equatorial Guinea's requested port regions map to `GNQ-3` Litoral, `GNQ-5` Bioko Norte, and `GNQ-6` Bioko Sur; Annobón and the mainland interior records remain excluded.
 **Why:** The province registry uses numeric IDs; `GNQ-3` needed a coastal override while both Bioko records were already in the generated coastal list.
 **How to apply:** Keep only `GNQ-3`, `GNQ-5`, and `GNQ-6` enabled in the Equatorial Guinea port whitelist.
+
+Equatorial Guinea's capital/start province is `GNQ-3` Litoral; `GNQ-5` Bioko Norte and `GNQ-6` Bioko Sur stay disconnected from the mainland land graph.
+**Why:** Without an explicit capital mapping, the starting army fell back to isolated `GNQ-0` Annobón and incorrectly surfaced the ship-required message even for mainland movement.
+**How to apply:** Keep Bioko reachable only through transport-ship sea routes; after unloading, preserve the `GNQ-5` ↔ `GNQ-6` land link for movement within Bioko.
