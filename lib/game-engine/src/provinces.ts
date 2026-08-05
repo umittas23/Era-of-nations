@@ -1675,7 +1675,6 @@ const MADAGASCAR_PORT_PROVINCE_IDS = new Set([
   "MDG-18", // Sava
   "MDG-19", // Sofia
   "MDG-10", // Boeny
-  "MDG-9",  // Betsiboka
   "MDG-16", // Melaky
   "MDG-17", // Menabe
   "MDG-6",  // Atsimo-Andrefana
@@ -1685,7 +1684,6 @@ const MADAGASCAR_PORT_PROVINCE_IDS = new Set([
   "MDG-21", // Vatovavy-Fitovinany
   "MDG-8",  // Atsinanana
   "MDG-3",  // Analanjirofo + Ambatosoa
-  "MDG-0",  // Alaotra-Mangoro
 ]);
 const MADAGASCAR_INLAND_PROVINCE_IDS = new Set(
   (provincesData as ProvinceStatic[])
