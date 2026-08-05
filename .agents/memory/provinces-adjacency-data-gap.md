@@ -74,3 +74,7 @@ Sierra Leone's requested port regions map directly to `SLE-0` Southern, `SLE-1` 
 Liberia's requested port regions map to `LBR-8` Grand Cape Mount, `LBR-5` Bomi, `LBR-10` Montserrado, `LBR-11` Margibi, `LBR-7` Grand Bassa, `LBR-13` River Cess, `LBR-4` Sinoe, `LBR-2` Grand Kru, and `LBR-3` Maryland.
 **Why:** The province registry uses numeric IDs; `LBR-3`, `LBR-10`, and `LBR-13` also need coastal overrides even though all requested regions are valid port targets.
 **How to apply:** Keep only those nine `LBR` IDs in the port whitelist; leave River Gee, Gbapolu, Bong, Lofa, Nimba, and Grand Gedeh excluded.
+
+Togo's requested port region maps to `TGO-1` Maritime; the other Togo records (`TGO-0`, `TGO-2`, `TGO-3`, `TGO-4`) remain excluded.
+**Why:** Togo's generated coastal list omitted Maritime even though its sea-zone mapping exists, so `TGO-1` needs an explicit coastal override as well as the port whitelist entry.
+**How to apply:** Keep only `TGO-1` enabled for Togo port construction.
