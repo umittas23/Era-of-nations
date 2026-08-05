@@ -2313,6 +2313,22 @@ for (const [a, b] of EGYPT_INVALID_LAND_EDGES) {
   (LAND_NEIGHBOR_REMOVES[a] ??= new Set()).add(b);
   (LAND_NEIGHBOR_REMOVES[b] ??= new Set()).add(a);
 }
+// Bolama is an island province. The generated graph incorrectly connects it
+// to mainland Guinea-Bissau provinces, which lets land armies walk there
+// without transport ships. Remove those false land edges so Bolama can only
+// be reached through a port-to-port sea route.
+const GUINEA_BISSAU_INVALID_LAND_EDGES: readonly [string, string][] = [
+  ["GNB-2", "GNB-0"], // Bolama — Biombo
+  ["GNB-2", "GNB-1"], // Bolama — Bissau
+  ["GNB-2", "GNB-3"], // Bolama — Cacheu
+  ["GNB-2", "GNB-4"], // Bolama — Oio
+  ["GNB-2", "GNB-5"], // Bolama — Quinara
+  ["GNB-2", "GNB-8"], // Bolama — Tombali
+];
+for (const [a, b] of GUINEA_BISSAU_INVALID_LAND_EDGES) {
+  (LAND_NEIGHBOR_REMOVES[a] ??= new Set()).add(b);
+  (LAND_NEIGHBOR_REMOVES[b] ??= new Set()).add(a);
+}
 
 // The generated province adjacency has a second class of data gaps: some
 // provinces have neighbours, but their country's graph is split into several
