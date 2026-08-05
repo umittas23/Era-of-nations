@@ -1620,6 +1620,7 @@ const IVORY_COAST_PORT_PROVINCE_IDS = new Set([
   "CIV-14", // Lagunes / Grands-Ponts
   "CIV-9",  // Bas-Sassandra / San-Pédro + Gbôklé
   "CIV-18", // Sud-Comoé
+  "CIV-8",  // Sud-Bandama
 ]);
 const IVORY_COAST_INLAND_PROVINCE_IDS = new Set(
   (provincesData as ProvinceStatic[])
