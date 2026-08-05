@@ -98,3 +98,7 @@ Equatorial Guinea's capital/start province is `GNQ-3` Litoral; `GNQ-5` Bioko Nor
 Gabon's requested port regions map to `GAB-0` Estuaire, `GAB-6` Ogooué-Maritime, and `GAB-5` Nyanga; the other Gabon records remain excluded.
 **Why:** The province registry uses numeric IDs, and all three requested regions already have valid coastal geometry.
 **How to apply:** Keep only `GAB-0`, `GAB-5`, and `GAB-6` enabled in the Gabon port whitelist.
+
+The Republic of the Congo's requested port region maps to `COG-6` Kouilou; all other Republic of the Congo records remain excluded.
+**Why:** The province registry uses numeric IDs, and `COG-6` already has valid coastal geometry.
+**How to apply:** Keep only `COG-6` enabled in the Republic of the Congo port whitelist.
