@@ -82,3 +82,7 @@ Togo's requested port region maps to `TGO-1` Maritime; the other Togo records (`
 Benin's requested port regions map to `BEN-9` Mono, `BEN-3` Atlantique, and `BEN-6` Ouémé; all three already have valid coastal geometry.
 **Why:** The province registry uses numeric IDs and includes other Benin coastal records such as Littoral, but only the three requested regions should build ports.
 **How to apply:** Keep only `BEN-3`, `BEN-6`, and `BEN-9` enabled in the Benin port whitelist.
+
+Cameroon's requested port regions map to `CMR-8` Sud-Ouest, `CMR-1` Littoral, and `CMR-9` Sud; the other Cameroon records remain excluded.
+**Why:** The province registry uses numeric IDs; `CMR-1` and `CMR-9` needed coastal overrides while `CMR-8` was already in the generated coastal list.
+**How to apply:** Keep only `CMR-1`, `CMR-8`, and `CMR-9` enabled in the Cameroon port whitelist.
