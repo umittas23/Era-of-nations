@@ -1655,6 +1655,21 @@ const GHANA_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Mauritania's requested Atlantic regions.
+const MAURITANIA_PORT_PROVINCE_IDS = new Set([
+  "MRT-2", // Dakhlet Nouadhibou
+  "MRT-3", // Inchiri
+  "MRT-4", // Nouakchott
+  "MRT-5", // Trarza
+]);
+const MAURITANIA_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "MRT" &&
+      !MAURITANIA_PORT_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // Somalia's requested coastal regions. The current map combines the
 // Somaliland regions (Adal, Maroodi Jeex, Sahil, Sanaag) into SOL-0.
 const SOMALIA_PORT_PROVINCE_IDS = new Set([
@@ -1947,6 +1962,8 @@ for (const id of IVORY_COAST_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id
 for (const id of IVORY_COAST_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of GHANA_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of GHANA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of MAURITANIA_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of MAURITANIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of SOMALIA_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of SOMALIA_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of MADAGASCAR_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
