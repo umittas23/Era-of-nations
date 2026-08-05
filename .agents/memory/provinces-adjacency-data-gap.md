@@ -106,3 +106,7 @@ The Republic of the Congo's requested port region maps to `COG-6` Kouilou; all o
 The Democratic Republic of the Congo's requested port region maps to `COD-4` Bas-Congo; only this province is port-enabled.
 **Why:** `COD-4` was missing from generated coastal and province-sea-zone data, while `COD-5` Kinshasa City also needed the same `SEA_S_ATL_NE` departure mapping for port-to-port transport routes.
 **How to apply:** Keep `COD-4` in the coastal override and port whitelist, map `COD-4`/`COD-5` to `SEA_S_ATL_NE`, and leave other `COD` records excluded.
+
+Namibia's requested port regions map to `NAM-3` Kunene, `NAM-4` Erongo, `NAM-1` Hardap, and `NAM-0` Karas; the other Namibian records remain excluded.
+**Why:** The province registry uses numeric IDs, and all four requested regions already have valid coastal geometry.
+**How to apply:** Keep only `NAM-0`, `NAM-1`, `NAM-3`, and `NAM-4` enabled in the Namibia port whitelist.
