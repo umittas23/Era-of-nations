@@ -203,6 +203,9 @@ const PROVINCE_SEA_ZONE_OVERRIDES: Record<string, string> = {
   "MAR-15": "SEA_CENT_ATL_NE", // Dakhla-Oued Ed-Dahab
   // Western Sahara's Atlantic coast.
   "SAH-0": "SEA_CENT_ATL_NE",
+  // Gambia's Atlantic coast: Banjul and the West Coast record.
+  "GMB-2": "SEA_EQUAT_ATL_E", // Banjul
+  "GMB-4": "SEA_EQUAT_ATL_E", // West Coast / Kanifing proxy
   // Algeria's requested Mediterranean wilayas.
   "DZA-9": "SEA_MED_W_S", // El Tarf
   "DZA-8": "SEA_MED_W_S", // Annaba
@@ -407,6 +410,9 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
   const westernSaharaSeaZone = countryIso3 === "SAH"
     ? "SEA_CENT_ATL_NE"
     : null;
+  const gambiaSeaZone = countryIso3 === "GMB"
+    ? "SEA_EQUAT_ATL_E"
+    : null;
   const islandSeaZone = ISLAND_COUNTRY_SEA_ZONE_OVERRIDES[countryIso3] ?? null;
   // Country data uses ISO3 `ARE` for the United Arab Emirates, while older
   // generated sea-zone data used the alternate `UAE` code. Accept both until
@@ -429,6 +435,7 @@ export function getCoastalSeaZones(countryIso3: string): SeaZone[] {
     sz.id === frenchGuianaSeaZone ||
     sz.id === antarcticaSeaZone ||
     sz.id === westernSaharaSeaZone ||
+    sz.id === gambiaSeaZone ||
     sz.id === islandSeaZone,
   );
 }
