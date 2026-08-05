@@ -2841,7 +2841,15 @@ export function GameMap({
             }
           }
         }
-        const activeVisualRoute = armyVisualRouteRef.current.get(t.army.id);
+        // Land movement must never replay a stale replicated route. The live
+        // armiesRef is authoritative; an older React snapshot can still
+        // contain a pre-diplomacy path (for example through Malawi), and the
+        // catch-up buffer would otherwise make that obsolete segment visible.
+        // Keep this visual replay hook disabled for land armies.
+        const activeVisualRoute =
+          liveArmy && isNavalArmy(liveArmy)
+            ? armyVisualRouteRef.current.get(t.army.id)
+            : undefined;
         if (activeVisualRoute) {
           const segmentDurationMs = dep?.stepDurationMs ?? snap.tickDurationMs;
           const firstPoint = activeVisualRoute.routeIds[0]
@@ -3181,7 +3189,7 @@ export function GameMap({
                   .filter((point): point is { x: number; y: number } => !!point),
               ]
             : [];
-          if (livePoints.length >= 2 && !visualRoute) linePoints = livePoints;
+          if (livePoints.length >= 2) linePoints = livePoints;
         }
 
         if (linePoints.length < 2) continue;

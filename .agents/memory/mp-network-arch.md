@@ -158,3 +158,11 @@ full-state/delta messages and be drawn or consumed by the client.
 still visibly cross Malawi even after new requests were fixed.
 **How to apply:** Normalize incoming land orders and revalidate them during
 movement; prefer paths with zero foreign provinces before comparing hop count.
+
+**Visual topology rule:** Do not connect province centroids directly when that
+segment crosses a foreign polygon; remove the misleading direct edge and route
+through a domestic corridor province instead.
+**Why:** Tete–Zambezia are both Mozambican, but their centroid-to-centroid line
+passes through Malawi.
+**How to apply:** Keep movement graph edges safe for both simulation and canvas
+visualization; use Sofala as the Tete–Zambezia corridor.

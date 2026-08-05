@@ -1484,6 +1484,25 @@ const MOZAMBIQUE_INLAND_PROVINCE_IDS = new Set(
     )
     .map((province) => province.id),
 );
+// Senegal: only these six coastal/atlantic-facing regions may host ports.
+// SEN-3 (Saint-Louis) and SEN-12 (Ziguinchor) are also added to the
+// coastal override file so they pass the COASTAL_PROVINCE_SET check.
+const SENEGAL_PORT_PROVINCE_IDS = new Set([
+  "SEN-3",  // Saint-Louis  (Atlantik kıyısı + Senegal nehri ağzı)
+  "SEN-4",  // Dakar        (yarımada, ana liman şehri)
+  "SEN-6",  // Fatick        (Saloum deltası kıyısı)
+  "SEN-8",  // Louga         (Kuzey Atlantik kıyısı)
+  "SEN-10", // Thiès         (Atlantik kıyı şeridi)
+  "SEN-12", // Ziguinchor    (Casamance nehri / Atlantik)
+]);
+const SENEGAL_INLAND_PROVINCE_IDS = new Set(
+  (provincesData as ProvinceStatic[])
+    .filter((province) =>
+      province.countryIso3 === "SEN" &&
+      !SENEGAL_PORT_PROVINCE_IDS.has(province.id)
+    )
+    .map((province) => province.id),
+);
 // These compact island or coastal states expose all of their main
 // administrative centers to the sea for port construction.
 const FULLY_COASTAL_COUNTRY_CODES = new Set([
@@ -1832,6 +1851,8 @@ for (const id of FULLY_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_COASTAL_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
 for (const id of DOMINICAN_REPUBLIC_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 for (const id of HAITI_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
+for (const id of SENEGAL_PORT_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.add(id);
+for (const id of SENEGAL_INLAND_PROVINCE_IDS) PORT_ALLOWED_PROVINCE_SET.delete(id);
 
 /**
  * Returns true if a port (Liman) can be built in this province.
@@ -2436,14 +2457,17 @@ const CANADA_LAND_NEIGHBORS: Record<string, readonly string[]> = {
 // source data, but use this authoritative symmetric graph for Mozambique's
 // domestic army movement.
 const MOZAMBIQUE_LAND_NEIGHBORS: Record<string, readonly string[]> = {
-  "MOZ-0": ["MOZ-1", "MOZ-6", "MOZ-7"],       // Tete
+  // Tete → Zambezia must pass through Sofala. The two province centroids are
+  // separated by Malawi; keeping a direct edge makes a straight visual
+  // segment cross Malawi even though both endpoints belong to Mozambique.
+  "MOZ-0": ["MOZ-1", "MOZ-6"],                 // Tete
   "MOZ-1": ["MOZ-0", "MOZ-5", "MOZ-6"],       // Manica
   "MOZ-2": ["MOZ-3", "MOZ-4"],                // Cabo Delgado
   "MOZ-3": ["MOZ-2", "MOZ-4", "MOZ-7"],       // Niassa
   "MOZ-4": ["MOZ-2", "MOZ-3", "MOZ-7"],       // Nampula
   "MOZ-5": ["MOZ-1", "MOZ-8", "MOZ-9"],       // Gaza
   "MOZ-6": ["MOZ-0", "MOZ-1", "MOZ-7", "MOZ-8"], // Sofala
-  "MOZ-7": ["MOZ-0", "MOZ-3", "MOZ-4", "MOZ-6"], // Zambezia
+  "MOZ-7": ["MOZ-3", "MOZ-4", "MOZ-6"],       // Zambezia
   "MOZ-8": ["MOZ-5", "MOZ-6"],                // Inhambane
   "MOZ-9": ["MOZ-5", "MOZ-10"],               // Maputo Province
   "MOZ-10": ["MOZ-9"],                         // Maputo City
