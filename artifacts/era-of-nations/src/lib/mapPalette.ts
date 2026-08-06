@@ -31,6 +31,8 @@ export const SEA_ZONE_BORDER_COLOR = "rgba(0, 0, 0, 0)";
 export const RIVER_COLOR_SHADOW = "rgba(8, 28, 48, 0.82)";
 export const RIVER_COLOR_MAJOR = "rgba(88, 158, 211, 0.96)";
 export const RIVER_COLOR_MINOR = "rgba(65, 126, 178, 0.86)";
+export const CANAL_COLOR_SHADOW = "rgba(5, 24, 42, 0.94)";
+export const CANAL_COLOR = "rgba(106, 201, 231, 0.98)";
 
 /** Screen-pixel stroke widths (world units / d3K at draw time). */
 export const STROKE_WIDTH = {
@@ -42,6 +44,8 @@ export const STROKE_WIDTH = {
   riverMinorGlow:     2.3,
   riverMajor:         2.35,  // bright inner water line
   riverMinor:         1.15,
+  suezCanalGlow:      7.2,
+  suezCanal:          3.1,
   lakeBorder:         0.45,
   coastline:          1.2,
 } as const;

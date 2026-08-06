@@ -47,6 +47,8 @@ import {
   RIVER_COLOR_MAJOR,
   RIVER_COLOR_MINOR,
   RIVER_COLOR_SHADOW,
+  CANAL_COLOR,
+  CANAL_COLOR_SHADOW,
   PROVINCE_BORDER_COLOR,
   PROVINCE_BORDER_HI_COLOR,
   GRATICULE_COLOR,
@@ -2409,6 +2411,40 @@ export function GameMap({
     }
     if (useMultiply) ctx.globalCompositeOperation = "source-over";
 
+    // ── Suez Canal — navigable waterway across the Egyptian land bridge ──
+    // The country fill is drawn above the ocean, so this pass intentionally
+    // comes afterwards; otherwise the canal disappears inside Egypt. Keep
+    // the route as a polyline rather than a single straight segment so it
+    // follows the real Port Said → Ismailia → Suez alignment.
+    if (d3K >= 1.35) {
+      const canalPoints: [number, number][] = [
+        [32.34, 31.25], // Port Said / Mediterranean entrance
+        [32.48, 30.95], // Ismailia
+        [32.55, 30.55], // Great Bitter Lake
+        [32.57, 29.95], // Suez / Red Sea entrance
+      ];
+      const projectedCanal = canalPoints
+        .map((point) => projection(point))
+        .filter((point): point is [number, number] => point !== null && !Number.isNaN(point[0]));
+      if (projectedCanal.length === canalPoints.length) {
+        const canalFade = Math.min(1, Math.max(0, (d3K - 1.35) / 0.7));
+        ctx.save();
+        ctx.globalAlpha = canalFade;
+        ctx.beginPath();
+        ctx.moveTo(projectedCanal[0][0], projectedCanal[0][1]);
+        for (const point of projectedCanal.slice(1)) ctx.lineTo(point[0], point[1]);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = CANAL_COLOR_SHADOW;
+        ctx.lineWidth = STROKE_WIDTH.suezCanalGlow / d3K;
+        ctx.stroke();
+        ctx.strokeStyle = CANAL_COLOR;
+        ctx.lineWidth = STROKE_WIDTH.suezCanal / d3K;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     // ── İstanbul Boğazı label — drawn AFTER land fills so Turkey doesn't cover it ──
     if (d3K >= 3 && snap.provinceCentroidMap.size > 0) {
       const szFontSzB = 9 / Math.sqrt(d3K);
@@ -2437,6 +2473,32 @@ export function GameMap({
         ctx.fillText("İSTANBUL BOĞAZI", 0, 0);
         ctx.restore();
         ctx.globalAlpha = 1;
+      }
+    }
+
+    // ── Suez Canal label — kept on top of the Egyptian land fill ─────────
+    if (d3K >= 2.25) {
+      const northPt = projection([32.34, 31.25] as [number, number]);
+      const southPt = projection([32.57, 29.95] as [number, number]);
+      const midPt = projection([32.52, 30.62] as [number, number]);
+      if (northPt && southPt && midPt) {
+        const canalFontSz = 8.5 / Math.sqrt(d3K);
+        const canalAlpha = Math.min(1, Math.max(0, (d3K - 2.25) / 0.7)) * 0.94;
+        const canalAngle = Math.atan2(southPt[1] - northPt[1], southPt[0] - northPt[0]);
+        ctx.save();
+        ctx.globalAlpha = canalAlpha;
+        ctx.translate(midPt[0] + 12 / d3K, midPt[1]);
+        ctx.rotate(canalAngle);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `italic 700 ${canalFontSz}px 'Cinzel', Georgia, serif`;
+        ctx.strokeStyle = "rgba(2, 12, 24, 0.96)";
+        ctx.lineWidth = 1.8 / d3K;
+        ctx.lineJoin = "round";
+        ctx.strokeText("SÜVEYŞ KANALI", 0, 0);
+        ctx.fillStyle = "#b7edff";
+        ctx.fillText("SÜVEYŞ KANALI", 0, 0);
+        ctx.restore();
       }
     }
 
