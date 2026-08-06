@@ -49,6 +49,22 @@ const BLACK_SEA_NAMES: Record<string, string> = {
   SEA_BLACK_S: "Karadeniz 04",
   SEA_BLACK_SE: "Karadeniz 05",
 };
+// Shared visual/navigation anchors for sea zones whose labels were moved into
+// open water. Keeping these in the engine makes fleet tokens, route endpoints,
+// ocean click targets, and labels resolve to the same geographic position.
+const SEA_ZONE_DISPLAY_CENTERS: Record<string, [number, number]> = {
+  SEA_RED_SEA: [38.2, 21],
+  SEA_GIBRALTAR: [-5.5, 35.94],
+  SEA_MED_W_N: [2, 40.65],
+  SEA_LIGURIAN: [8.5, 43.35],
+  SEA_BOSPHORUS: [29.07, 41.10],
+  SEA_MESSINA: [15.64, 38.12],
+  SEA_SUEZ: [32.52, 30.62],
+  SEA_GULF_SUEZ: [33.05, 28.7],
+  SEA_GULF_AQABA: [34.68, 28.7],
+  SEA_BLACK_NW: [30.65, 45.65],
+  SEA_BLACK_SE: [39.3, 42.9],
+};
 // Merge the removed north-eastern basin into the eastern Black Sea zone so
 // there is no unlabeled/unroutable gap after Karadeniz 03 is removed.
 const EASTERN_BLACK_SEA_MERGED_POLYGON: [number, number][] = [
@@ -70,11 +86,11 @@ export const SEA_ZONES: SeaZone[] = RAW_SEA_ZONES
         );
     return {
       ...zone,
+      center: SEA_ZONE_DISPLAY_CENTERS[zone.id] ?? zone.center,
       ...(BLACK_SEA_NAMES[zone.id] ? { name: BLACK_SEA_NAMES[zone.id] } : {}),
       neighbors: remappedNeighbors,
       ...(isMergedEasternZone
         ? {
-            center: [40, 43.4] as [number, number],
             coastalCountries: ["TUR", "GEO", "RUS", "UKR"],
             polygon: EASTERN_BLACK_SEA_MERGED_POLYGON,
           }

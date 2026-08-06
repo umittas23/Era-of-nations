@@ -2401,45 +2401,7 @@ export function GameMap({
           sz.id === "SEA_GULF_SUEZ" ||
           sz.id === "SEA_GULF_AQABA"
         ) continue;
-        // Give the Red Sea label a slightly eastern geographic anchor so it
-        // sits in the open-water portion of the zone rather than crowding the
-        // African coast. Keeping this as a projection coordinate preserves
-        // its relative position while zooming.
-        const projectedRedSea = sz.id === "SEA_RED_SEA"
-          ? projection([38.2, 21] as [number, number])
-          : null;
-        const projectedGibraltar = sz.id === "SEA_GIBRALTAR"
-          ? projection([-5.5, 35.82] as [number, number])
-          : null;
-        // Keep Karadeniz 01 just slightly lower in the open-water basin.
-        const projectedBlackSea01 = sz.id === "SEA_BLACK_NW"
-          ? projection([30.65, 45.65] as [number, number])
-          : null;
-        // Karadeniz 05's merged eastern basin reaches into the Georgian
-        // coastline at its data centre. Keep the zone/token centre unchanged,
-        // but place the label slightly west and south in open water.
-        const projectedBlackSea05 = sz.id === "SEA_BLACK_SE"
-          ? projection([39.3, 42.9] as [number, number])
-          : null;
-        const projectedBalear = sz.id === "SEA_MED_W_N"
-          ? projection([2.0, 40.65] as [number, number])
-          : null;
-        const projectedLigurian = sz.id === "SEA_LIGURIAN"
-          ? projection([8.5, 43.35] as [number, number])
-          : null;
-        const pos = projectedRedSea
-          ? { x: projectedRedSea[0], y: projectedRedSea[1] }
-          : projectedGibraltar
-            ? { x: projectedGibraltar[0], y: projectedGibraltar[1] }
-          : projectedBlackSea01
-            ? { x: projectedBlackSea01[0], y: projectedBlackSea01[1] }
-          : projectedBlackSea05
-            ? { x: projectedBlackSea05[0], y: projectedBlackSea05[1] }
-          : projectedBalear
-            ? { x: projectedBalear[0], y: projectedBalear[1] }
-          : projectedLigurian
-            ? { x: projectedLigurian[0], y: projectedLigurian[1] }
-          : snap.provinceCentroidMap.get(sz.id);
+        const pos = snap.provinceCentroidMap.get(sz.id);
         if (!pos) continue;
         ctx.strokeText(sz.name.toUpperCase(), pos.x, pos.y);
         ctx.fillStyle = "#7ec8e3";
@@ -2581,14 +2543,16 @@ export function GameMap({
     if (d3K >= 5) {
       const northPt = projection([32.34, 31.25] as [number, number]);
       const southPt = projection([32.57, 29.95] as [number, number]);
-      const midPt = projection([32.52, 30.62] as [number, number]);
+      const midPt = projection(
+        SEA_ZONES_BY_ID.get("SEA_SUEZ")?.center as [number, number],
+      );
       if (northPt && southPt && midPt) {
         const canalFontSz = 8.5 / Math.sqrt(d3K);
         const canalAlpha = 0.94;
         const canalAngle = Math.atan2(southPt[1] - northPt[1], southPt[0] - northPt[0]);
         ctx.save();
         ctx.globalAlpha = canalAlpha;
-        ctx.translate(midPt[0] + 44 / d3K, midPt[1]);
+        ctx.translate(midPt[0], midPt[1]);
         ctx.rotate(canalAngle);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
