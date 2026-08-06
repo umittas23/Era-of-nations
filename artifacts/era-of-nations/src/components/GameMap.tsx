@@ -2411,6 +2411,12 @@ export function GameMap({
         const projectedGibraltar = sz.id === "SEA_GIBRALTAR"
           ? projection([-5.5, 35.82] as [number, number])
           : null;
+        // Karadeniz 05's merged eastern basin reaches into the Georgian
+        // coastline at its data centre. Keep the zone/token centre unchanged,
+        // but place the label slightly west and south in open water.
+        const projectedBlackSea05 = sz.id === "SEA_BLACK_SE"
+          ? projection([39.3, 42.9] as [number, number])
+          : null;
         const projectedBalear = sz.id === "SEA_MED_W_N"
           ? projection([2.0, 40.65] as [number, number])
           : null;
@@ -2421,6 +2427,8 @@ export function GameMap({
           ? { x: projectedRedSea[0], y: projectedRedSea[1] }
           : projectedGibraltar
             ? { x: projectedGibraltar[0], y: projectedGibraltar[1] }
+          : projectedBlackSea05
+            ? { x: projectedBlackSea05[0], y: projectedBlackSea05[1] }
           : projectedBalear
             ? { x: projectedBalear[0], y: projectedBalear[1] }
           : projectedLigurian
