@@ -246,17 +246,6 @@ const PROTECTED_COASTAL_DISPLAY_COUNTRY_CODES = new Set([
 ]);
 
 const MICRO_AUSTRALIA_PROVINCES = new Set(["AUS-0", "AUS-1", "AUS-9"]);
-
-// Province labels stay visible near dedicated strait labels, but these few
-// labels need a small geographic nudge so the two names do not occupy the
-// same water gap. Values are [longitude delta, latitude delta].
-const STRAIT_PROVINCE_LABEL_OFFSETS: Record<string, [number, number]> = {
-  "GIB-0":  [0.10,  0.30], // Gibraltar — north of the strait name
-  "ESP-14": [0.12, -0.24], // Ceuta — south/east on the African shore
-  "TUR-9":  [0.48,  0.28], // Istanbul — toward the eastern/northern land
-  "ITA-37": [0.28,  0.22], // Reggio Calabria — east of Messina Strait
-  "ITA-53": [-0.18, -0.28], // Messina — south-west on Sicily
-};
 for (const province of PROVINCES) {
   if (
     PROTECTED_COASTAL_DISPLAY_COUNTRY_CODES.has(province.countryIso3) &&
@@ -2177,15 +2166,6 @@ export function GameMap({
         !MICRO_AUSTRALIA_PROVINCES.has(p.id) &&
         p.area * kLabelQ * kLabelQ >= PROV_MIN_AREA,
       )
-      .map((p) => {
-        const offset = STRAIT_PROVINCE_LABEL_OFFSETS[p.id];
-        if (!offset || !projection.invert) return p;
-        const geo = projection.invert([p.x, p.y]);
-        if (!geo || Number.isNaN(geo[0]) || Number.isNaN(geo[1])) return p;
-        const shifted = projection([geo[0] + offset[0], geo[1] + offset[1]]);
-        if (!shifted || Number.isNaN(shifted[0]) || Number.isNaN(shifted[1])) return p;
-        return { ...p, x: shifted[0], y: shifted[1] };
-      })
       .sort((a, b) => b.area - a.area);
 
     for (const c of candidates) {
@@ -2213,7 +2193,6 @@ export function GameMap({
     kLabelQ,
     viewParams.cssScale,
     ownership,
-    projection,
   ]);
 
   const visibleProvinceLabels = useMemo(() => {
@@ -2429,6 +2408,9 @@ export function GameMap({
         const projectedRedSea = sz.id === "SEA_RED_SEA"
           ? projection([38.2, 21] as [number, number])
           : null;
+        const projectedGibraltar = sz.id === "SEA_GIBRALTAR"
+          ? projection([-5.5, 35.82] as [number, number])
+          : null;
         const projectedBalear = sz.id === "SEA_MED_W_N"
           ? projection([2.0, 40.65] as [number, number])
           : null;
@@ -2437,6 +2419,8 @@ export function GameMap({
           : null;
         const pos = projectedRedSea
           ? { x: projectedRedSea[0], y: projectedRedSea[1] }
+          : projectedGibraltar
+            ? { x: projectedGibraltar[0], y: projectedGibraltar[1] }
           : projectedBalear
             ? { x: projectedBalear[0], y: projectedBalear[1] }
           : projectedLigurian
