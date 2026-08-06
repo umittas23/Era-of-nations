@@ -43,3 +43,4 @@
 - [Guinea port override](guinea-port-override.md) — Boffa, Boke, Coyah, Dubréka, and Forécariah are active through the existing Gulf of Guinea mapping.
 - [Population data standard](population-data-standard.md) — UN WPP 2024 country estimates; province values reconcile exactly to country totals.
 - [New Zealand port rule](new-zealand-port-rule.md) — port construction is limited to NZL-0 through NZL-15; remote island records stay excluded.
+- [Fiji map label](fiji-map-label.md) — manual compact label placement avoids the antimeridian centroid/bounds distortion.

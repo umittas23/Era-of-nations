@@ -759,6 +759,10 @@ const COUNTRY_CENTROID_OVERRIDES: Record<string, { x: number; y: number; bw?: nu
   NLD: { x: 3088, y: 632, bw: 66, bh: 46 },
   USA: { x: 1366, y: 850 }, // continental US center (~98°W 39°N)
   CAN: { x: 1440, y: 516 }, // central Canada (~93°W 59°N)
+  // Fiji sits close to the antimeridian and its scattered islands make the
+  // automatic country bounds too wide, which pushes and enlarges the label.
+  // Keep the label over the main island group with a compact fitting box.
+  FJI: { x: 5962, y: 1798, bw: 72, bh: 44 },
 };
 
 // Per-country map label name overrides (only affects the map label, not UI panels)
