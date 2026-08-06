@@ -2413,7 +2413,7 @@ export function GameMap({
           : null;
         // Keep Karadeniz 01 just slightly lower in the open-water basin.
         const projectedBlackSea01 = sz.id === "SEA_BLACK_NW"
-          ? projection([30.5, 45.65] as [number, number])
+          ? projection([30.65, 45.65] as [number, number])
           : null;
         // Karadeniz 05's merged eastern basin reaches into the Georgian
         // coastline at its data centre. Keep the zone/token centre unchanged,
