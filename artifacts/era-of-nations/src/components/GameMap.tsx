@@ -2384,7 +2384,7 @@ export function GameMap({
       // → grows gently with zoom (×1.7 from d3K=1.5 to d3K=10) without
       //   overwhelming country fills at high zoom levels.
       const szFontSz = 9 / Math.sqrt(d3K);
-      const szAlpha  = Math.min(1, (d3K - 5) / 0.7) * 0.82;
+      const szAlpha  = 0.82;
       ctx.globalAlpha = szAlpha;
       ctx.font = `italic 600 ${szFontSz}px 'Cinzel', Georgia, serif`;
       ctx.strokeStyle = "rgba(2,10,22,0.88)";
@@ -2470,7 +2470,7 @@ export function GameMap({
     if (d3K >= 5 && snap.provinceCentroidMap.size > 0) {
       const szFontSzB = 9 / Math.sqrt(d3K);
       const bosphFontSz = szFontSzB * 0.6;
-      const szAlphaB = Math.min(1, (d3K - 5) / 0.8) * 0.88;
+      const szAlphaB = 0.88;
       const northPt = projection([29.12, 41.22] as [number, number]);
       const southPt = projection([28.98, 40.97] as [number, number]);
       const midPt   = projection([29.07, 41.10] as [number, number]);
@@ -2504,7 +2504,7 @@ export function GameMap({
       const midPt = projection([32.52, 30.62] as [number, number]);
       if (northPt && southPt && midPt) {
         const canalFontSz = 8.5 / Math.sqrt(d3K);
-        const canalAlpha = Math.min(1, Math.max(0, (d3K - 5) / 0.7)) * 0.94;
+        const canalAlpha = 0.94;
         const canalAngle = Math.atan2(southPt[1] - northPt[1], southPt[0] - northPt[0]);
         ctx.save();
         ctx.globalAlpha = canalAlpha;
@@ -2534,7 +2534,7 @@ export function GameMap({
       const gulfMid = projection([33.05, 28.7] as [number, number]);
       if (gulfTop && gulfBottom && gulfMid) {
         const gulfFontSz = 7.6 / Math.sqrt(d3K);
-        const gulfAlpha = Math.min(1, Math.max(0, (d3K - 5) / 0.7)) * 0.9;
+        const gulfAlpha = 0.9;
         const gulfAngle = Math.atan2(
           gulfBottom[1] - gulfTop[1],
           gulfBottom[0] - gulfTop[0],
@@ -2567,7 +2567,7 @@ export function GameMap({
       const aqabaMid = projection([34.68, 28.7] as [number, number]);
       if (aqabaTop && aqabaBottom && aqabaMid) {
         const aqabaFontSz = 7.2 / Math.sqrt(d3K);
-        const aqabaAlpha = Math.min(1, Math.max(0, (d3K - 5) / 0.7)) * 0.9;
+        const aqabaAlpha = 0.9;
         const aqabaAngle = Math.atan2(
           aqabaBottom[1] - aqabaTop[1],
           aqabaBottom[0] - aqabaTop[0],
