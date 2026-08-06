@@ -2396,6 +2396,7 @@ export function GameMap({
         if (
           sz.id === "SEA_BOSPHORUS" ||
           sz.id === "SEA_MESSINA" ||
+          sz.id === "SEA_GIBRALTAR" ||
           sz.id === "SEA_SUEZ" ||
           sz.id === "SEA_GULF_SUEZ" ||
           sz.id === "SEA_GULF_AQABA"
@@ -2407,6 +2408,9 @@ export function GameMap({
         const projectedRedSea = sz.id === "SEA_RED_SEA"
           ? projection([38.2, 21] as [number, number])
           : null;
+        const projectedGibraltar = sz.id === "SEA_GIBRALTAR"
+          ? projection([-5.5, 35.82] as [number, number])
+          : null;
         const projectedBalear = sz.id === "SEA_MED_W_N"
           ? projection([2.0, 40.65] as [number, number])
           : null;
@@ -2415,6 +2419,8 @@ export function GameMap({
           : null;
         const pos = projectedRedSea
           ? { x: projectedRedSea[0], y: projectedRedSea[1] }
+          : projectedGibraltar
+            ? { x: projectedGibraltar[0], y: projectedGibraltar[1] }
           : projectedBalear
             ? { x: projectedBalear[0], y: projectedBalear[1] }
           : projectedLigurian
