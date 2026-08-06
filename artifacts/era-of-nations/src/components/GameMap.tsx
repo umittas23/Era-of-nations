@@ -81,6 +81,8 @@ export interface GameMapProps {
   selectedSourceProvinceId?: string | null;
   attackTargetIds?: Set<string>;
   centerOnIso3?: string | null;
+  /** Province selected from the provinces panel; camera focuses and highlights it. */
+  focusProvinceId?: string | null;
   armies?: Record<string, ArmyState>;
   /**
    * Live ref to the authoritative armies object.  Canvas drawDynamic reads
@@ -1323,6 +1325,7 @@ export function GameMap({
   selectedSourceProvinceId,
   attackTargetIds,
   centerOnIso3,
+  focusProvinceId,
   armies,
   lastTickAt = 0,
   tickDurationMs = 1000,
@@ -2198,7 +2201,7 @@ export function GameMap({
   const drawSnapshotRef = useRef({
     provinces,
     featureCollection, waterData, countryFillLayer, specialProvinceLabels,
-    hoveredPid, selectedSourceProvinceId, attackTargetIds,
+    hoveredPid, selectedSourceProvinceId, attackTargetIds, focusProvinceId,
     armyTargets, visibleArmyPathLines, visibleCountryLabels, visibleProvinceLabels,
     flags, k,
     riverMajorOpacity, riverMinorOpacity, lakeMajorOpacity, lakeMinorOpacity,
@@ -2214,7 +2217,7 @@ export function GameMap({
   drawSnapshotRef.current = {
     provinces,
     featureCollection, waterData, countryFillLayer, specialProvinceLabels,
-    hoveredPid, selectedSourceProvinceId, attackTargetIds,
+    hoveredPid, selectedSourceProvinceId, attackTargetIds, focusProvinceId,
     armyTargets, visibleArmyPathLines, visibleCountryLabels, visibleProvinceLabels,
     flags, k,
     riverMajorOpacity, riverMinorOpacity, lakeMajorOpacity, lakeMinorOpacity,
@@ -2725,6 +2728,24 @@ export function GameMap({
         ctx.strokeStyle = `rgba(255,230,80,${0.80 + pulse * 0.20})`;
         ctx.lineWidth = 1.5 / (d3K * cssScale);
         ctx.stroke(path);
+      }
+    }
+
+    // Province selected from the provinces sidebar: keep it visibly distinct
+    // from the normal hover/source/building states while the camera is focused.
+    if (snap.focusProvinceId) {
+      const d = snap.featureCollection.provincePathStrings.get(snap.focusProvinceId) ?? "";
+      if (d) {
+        const path = getP2D(`prov-focus-${snap.focusProvinceId}`, d);
+        const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 300);
+        ctx.fillStyle = `rgba(255, 190, 45, ${0.16 + pulse * 0.10})`;
+        ctx.fill(path);
+        ctx.strokeStyle = `rgba(255, 224, 105, ${0.85 + pulse * 0.15})`;
+        ctx.lineWidth = (2.4 + pulse * 1.2) / (d3K * cssScale);
+        ctx.shadowColor = "rgba(255, 180, 30, 0.9)";
+        ctx.shadowBlur = 7 / (d3K * cssScale);
+        ctx.stroke(path);
+        ctx.shadowBlur = 0;
       }
     }
 
@@ -4156,6 +4177,49 @@ export function GameMap({
       (zb as unknown as ZoomBehavior<HTMLDivElement, unknown>).translateExtent([[-Infinity, 0], [Infinity, HEIGHT]]);
     });
   }, [featureCollection, centerOnIso3, pathGen, ownership]);
+
+  // Focus a specific province selected from the "Eyaletler" panel. This is
+  // deliberately separate from the one-time country centering above so every
+  // list click moves the camera without resetting the rest of the map.
+  useEffect(() => {
+    if (!featureCollection || !focusProvinceId || !containerRef.current || !zoomRef.current) return;
+
+    const feature = featureCollection.features.find((f) => {
+      const id = f.properties.id;
+      return id === focusProvinceId || resolveChain(featureCollection.mergeMap, id) === focusProvinceId;
+    });
+    if (!feature) return;
+
+    const bounds = pathGen.bounds(feature.geometry as GeoPermissibleObjects);
+    const [[x0, y0], [x1, y1]] = bounds;
+    if (![x0, y0, x1, y1].every(Number.isFinite)) return;
+
+    const cx = (x0 + x1) / 2;
+    const cy = (y0 + y1) / 2;
+    const spanX = Math.max(x1 - x0, 20);
+    const spanY = Math.max(y1 - y0, 20);
+    // Ensure province borders are visible while keeping very small islands
+    // from becoming an unusably extreme close-up.
+    const fitK = Math.min(
+      WIDTH * 0.70 / (spanX + 24),
+      HEIGHT * 0.70 / (spanY + 24),
+    );
+    const targetK = Math.min(Math.max(fitK, SOLID_ZOOM + 2), 45);
+
+    const rect = containerRef.current.getBoundingClientRect();
+    const s = viewBoxScale(rect);
+    const tx = WIDTH / 2 - cx * targetK;
+    const ty = HEIGHT / 2 - cy * targetK;
+    const zb = zoomRef.current as unknown as ZoomBehavior<HTMLDivElement, unknown>;
+    zb.translateExtent([[-Infinity, -Infinity], [Infinity, Infinity]]);
+    select(containerRef.current).call(
+      zb.transform,
+      zoomIdentity.translate(tx / s, ty / s).scale(targetK),
+    );
+    requestAnimationFrame(() => {
+      zb.translateExtent([[-Infinity, 0], [Infinity, HEIGHT]]);
+    });
+  }, [featureCollection, focusProvinceId, pathGen]);
 
   // ── Mouse move: O(1) province hover via picking canvas ───────────────────
   // Guard: only call setHoveredPid when the hovered province actually changes.

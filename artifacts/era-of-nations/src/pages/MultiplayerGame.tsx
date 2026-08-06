@@ -402,6 +402,7 @@ export default function MultiplayerGame() {
   const [armyPopup, setArmyPopup] = useState<{ armyId: string; screenX: number; screenY: number } | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [provinceInfo, setProvinceInfo] = useState<ProvinceInfo | null>(null);
+  const [focusProvinceId, setFocusProvinceId] = useState<string | null>(null);
   const [foreignPanel, setForeignPanel] = useState<ForeignCountryPanelState | null>(null);
   /** When set, shows the peace table modal for this enemy ISO3. */
   const [peaceTableTarget, setPeaceTableTarget] = useState<string | null>(null);
@@ -3154,6 +3155,7 @@ export default function MultiplayerGame() {
           playerColor={playerColor || undefined}
           countryColors={countryColors}
           centerOnIso3={myCountryIso3}
+          focusProvinceId={focusProvinceId}
           selectedSourceProvinceId={selectedSourceProvinceId}
           attackTargetIds={attackTargetIds}
           armies={state.armies}
@@ -3233,6 +3235,22 @@ export default function MultiplayerGame() {
           militaryActions={militaryActions}
           buildingActions={buildingActions}
           onBuildRequest={handleBuildRequest}
+          onProvinceSelect={(provinceId) => {
+            setFocusProvinceId(provinceId);
+            const province = state.provinces[provinceId];
+            if (province) {
+              const ownerOverride = state.countryOverrides?.[myCountryIso3];
+              setProvinceInfo({
+                provinceId,
+                ownerCountryIso3: myCountryIso3,
+                population: province.population,
+                army: province.army,
+                isOwn: true,
+                nameOverride: ownerOverride?.name,
+                flagId: ownerOverride?.flagId,
+              });
+            }
+          }}
           missileLaunchMode={missileLaunchMode}
           onStartMissileLaunch={(type, fromProvinceId) => setMissileLaunchMode({ type, fromProvinceId })}
           onCancelMissileLaunch={() => setMissileLaunchMode(null)}

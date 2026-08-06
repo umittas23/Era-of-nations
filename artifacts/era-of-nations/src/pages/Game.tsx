@@ -332,6 +332,7 @@ export default function Game() {
 
   /* ── UI state ──────────────────────────────────────────────── */
   const [provinceInfo, setProvinceInfo]   = useState<ProvinceInfo | null>(null);
+  const [focusProvinceId, setFocusProvinceId] = useState<string | null>(null);
   const [foreignPanel, setForeignPanel]   = useState<ForeignCountryPanelState | null>(null);
   const [armyPopup, setArmyPopup] = useState<{
     armyId: string; screenX: number; screenY: number;
@@ -1015,6 +1016,7 @@ export default function Game() {
           playerCountryIso3={playerCountryIso3}
           playerColor={playerColor || undefined}
           centerOnIso3={playerCountryIso3}
+          focusProvinceId={focusProvinceId}
           selectedSourceProvinceId={selectedSourceProvinceId}
           attackTargetIds={attackTargetIds}
           armies={state.armies}
@@ -1121,6 +1123,22 @@ export default function Game() {
           militaryActions={militaryActions}
           buildingActions={buildingActions}
           onBuildRequest={handleBuildRequest}
+          onProvinceSelect={(provinceId) => {
+            setFocusProvinceId(provinceId);
+            const province = state.provinces[provinceId];
+            if (province) {
+              const ownerOverride = state.countryOverrides?.[playerCountryIso3];
+              setProvinceInfo({
+                provinceId,
+                ownerCountryIso3: playerCountryIso3,
+                population: province.population,
+                army: province.army,
+                isOwn: true,
+                nameOverride: ownerOverride?.name,
+                flagId: ownerOverride?.flagId,
+              });
+            }
+          }}
           missileLaunchMode={missileLaunchMode}
           onStartMissileLaunch={(type, fromProvinceId) => setMissileLaunchMode({ type, fromProvinceId })}
           onCancelMissileLaunch={() => setMissileLaunchMode(null)}

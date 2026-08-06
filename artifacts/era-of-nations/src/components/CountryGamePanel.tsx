@@ -51,6 +51,8 @@ interface CountryGamePanelProps {
   onEnqueueMissileProduction?: (provinceId: string, type: MissileTypeId) => void;
   /** Cancel a queued missile production item. */
   onCancelMissileProduction?: (itemId: string) => void;
+  /** Focus a province on the map when it is selected from the provinces tab. */
+  onProvinceSelect?: (provinceId: string) => void;
   /** Change the player country's government type. */
   onChangeGovernment?: (type: GovernmentTypeId) => { ok: boolean; reason?: string };
   /** Change the player country's state religion. */
@@ -64,7 +66,7 @@ function fmt(n: number): string {
   return Math.round(n).toLocaleString();
 }
 
-export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, militaryActions, buildingActions, onBuildRequest, missileLaunchMode = null, onStartMissileLaunch, onCancelMissileLaunch, onEnqueueMissileProduction, onCancelMissileProduction, warsByCountry, onChangeGovernment, onChangeReligion }: CountryGamePanelProps) {
+export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, militaryActions, buildingActions, onBuildRequest, missileLaunchMode = null, onStartMissileLaunch, onCancelMissileLaunch, onEnqueueMissileProduction, onCancelMissileProduction, onProvinceSelect, warsByCountry, onChangeGovernment, onChangeReligion }: CountryGamePanelProps) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState<TabId>("diplomasi");
@@ -231,7 +233,10 @@ export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, mili
               <MilitaryTab playerCountryIso3={playerCountryIso3} state={state} fmtFull={fmtFull} actions={militaryActions} />
             )}
             {tab === "eyaletler" && (
-              <EyaletlerTab provinces={playerProvinces.slice(0, 20)} />
+              <EyaletlerTab
+                provinces={playerProvinces.slice(0, 20)}
+                onProvinceSelect={onProvinceSelect}
+              />
             )}
             {tab === "diplomasi" && (
               <DiplomasiTab atWarWith={state.atWarWith ?? []} state={state} warsByCountry={warsByCountry} playerCountryIso3={playerCountryIso3} />
@@ -741,24 +746,30 @@ function ReligionModal({
 
 function EyaletlerTab({
   provinces,
+  onProvinceSelect,
 }: {
   provinces: Array<{ id: string; name: string; population: number; army: number }>;
+  onProvinceSelect?: (provinceId: string) => void;
 }) {
   return (
     <div className="px-2 py-2 flex flex-col gap-1">
       {provinces.map((p) => (
-        <div
+        <button
           key={p.id}
-          className="flex items-center justify-between px-2 py-1.5 rounded-md border border-border/30 bg-card/40 hover:bg-card/60 transition-colors"
+          type="button"
+          onClick={() => onProvinceSelect?.(p.id)}
+          title="Haritada göster"
+          className="w-full flex items-center justify-between px-2 py-1.5 rounded-md border border-border/30 bg-card/40 hover:bg-amber-950/30 hover:border-amber-700/50 transition-colors text-left"
         >
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 flex items-center gap-1.5">
+            <MapPin className="w-3 h-3 shrink-0 text-amber-400/80" />
             <p className="text-xs font-serif text-foreground truncate">{p.name}</p>
           </div>
           <div className="flex gap-2.5 text-[10px] font-mono ml-2 shrink-0">
             <span className="text-blue-400" title="Pop">👥{fmt(p.population)}</span>
             <span className="text-red-400"  title="Army">⚔{fmt(p.army)}</span>
           </div>
-        </div>
+        </button>
       ))}
     </div>
   );
