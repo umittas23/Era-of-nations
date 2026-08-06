@@ -2544,7 +2544,7 @@ export function GameMap({
     // Iberian/Moroccan land fills. The anchor is only slightly south of the
     // zone centre, preserving the previous visible placement.
     if (d3K >= 5) {
-      const gibraltarMid = projection([-5.5, 35.9] as [number, number]);
+      const gibraltarMid = projection([-5.5, 35.94] as [number, number]);
       if (gibraltarMid) {
         const gibraltarFontSz = 7.5 / Math.sqrt(d3K);
         ctx.save();
