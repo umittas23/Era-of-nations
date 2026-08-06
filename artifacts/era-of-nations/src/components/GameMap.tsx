@@ -2407,7 +2407,7 @@ export function GameMap({
           ? projection([38.2, 21] as [number, number])
           : null;
         const projectedMessina = sz.id === "SEA_MESSINA"
-          ? projection([15.95, 37.65] as [number, number])
+          ? projection([16.12, 37.65] as [number, number])
           : null;
         const pos = projectedRedSea
           ? { x: projectedRedSea[0], y: projectedRedSea[1] }
