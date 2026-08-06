@@ -2521,10 +2521,10 @@ export function GameMap({
         const gulfAngle = Math.atan2(
           gulfBottom[1] - gulfTop[1],
           gulfBottom[0] - gulfTop[0],
-        );
+        ) - 0.38; // angle the label slightly left so it follows the gulf
         ctx.save();
         ctx.globalAlpha = gulfAlpha;
-        ctx.translate(gulfMid[0] - 14 / d3K, gulfMid[1]);
+        ctx.translate(gulfMid[0], gulfMid[1]);
         ctx.rotate(gulfAngle);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
