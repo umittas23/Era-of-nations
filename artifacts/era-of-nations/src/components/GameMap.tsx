@@ -2689,24 +2689,6 @@ export function GameMap({
       (d3Xw + letterboxX) * dpr, (d3Y + letterboxY) * dpr);
 
     // ── Hover highlight ────────────────────────────────────────────────────
-    // Natural Earth represents Macquarie Island, Jervis Bay Territory and
-    // Lord Howe Island with sub-pixel polygons at world zoom. Keep their
-    // actual geometry for fills/picking, but add a small neutral map pin so
-    // the provinces never visually disappear without making them look selected.
-    for (const provinceId of MICRO_AUSTRALIA_PROVINCES) {
-      const c = snap.provinceCentroidMap.get(provinceId);
-      if (!c) continue;
-      const radius = 3.2 / (d3K * cssScale);
-
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, radius, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(176, 190, 198, 0.82)";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(25, 38, 48, 0.95)";
-      ctx.lineWidth = 1 / (d3K * cssScale);
-      ctx.stroke();
-    }
-
     if (snap.hoveredPid) {
       ctx.fillStyle = "rgba(255,255,255,0.10)";
       if (snap.countrySelectMode) {
