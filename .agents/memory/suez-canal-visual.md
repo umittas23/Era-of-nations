@@ -3,7 +3,7 @@ name: Suez Canal visual
 description: Suez is rendered as a highlighted navigable canal over Egypt's country fill.
 ---
 
-The Suez Canal uses a Port Said → Ismailia → Great Bitter Lake → Suez polyline, with a dark outer keyline, bright cyan inner water stroke, and a zoom-gated Turkish label. The Gulf of Suez gets its own slightly left-leaning vertical label anchored in geographic coordinates inside the gulf, and the Gulf of Aqaba gets a separate vertical geographic label; generic sea-zone labels skip all three narrow-waterway names.
+The Suez Canal uses a Port Said → Ismailia → Great Bitter Lake → Suez polyline, with a dark outer keyline, bright cyan inner water stroke, and a zoom-gated Turkish label. The Gulf of Suez gets its own slightly left-leaning vertical label anchored in geographic coordinates inside the gulf, and the Gulf of Aqaba gets a separate vertical label following the Aqaba/Eilat → Strait of Tiran axis; generic sea-zone labels skip all three narrow-waterway names.
 
 **Why:** The Mediterranean–Red Sea naval connection already exists in the sea-zone graph, but the narrow land crossing was visually hidden by Egypt's country fill.
 
