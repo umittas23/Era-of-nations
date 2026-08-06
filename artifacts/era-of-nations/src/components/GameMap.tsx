@@ -2489,7 +2489,7 @@ export function GameMap({
         const canalAngle = Math.atan2(southPt[1] - northPt[1], southPt[0] - northPt[0]);
         ctx.save();
         ctx.globalAlpha = canalAlpha;
-        ctx.translate(midPt[0] + 28 / d3K, midPt[1]);
+        ctx.translate(midPt[0] + 44 / d3K, midPt[1]);
         ctx.rotate(canalAngle);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
