@@ -44,3 +44,4 @@
 - [Population data standard](population-data-standard.md) — UN WPP 2024 country estimates; province values reconcile exactly to country totals.
 - [New Zealand port rule](new-zealand-port-rule.md) — port construction is limited to NZL-0 through NZL-15; remote island records stay excluded.
 - [Fiji map label](fiji-map-label.md) — manual compact label placement avoids the antimeridian centroid/bounds distortion.
+- [River visual style](river-visual-style.md) — layered keyline plus inner blue stroke keeps major and minor rivers readable.

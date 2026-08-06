@@ -46,6 +46,7 @@ import {
   LAKE_STROKE,
   RIVER_COLOR_MAJOR,
   RIVER_COLOR_MINOR,
+  RIVER_COLOR_SHADOW,
   PROVINCE_BORDER_COLOR,
   PROVINCE_BORDER_HI_COLOR,
   GRATICULE_COLOR,
@@ -2566,10 +2567,17 @@ export function GameMap({
         if (!r.d) continue;
         const opacity = r.major ? snap.riverMajorOpacity : snap.riverMinorOpacity;
         if (opacity <= 0) continue;
+        const riverPath = getP2D(r.id, r.d);
         ctx.globalAlpha = opacity;
-        ctx.strokeStyle = RIVER_COLOR_MAJOR;
-        ctx.lineWidth = STROKE_WIDTH.riverMajor / d3K;
-        ctx.stroke(getP2D(r.id, r.d));
+        // A dark keyline keeps rivers readable over both bright terrain and
+        // dark country fills; the coloured inner pass gives them a clean,
+        // slightly luminous cartographic-water appearance.
+        ctx.strokeStyle = RIVER_COLOR_SHADOW;
+        ctx.lineWidth = (r.major ? STROKE_WIDTH.riverMajorGlow : STROKE_WIDTH.riverMinorGlow) / d3K;
+        ctx.stroke(riverPath);
+        ctx.strokeStyle = r.major ? RIVER_COLOR_MAJOR : RIVER_COLOR_MINOR;
+        ctx.lineWidth = (r.major ? STROKE_WIDTH.riverMajor : STROKE_WIDTH.riverMinor) / d3K;
+        ctx.stroke(riverPath);
       }
       ctx.globalAlpha = 1;
     }

@@ -27,9 +27,10 @@ export const PROVINCE_BORDER_HI_COLOR   = "rgba(0, 0, 0, 0.95)";
 /** Sea zone borders — not drawn (transparent). */
 export const SEA_ZONE_BORDER_COLOR = "rgba(0, 0, 0, 0)";
 
-/** River stroke colours — steel-blue so they never read as land borders. */
-export const RIVER_COLOR_MAJOR = "rgba(68, 128, 182, 0.90)";
-export const RIVER_COLOR_MINOR = "rgba(52, 102, 152, 0.72)";
+/** River stroke colours — layered steel-blue for an atlas-like water effect. */
+export const RIVER_COLOR_SHADOW = "rgba(8, 28, 48, 0.82)";
+export const RIVER_COLOR_MAJOR = "rgba(88, 158, 211, 0.96)";
+export const RIVER_COLOR_MINOR = "rgba(65, 126, 178, 0.86)";
 
 /** Screen-pixel stroke widths (world units / d3K at draw time). */
 export const STROKE_WIDTH = {
@@ -37,8 +38,10 @@ export const STROKE_WIDTH = {
   countryBorderGlow:  8.5,   // high-contrast outer keyline for every zoom level
   provinceBorder:     3.2,   // thick warm-white outer line (pass 1) — sharper/bolder
   provinceBorderHi:   1.1,   // thin dark core on top (pass 2) — crisp edge
-  riverMajor:         1.4,
-  riverMinor:         0.75,
+  riverMajorGlow:     4.2,   // dark outer keyline
+  riverMinorGlow:     2.3,
+  riverMajor:         2.35,  // bright inner water line
+  riverMinor:         1.15,
   lakeBorder:         0.45,
   coastline:          1.2,
 } as const;
