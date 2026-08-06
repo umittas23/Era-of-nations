@@ -2514,7 +2514,9 @@ export function GameMap({
     if (d3K >= 2.1) {
       const gulfTop = projection([33.15, 30.0] as [number, number]);
       const gulfBottom = projection([33.15, 27.35] as [number, number]);
-      const gulfMid = projection([33.2, 28.7] as [number, number]);
+      // Anchor in geographic coordinates so the label keeps its position
+      // relative to the gulf while zooming, instead of drifting by CSS pixels.
+      const gulfMid = projection([32.95, 28.7] as [number, number]);
       if (gulfTop && gulfBottom && gulfMid) {
         const gulfFontSz = 7.6 / Math.sqrt(d3K);
         const gulfAlpha = Math.min(1, Math.max(0, (d3K - 2.1) / 0.65)) * 0.9;
@@ -2524,7 +2526,7 @@ export function GameMap({
         ) - 0.38; // angle the label slightly left so it follows the gulf
         ctx.save();
         ctx.globalAlpha = gulfAlpha;
-        ctx.translate(gulfMid[0] - 10 / d3K, gulfMid[1]);
+        ctx.translate(gulfMid[0], gulfMid[1]);
         ctx.rotate(gulfAngle);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
