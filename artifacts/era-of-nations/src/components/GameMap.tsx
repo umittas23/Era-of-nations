@@ -2539,6 +2539,30 @@ export function GameMap({
       }
     }
 
+    // ── Strait of Gibraltar label — restored over the open-water gap ─────
+    // Keep this out of the generic sea-zone pass so it is not covered by the
+    // Iberian/Moroccan land fills. The anchor is only slightly south of the
+    // zone centre, preserving the previous visible placement.
+    if (d3K >= 5) {
+      const gibraltarMid = projection([-5.5, 35.9] as [number, number]);
+      if (gibraltarMid) {
+        const gibraltarFontSz = 7.5 / Math.sqrt(d3K);
+        ctx.save();
+        ctx.globalAlpha = 0.88;
+        ctx.translate(gibraltarMid[0], gibraltarMid[1]);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `italic 700 ${gibraltarFontSz}px 'Cinzel', Georgia, serif`;
+        ctx.strokeStyle = "rgba(2, 12, 24, 0.94)";
+        ctx.lineWidth = 1.5 / d3K;
+        ctx.lineJoin = "round";
+        ctx.strokeText("CEBELİTARIK BOĞAZI", 0, 0);
+        ctx.fillStyle = "#a9e8fa";
+        ctx.fillText("CEBELİTARIK BOĞAZI", 0, 0);
+        ctx.restore();
+      }
+    }
+
     // ── Suez Canal label — kept on top of the Egyptian land fill ─────────
     if (d3K >= 5) {
       const northPt = projection([32.34, 31.25] as [number, number]);
