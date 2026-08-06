@@ -2395,6 +2395,7 @@ export function GameMap({
         // dedicated labels, so the generic sea-zone label would duplicate them.
         if (
           sz.id === "SEA_BOSPHORUS" ||
+          sz.id === "SEA_MESSINA" ||
           sz.id === "SEA_SUEZ" ||
           sz.id === "SEA_GULF_SUEZ" ||
           sz.id === "SEA_GULF_AQABA"
@@ -2406,13 +2407,8 @@ export function GameMap({
         const projectedRedSea = sz.id === "SEA_RED_SEA"
           ? projection([38.2, 21] as [number, number])
           : null;
-        const projectedMessina = sz.id === "SEA_MESSINA"
-          ? projection([16.12, 37.65] as [number, number])
-          : null;
         const pos = projectedRedSea
           ? { x: projectedRedSea[0], y: projectedRedSea[1] }
-          : projectedMessina
-            ? { x: projectedMessina[0], y: projectedMessina[1] }
           : snap.provinceCentroidMap.get(sz.id);
         if (!pos) continue;
         ctx.strokeText(sz.name.toUpperCase(), pos.x, pos.y);
@@ -2494,6 +2490,36 @@ export function GameMap({
         ctx.fillText("İSTANBUL BOĞAZI", 0, 0);
         ctx.restore();
         ctx.globalAlpha = 1;
+      }
+    }
+
+    // ── Messina Strait label — kept inside the narrow water gap ──────────
+    // Do not use the generic sea-zone label here: its horizontal footprint
+    // spills across Sicily and Calabria at medium zoom and looks inland.
+    if (d3K >= 5) {
+      const messinaTop = projection([15.66, 38.42] as [number, number]);
+      const messinaBottom = projection([15.62, 37.82] as [number, number]);
+      const messinaMid = projection([15.64, 38.12] as [number, number]);
+      if (messinaTop && messinaBottom && messinaMid) {
+        const messinaFontSz = 7.2 / Math.sqrt(d3K);
+        const messinaAngle = Math.atan2(
+          messinaBottom[1] - messinaTop[1],
+          messinaBottom[0] - messinaTop[0],
+        );
+        ctx.save();
+        ctx.globalAlpha = 0.88;
+        ctx.translate(messinaMid[0], messinaMid[1]);
+        ctx.rotate(messinaAngle);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `italic 700 ${messinaFontSz}px 'Cinzel', Georgia, serif`;
+        ctx.strokeStyle = "rgba(2, 12, 24, 0.94)";
+        ctx.lineWidth = 1.5 / d3K;
+        ctx.lineJoin = "round";
+        ctx.strokeText("MESSİNA BOĞAZI", 0, 0);
+        ctx.fillStyle = "#a9e8fa";
+        ctx.fillText("MESSİNA BOĞAZI", 0, 0);
+        ctx.restore();
       }
     }
 
