@@ -2391,7 +2391,9 @@ export function GameMap({
       ctx.lineWidth   = 1.6 / d3K;
       ctx.lineJoin    = "round";
       for (const sz of SEA_ZONES) {
-        if (sz.id === "SEA_BOSPHORUS") continue; // drawn after land fills (see below)
+        // Narrow straits/canals are drawn after country fills with their own
+        // dedicated labels, so the generic sea-zone label would duplicate them.
+        if (sz.id === "SEA_BOSPHORUS" || sz.id === "SEA_SUEZ") continue;
         const pos = snap.provinceCentroidMap.get(sz.id);
         if (!pos) continue;
         ctx.strokeText(sz.name.toUpperCase(), pos.x, pos.y);
@@ -2487,7 +2489,7 @@ export function GameMap({
         const canalAngle = Math.atan2(southPt[1] - northPt[1], southPt[0] - northPt[0]);
         ctx.save();
         ctx.globalAlpha = canalAlpha;
-        ctx.translate(midPt[0] + 12 / d3K, midPt[1]);
+        ctx.translate(midPt[0] + 28 / d3K, midPt[1]);
         ctx.rotate(canalAngle);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
