@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Generate province-level population data for all ~4584 provinces.
-Uses real census/official data for major countries, area-weighted fallback for the rest.
+Uses the latest available UN WPP 2024 country totals, official/census data
+seeds for major countries, and area-weighted fallback for the rest.
 Run: python3 scripts/src/generate-province-populations.py
 Output: lib/game-engine/data/province-populations.json
 """
@@ -13,6 +14,9 @@ BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'lib
 provinces_raw = json.load(open(os.path.join(BASE, 'provinces.json'), encoding='utf-8'))
 areas         = json.load(open(os.path.join(BASE, 'provinceAreas.json'), encoding='utf-8'))
 country_pops  = json.load(open(os.path.join(BASE, 'populations.json'), encoding='utf-8'))
+population_overrides = json.load(
+    open(os.path.join(BASE, 'province-population-overrides.json'), encoding='utf-8')
+)
 
 from collections import defaultdict
 by_country = defaultdict(list)
@@ -20,7 +24,9 @@ for p in provinces_raw:
     by_country[p['countryIso3']].append(p['id'])
 
 # ── Hard-coded real populations by province ID ─────────────────────────────────
-# Sources: national census / UN data ~2020-2024.
+# Sources: UN WPP 2024 country estimates plus national census / official
+# subnational data where available. These are seeds; every country is then
+# reconciled to its current country total below.
 # These are "seeds"; all provinces for a country are then proportionally scaled
 # to exactly match the country total in populations.json.
 PROVINCE_POPS = {
@@ -380,13 +386,15 @@ for iso3, prov_ids in by_country.items():
         continue
     if country_total == 0:
         for pid in prov_ids:
-            result[pid] = 1000
+            result[pid] = 0
         continue
 
     # Step 1: assign seeds
     seeds = {}
     for pid in prov_ids:
-        if pid in PROVINCE_POPS:
+        if pid in population_overrides:
+            seeds[pid] = population_overrides[pid]
+        elif pid in PROVINCE_POPS:
             seeds[pid] = PROVINCE_POPS[pid]
         else:
             # area-weighted placeholder
@@ -397,10 +405,30 @@ for iso3, prov_ids in by_country.items():
         seed_total = len(prov_ids)
         seeds = {pid: 1 for pid in prov_ids}
 
-    # Step 2: scale to country_total
+    # Step 2: scale to country_total. Reconcile rounding so the sum of every
+    # province is exactly the country total, including countries with explicit
+    # province overrides.
+    scaled_values = {}
     for pid in prov_ids:
         scaled = round(seeds[pid] * country_total / seed_total)
-        result[pid] = max(1000, scaled)
+        scaled_values[pid] = max(0, scaled)
+
+    delta = country_total - sum(scaled_values.values())
+    ordered = sorted(prov_ids, key=lambda pid: (seeds[pid], pid), reverse=True)
+    if delta > 0:
+        scaled_values[ordered[0]] += delta
+    elif delta < 0:
+        remaining = -delta
+        for pid in ordered:
+            take = min(scaled_values[pid], remaining)
+            scaled_values[pid] -= take
+            remaining -= take
+            if remaining == 0:
+                break
+        if remaining:
+            raise RuntimeError(f"Could not reconcile population total for {iso3}")
+
+    result.update(scaled_values)
 
 # Verify
 print("=== Population check (country total vs sum of provinces) ===")
@@ -412,6 +440,15 @@ for iso3 in ['CHN','IND','USA','IDN','PAK','BRA','NGA','TUR','DEU','RUS','EGY','
     print(f"  {iso3}: real={real:>14,}  calc={calc:>14,}  ratio={ratio:.3f}")
 
 print(f"\nTotal provinces: {len(result)}")
+all_mismatches = []
+for iso3, pids in by_country.items():
+    calculated = sum(result.get(pid, 0) for pid in pids)
+    expected = country_pops.get(iso3, 0)
+    if calculated != expected:
+        all_mismatches.append((iso3, expected, calculated))
+if all_mismatches:
+    raise RuntimeError(f"Country population mismatches: {all_mismatches[:10]}")
+print("All province totals reconcile exactly to country totals.")
 
 out_path = os.path.join(BASE, 'province-populations.json')
 with open(out_path, 'w', encoding='utf-8') as f:
