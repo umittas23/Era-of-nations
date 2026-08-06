@@ -2156,6 +2156,7 @@ export function GameMap({
       .filter((p) =>
         p.name &&
         !["ESB-0", "WSB-0"].includes(p.id) &&
+        !MICRO_AUSTRALIA_PROVINCES.has(p.id) &&
         p.area * kLabelQ * kLabelQ >= PROV_MIN_AREA,
       )
       .sort((a, b) => b.area - a.area);
@@ -2690,37 +2691,20 @@ export function GameMap({
     // ── Hover highlight ────────────────────────────────────────────────────
     // Natural Earth represents Macquarie Island, Jervis Bay Territory and
     // Lord Howe Island with sub-pixel polygons at world zoom. Keep their
-    // actual geometry for fills/picking, but add a minimum-size map pin so
-    // the provinces never visually disappear.
+    // actual geometry for fills/picking, but add a small neutral map pin so
+    // the provinces never visually disappear without making them look selected.
     for (const provinceId of MICRO_AUSTRALIA_PROVINCES) {
       const c = snap.provinceCentroidMap.get(provinceId);
       if (!c) continue;
-      const isFocused = snap.focusProvinceId === provinceId;
-      const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 320);
-      const radius = (isFocused ? 6.5 + pulse * 1.5 : 3.8) / (d3K * cssScale);
+      const radius = 3.2 / (d3K * cssScale);
 
       ctx.beginPath();
       ctx.arc(c.x, c.y, radius, 0, Math.PI * 2);
-      ctx.fillStyle = isFocused
-        ? `rgba(255, 190, 45, ${0.78 + pulse * 0.18})`
-        : "rgba(232, 169, 48, 0.88)";
+      ctx.fillStyle = "rgba(176, 190, 198, 0.82)";
       ctx.fill();
-      ctx.strokeStyle = isFocused ? "#fff0a3" : "#3b2508";
-      ctx.lineWidth = (isFocused ? 1.5 : 1) / (d3K * cssScale);
+      ctx.strokeStyle = "rgba(25, 38, 48, 0.95)";
+      ctx.lineWidth = 1 / (d3K * cssScale);
       ctx.stroke();
-
-      if (isFocused || d3K >= 5) {
-        const marker = snap.featureCollection.features.find((f) => f.properties.id === provinceId);
-        const label = marker?.properties.name ?? provinceId;
-        ctx.font = `700 ${Math.max(isFocused ? 9 : 7, 7) / (d3K * cssScale)}px 'Cinzel', Georgia, serif`;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "middle";
-        ctx.lineWidth = 2 / (d3K * cssScale);
-        ctx.strokeStyle = "rgba(4, 8, 14, 0.95)";
-        ctx.fillStyle = "#f5e8c0";
-        ctx.strokeText(label, c.x + radius * 1.8, c.y - radius * 1.3);
-        ctx.fillText(label, c.x + radius * 1.8, c.y - radius * 1.3);
-      }
     }
 
     if (snap.hoveredPid) {
@@ -2775,7 +2759,7 @@ export function GameMap({
 
     // Province selected from the provinces sidebar: keep it visibly distinct
     // from the normal hover/source/building states while the camera is focused.
-    if (snap.focusProvinceId) {
+    if (snap.focusProvinceId && !MICRO_AUSTRALIA_PROVINCES.has(snap.focusProvinceId)) {
       const d = snap.featureCollection.provincePathStrings.get(snap.focusProvinceId) ?? "";
       if (d) {
         const path = getP2D(`prov-focus-${snap.focusProvinceId}`, d);
