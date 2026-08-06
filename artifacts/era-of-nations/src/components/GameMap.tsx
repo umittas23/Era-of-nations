@@ -2407,8 +2407,18 @@ export function GameMap({
         const projectedRedSea = sz.id === "SEA_RED_SEA"
           ? projection([38.2, 21] as [number, number])
           : null;
+        const projectedBalear = sz.id === "SEA_MED_W_N"
+          ? projection([2.0, 40.25] as [number, number])
+          : null;
+        const projectedLigurian = sz.id === "SEA_LIGURIAN"
+          ? projection([8.5, 42.95] as [number, number])
+          : null;
         const pos = projectedRedSea
           ? { x: projectedRedSea[0], y: projectedRedSea[1] }
+          : projectedBalear
+            ? { x: projectedBalear[0], y: projectedBalear[1] }
+          : projectedLigurian
+            ? { x: projectedLigurian[0], y: projectedLigurian[1] }
           : snap.provinceCentroidMap.get(sz.id);
         if (!pos) continue;
         ctx.strokeText(sz.name.toUpperCase(), pos.x, pos.y);
