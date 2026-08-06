@@ -2550,7 +2550,7 @@ export function GameMap({
       // Tiran in the south, bending slightly westward as it descends.
       const aqabaTop = projection([34.98, 29.55] as [number, number]);
       const aqabaBottom = projection([34.55, 27.85] as [number, number]);
-      const aqabaMid = projection([34.76, 28.7] as [number, number]);
+      const aqabaMid = projection([34.68, 28.7] as [number, number]);
       if (aqabaTop && aqabaBottom && aqabaMid) {
         const aqabaFontSz = 7.2 / Math.sqrt(d3K);
         const aqabaAlpha = Math.min(1, Math.max(0, (d3K - 2.1) / 0.65)) * 0.9;
