@@ -2396,7 +2396,8 @@ export function GameMap({
         if (
           sz.id === "SEA_BOSPHORUS" ||
           sz.id === "SEA_SUEZ" ||
-          sz.id === "SEA_GULF_SUEZ"
+          sz.id === "SEA_GULF_SUEZ" ||
+          sz.id === "SEA_GULF_AQABA"
         ) continue;
         const pos = snap.provinceCentroidMap.get(sz.id);
         if (!pos) continue;
@@ -2537,6 +2538,37 @@ export function GameMap({
         ctx.strokeText("SÜVEYŞ KÖRFEZİ", 0, 0);
         ctx.fillStyle = "#a9e8fa";
         ctx.fillText("SÜVEYŞ KÖRFEZİ", 0, 0);
+        ctx.restore();
+      }
+    }
+
+    // ── Gulf of Aqaba label — vertical inside the narrow gulf ────────────
+    // Anchor in geographic coordinates so the label remains aligned with the
+    // gulf at every zoom level and does not drift like a screen-pixel offset.
+    if (d3K >= 2.1) {
+      const aqabaTop = projection([34.7, 29.85] as [number, number]);
+      const aqabaBottom = projection([35.45, 27.35] as [number, number]);
+      const aqabaMid = projection([35.12, 28.55] as [number, number]);
+      if (aqabaTop && aqabaBottom && aqabaMid) {
+        const aqabaFontSz = 7.2 / Math.sqrt(d3K);
+        const aqabaAlpha = Math.min(1, Math.max(0, (d3K - 2.1) / 0.65)) * 0.9;
+        const aqabaAngle = Math.atan2(
+          aqabaBottom[1] - aqabaTop[1],
+          aqabaBottom[0] - aqabaTop[0],
+        );
+        ctx.save();
+        ctx.globalAlpha = aqabaAlpha;
+        ctx.translate(aqabaMid[0], aqabaMid[1]);
+        ctx.rotate(aqabaAngle);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `italic 700 ${aqabaFontSz}px 'Cinzel', Georgia, serif`;
+        ctx.strokeStyle = "rgba(2, 12, 24, 0.94)";
+        ctx.lineWidth = 1.5 / d3K;
+        ctx.lineJoin = "round";
+        ctx.strokeText("AKABE KÖRFEZİ", 0, 0);
+        ctx.fillStyle = "#a9e8fa";
+        ctx.fillText("AKABE KÖRFEZİ", 0, 0);
         ctx.restore();
       }
     }
