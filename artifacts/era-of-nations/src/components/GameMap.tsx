@@ -227,6 +227,11 @@ const PROTECTED_DISPLAY_PROVINCE_IDS: Set<string> = new Set([
   ...CAPITAL_PROVINCE_IDS,
   "ESB-0",
   "WSB-0",
+  // These Australian territories are valid provinces but their source
+  // polygons are smaller than a pixel at normal world zoom.
+  "AUS-0",
+  "AUS-1",
+  "AUS-9",
 ]);
 // Keep the province identity visible for the recently corrected coastal
 // countries.  Their source data contains many tiny admin-1 polygons; merging
@@ -236,6 +241,8 @@ const PROTECTED_COASTAL_DISPLAY_COUNTRY_CODES = new Set([
   "USA", "SGP", "MDV", "BHR", "QAT", "KWT", "BRN", "TLS",
   "JOR", "GEO", "IRQ", "SYR", "LBN", "ISR", "YEM", "OMN", "ARE",
 ]);
+
+const MICRO_AUSTRALIA_PROVINCES = new Set(["AUS-0", "AUS-1", "AUS-9"]);
 for (const province of PROVINCES) {
   if (
     PROTECTED_COASTAL_DISPLAY_COUNTRY_CODES.has(province.countryIso3) &&
@@ -2681,6 +2688,41 @@ export function GameMap({
       (d3Xw + letterboxX) * dpr, (d3Y + letterboxY) * dpr);
 
     // ── Hover highlight ────────────────────────────────────────────────────
+    // Natural Earth represents Macquarie Island, Jervis Bay Territory and
+    // Lord Howe Island with sub-pixel polygons at world zoom. Keep their
+    // actual geometry for fills/picking, but add a minimum-size map pin so
+    // the provinces never visually disappear.
+    for (const provinceId of MICRO_AUSTRALIA_PROVINCES) {
+      const c = snap.provinceCentroidMap.get(provinceId);
+      if (!c) continue;
+      const isFocused = snap.focusProvinceId === provinceId;
+      const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 320);
+      const radius = (isFocused ? 6.5 + pulse * 1.5 : 3.8) / (d3K * cssScale);
+
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = isFocused
+        ? `rgba(255, 190, 45, ${0.78 + pulse * 0.18})`
+        : "rgba(232, 169, 48, 0.88)";
+      ctx.fill();
+      ctx.strokeStyle = isFocused ? "#fff0a3" : "#3b2508";
+      ctx.lineWidth = (isFocused ? 1.5 : 1) / (d3K * cssScale);
+      ctx.stroke();
+
+      if (isFocused || d3K >= 5) {
+        const marker = snap.featureCollection.features.find((f) => f.properties.id === provinceId);
+        const label = marker?.properties.name ?? provinceId;
+        ctx.font = `700 ${Math.max(isFocused ? 9 : 7, 7) / (d3K * cssScale)}px 'Cinzel', Georgia, serif`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.lineWidth = 2 / (d3K * cssScale);
+        ctx.strokeStyle = "rgba(4, 8, 14, 0.95)";
+        ctx.fillStyle = "#f5e8c0";
+        ctx.strokeText(label, c.x + radius * 1.8, c.y - radius * 1.3);
+        ctx.fillText(label, c.x + radius * 1.8, c.y - radius * 1.3);
+      }
+    }
+
     if (snap.hoveredPid) {
       ctx.fillStyle = "rgba(255,255,255,0.10)";
       if (snap.countrySelectMode) {

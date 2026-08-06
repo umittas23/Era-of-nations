@@ -35,6 +35,7 @@
 - [Madagascar port override](madagascar-port-override.md) — paired modern regions map to MDG-3 and MDG-21; 15 MDG records are explicitly allowed.
 - [African island port rules](african-island-port-rules.md) — Cabo Verde, Comoros, Mauritius, Seychelles, and São Tomé use the fully coastal rule; Madagascar stays explicit.
 - [Island country port scan](island-country-port-scan.md) — generated coast data needs country-specific inland corrections before enabling harbour construction.
+- [Australian micro-island rendering](australian-micro-islands.md) — sub-pixel Australian territories need protected IDs and minimum-size centroid markers.
 - [Western Sahara port override](western-sahara-port-override.md) — Western Sahara is the single `SAH-0` map record and needs both port and coastal entries.
 - [Mauritania port override](mauritania-port-override.md) — only Dakhlet Nouadhibou, Inchiri, Nouakchott, and Trarza are allowed; MRT-2 needs a coastal override.
 - [Gambia port override](gambia-port-override.md) — Banjul and West Coast are active; Kanifing uses the West Coast map record and GMB maps to the Equatorial Atlantic.
