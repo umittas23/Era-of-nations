@@ -2,10 +2,11 @@ import { useState, useEffect, useRef, useCallback, forwardRef, useImperativeHand
 import { createPortal } from "react-dom";
 import {
   Menu, X, Save, Settings, LogOut, Trash2, ChevronLeft,
-  Plus, Check, Globe, ChevronRight, RotateCcw, Users, Crown,
+  Plus, Check, Globe, ChevronRight, RotateCcw, Users, Crown, CloudFog,
   ArrowRightLeft, Ban,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { getSaves, type SaveSlot } from "@/lib/singlePlayerStore";
 import { hexToHsl, hslToHex } from "@/lib/colorUtils";
 import { SELECTABLE_COLORS } from "@/lib/countryColors";
@@ -62,6 +63,10 @@ interface GamePanelProps {
   countryFlagId?: string;
   onRenameCountry?: (name: string) => void;
   onChangeFlag?: (flagId: string | null) => void;
+  /** Multiplayer-only: shared fog-of-war setting. */
+  fogOfWar?: boolean;
+  onFogOfWarChange?: (enabled: boolean) => void;
+  fogOfWarChangeDisabled?: boolean;
 }
 
 export interface GamePanelHandle {
@@ -284,6 +289,7 @@ export const GamePanel = forwardRef<GamePanelHandle, GamePanelProps>(function Ga
     canSave, onSave, onDeleteSlot, onExit, exitLabel, loadSaveList,
     playerColor, onPlayerColorChange, playersConfig,
     countryIso3, countryName, countryNameOverride, countryFlagId, onRenameCountry, onChangeFlag,
+    fogOfWar, onFogOfWarChange, fogOfWarChangeDisabled = false,
   },
   ref,
 ) {
@@ -688,6 +694,30 @@ export const GamePanel = forwardRef<GamePanelHandle, GamePanelProps>(function Ga
                   {t.panel.gameSpeedDesc}
                 </p>
               </div>
+              {onFogOfWarChange && (
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider border-b border-border/40 pb-2">
+                    {t.panel.multiplayerSettings}
+                  </p>
+                  <div className="mt-3 flex items-start gap-3">
+                    <CloudFog className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm text-foreground">{t.panel.fogOfWar}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{t.panel.fogOfWarDesc}</p>
+                      {fogOfWarChangeDisabled && (
+                        <p className="mt-1 text-[10px] text-muted-foreground">{t.panel.adminRequired}</p>
+                      )}
+                    </div>
+                    <Switch
+                      checked={fogOfWar ?? false}
+                      onCheckedChange={onFogOfWarChange}
+                      disabled={fogOfWarChangeDisabled}
+                      aria-label={t.panel.fogOfWar}
+                      data-testid="switch-multiplayer-fog-of-war"
+                    />
+                  </div>
+                </div>
+              )}
               {/* Sound */}
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider border-b border-border/40 pb-2">

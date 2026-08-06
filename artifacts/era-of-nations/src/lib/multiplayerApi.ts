@@ -271,6 +271,8 @@ export type GameChannelMessage =
       warsByCountry?: GameState["warsByCountry"];
       /** Sent on EVERY delta — player's own war state must be always current. */
       atWarWith?: GameState["atWarWith"];
+       /** Shared multiplayer visibility setting — sent on every delta. */
+       fogOfWar?: GameState["fogOfWar"];
       countryOverrides?: GameState["countryOverrides"];
       /**
        * Sent whenever occupation/liberation is active — gives non-host clients
@@ -314,6 +316,7 @@ export type GameChannelMessage =
   | { type: "attack"; sourceProvinceId: string; targetProvinceId: string; playerId: string }
   | { type: "setSpeed"; speed: number; playerId: string }
   | { type: "setPaused"; paused: boolean; playerId: string }
+   | { type: "setFogOfWar"; fogOfWar: boolean; playerId: string }
   | { type: "renameCountry"; iso3: string; name: string; playerId: string }
   | { type: "setCountryFlag"; iso3: string; flagId: string | null; playerId: string }
   | { type: "declareWar"; iso3: string; targetIso3: string; playerId: string }

@@ -70,6 +70,7 @@ export interface Translations {
     reclaimAdmin: string; playersInRoom: string; adminRequired: string;
     transferAdmin: string; kick: string; ban: string; me: string;
     colorPickerTitle: string; colorPickerReset: string; colorPickerApply: string;
+    multiplayerSettings: string; fogOfWar: string; fogOfWarDesc: string;
   };
   tabs: { economy: string; diplomacy: string; military: string; technology: string; provinces: string };
   eco: { treasury: string; gold: string; income: string; expenses: string; balance: string; agriculture: string; trade: string; total: string; army: string; management: string };
@@ -160,6 +161,8 @@ export const tr: Translations = {
     reclaimAdmin: "Yetkiyi Geri Al", playersInRoom: "Odadaki Oyuncular", adminRequired: "Oyuncu yönetimi için oda yöneticisi olmanız gerekir.",
     transferAdmin: "Yetkiyi Devret", kick: "At (Kick)", ban: "Banla", me: "(Sen)",
     colorPickerTitle: "Renk Seç", colorPickerReset: "Varsayılana sıfırla", colorPickerApply: "Uygula",
+    multiplayerSettings: "Çok Oyunculu Ayarları", fogOfWar: "Savaş Sisi",
+    fogOfWarDesc: "Açıksa, sizinle savaşmayan oyuncuların orduları haritada görünmez.",
   },
   tabs: { economy: "Ekonomi", diplomacy: "Diplomasi", military: "Askeri", technology: "Teknoloji", provinces: "Eyaletler" },
   eco: { treasury: "Hazine", gold: "Altın", income: "Gelirler (aylık)", expenses: "Giderler (aylık)", balance: "Aylık Denge", agriculture: "Tarım", trade: "Ticaret", total: "Toplam", army: "Ordu", management: "Yönetim" },
@@ -260,6 +263,8 @@ export const en: Translations = {
     reclaimAdmin: "Reclaim Admin", playersInRoom: "Players in Room", adminRequired: "You must be room admin to manage players.",
     transferAdmin: "Transfer Admin", kick: "Kick", ban: "Ban", me: "(You)",
     colorPickerTitle: "Pick Color", colorPickerReset: "Reset to default", colorPickerApply: "Apply",
+    multiplayerSettings: "Multiplayer Settings", fogOfWar: "Fog of War",
+    fogOfWarDesc: "When enabled, armies of players you are not at war with are hidden.",
   },
   tabs: { economy: "Economy", diplomacy: "Diplomacy", military: "Military", technology: "Technology", provinces: "Provinces" },
   eco: { treasury: "Treasury", gold: "Gold", income: "Income (monthly)", expenses: "Expenses (monthly)", balance: "Monthly Balance", agriculture: "Agriculture", trade: "Trade", total: "Total", army: "Army", management: "Management" },
