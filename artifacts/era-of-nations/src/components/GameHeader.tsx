@@ -57,9 +57,6 @@ interface GameHeaderProps {
   countryOverride?: CountryOverride;
   onRenameCountry?: (name: string) => void;
   onChangeFlag?: (flagId: string | null) => void;
-  fogOfWar?: boolean;
-  onFogOfWarChange?: (enabled: boolean) => void;
-  fogOfWarChangeDisabled?: boolean;
   /** Opens the military market modal */
   onOpenMarket?: () => void;
   /** Number of unread trade offers for the red inbox dot. */
@@ -114,7 +111,6 @@ export function GameHeader({
   canSave, onSave, onLoadSlot, onDeleteSlot, loadSaveList,
   playerColor, onPlayerColorChange, chat, playersConfig, canControlSpeed = true,
   countryOverride, onRenameCountry, onChangeFlag, ecoDetails, onOpenMarket, pendingTradeOffers = 0, onOpenMilitary, onOpenNaval,
-  fogOfWar, onFogOfWarChange, fogOfWarChangeDisabled,
   notifications, allCountryOverrides, onAcceptAlliance, onRejectAlliance, onAcceptAllyCall, onRejectAllyCall, onAcceptBorderPass, onRejectBorderPass, onAcceptForeignFactory, onRejectForeignFactory, onAcceptMilitaryOffer, onRejectMilitaryOffer, onOpenMilitaryMarket, onMarkNotificationsRead,
 }: GameHeaderProps) {
   const { t } = useLanguage();
@@ -275,9 +271,6 @@ export function GameHeader({
           countryFlagId={countryOverride?.flagId}
           onRenameCountry={onRenameCountry}
           onChangeFlag={onChangeFlag}
-          fogOfWar={fogOfWar}
-          onFogOfWarChange={onFogOfWarChange}
-          fogOfWarChangeDisabled={fogOfWarChangeDisabled}
         />
 
         {/* Inbox — outside the black panel, fixed below the header over the map */}

@@ -47,4 +47,4 @@
 - [River visual style](river-visual-style.md) — layered keyline plus inner blue stroke keeps major and minor rivers readable.
 - [Suez Canal visual](suez-canal-visual.md) — highlighted Port Said–Suez waterway makes the existing naval passage visible.
 - [Black Sea zone regrouping](black-sea-zone-regrouping.md) — removed the north-eastern Karadeniz 03 runtime zone and renumbered the remaining five zones 01–05.
-- [Multiplayer fog control](multiplayer-fog-control.md) — fog of war is host-authoritative, toggled in-game, and synchronized through the fast delta path.
+- [Multiplayer fog control](multiplayer-fog-control.md) — host changes fog in the lobby’s country-selection Settings tab before the match starts.

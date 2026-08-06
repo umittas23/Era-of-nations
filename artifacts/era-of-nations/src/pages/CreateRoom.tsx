@@ -3,8 +3,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { ArrowLeft, CloudFog, FolderOpen, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, FolderOpen, Sparkles, Trash2 } from "lucide-react";
 import { countryDisplayName } from "@/lib/countryNamesTr";
 import {
   createRoom,
@@ -20,7 +19,6 @@ export default function CreateRoom() {
   const [roomName, setRoomName] = useState(t.createRoom.roomNameDefault);
   const [playerName, setPlayerName] = useState(t.createRoom.playerNameDefault);
   const [password, setPassword] = useState("");
-  const [fogOfWar, setFogOfWar] = useState(false);
   const [saves, setSaves] = useState<SavedGameRow[]>([]);
   const [selectedSaveId, setSelectedSaveId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,7 +47,6 @@ export default function CreateRoom() {
         maxPlayers: 4,
         scenarioId: "modern-world",
         loadFromSave: selectedSave,
-        fogOfWar,
       });
       navigate(`/coklu/lobi/${room.id}`);
     } catch (e) {
@@ -86,23 +83,6 @@ export default function CreateRoom() {
             onChange={(e) => setPassword(e.target.value)}
             data-testid="input-room-password"
           />
-        </div>
-
-        <div className="rounded-lg border border-border bg-card/60 px-4 py-3">
-          <p className="text-xs font-serif uppercase tracking-widest text-primary mb-2">{t.createRoom.settings}</p>
-          <div className="flex items-center gap-3">
-            <CloudFog className="w-4 h-4 text-primary shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm text-foreground">{t.createRoom.fogOfWar}</p>
-              <p className="text-xs text-muted-foreground">{t.createRoom.fogOfWarDesc}</p>
-            </div>
-            <Switch
-              checked={fogOfWar}
-              onCheckedChange={setFogOfWar}
-              disabled={selectedSaveId !== null}
-              data-testid="switch-fog-of-war"
-            />
-          </div>
         </div>
 
         <div className="flex flex-col gap-2">

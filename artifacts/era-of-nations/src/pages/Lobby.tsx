@@ -16,6 +16,7 @@ import {
   selectCountry,
   setReady,
   setDifficulty,
+  setFogOfWar,
   startGame,
   leaveRoom,
   transferAdmin,
@@ -162,6 +163,11 @@ export default function Lobby() {
   const handleDifficultyChange = async (difficulty: Difficulty) => {
     if (!isAdmin || !room || room.difficulty === difficulty) return;
     await setDifficulty(roomId, playerId, difficulty);
+  };
+
+  const handleFogOfWarChange = async (fogOfWar: boolean) => {
+    if (!isAdmin || !room || room.fog_of_war === fogOfWar) return;
+    await setFogOfWar(roomId, playerId, fogOfWar);
   };
 
   const handleTransferAdmin = async (targetPlayer: RoomPlayerRow) => {
@@ -327,10 +333,16 @@ export default function Lobby() {
                   <div className="flex items-start gap-3">
                     <CloudFog className="h-4 w-4 shrink-0 text-primary" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm text-foreground">{t.createRoom.fogOfWar}</p>
-                      <p className="text-xs text-muted-foreground">{t.createRoom.fogOfWarDesc}</p>
+                      <p className="text-sm text-foreground">{t.countrySelect.fogOfWar}</p>
+                      <p className="text-xs text-muted-foreground">{t.countrySelect.fogOfWarDesc}</p>
                     </div>
-                    <Switch checked={room.fog_of_war} disabled aria-label={t.createRoom.fogOfWar} />
+                    <Switch
+                      checked={room.fog_of_war}
+                      onCheckedChange={handleFogOfWarChange}
+                      disabled={!isAdmin}
+                      aria-label={t.countrySelect.fogOfWar}
+                      data-testid="switch-lobby-fog-of-war"
+                    />
                   </div>
                   <div className="border-t border-border/60 pt-3">
                     <p className="mb-2 text-sm font-medium text-foreground">{t.countrySelect.difficulty}</p>

@@ -1074,7 +1074,6 @@ export default function MultiplayerGame() {
                 // startTransition which could delay them many frames.
                 const warsByCountry = msg.warsByCountry ?? prev.warsByCountry;
                 const atWarWith = msg.atWarWith ?? prev.atWarWith;
-                 const fogOfWar = msg.fogOfWar ?? prev.fogOfWar;
                 // Occupation timers: host always sends these (even as {} when
                 // empty) so clients clear bars the moment a timer is deleted —
                 // e.g. when the defending army arrives and instantly cancels the
@@ -1097,7 +1096,6 @@ export default function MultiplayerGame() {
                   armies: armiesForReact ?? prev.armies,
                   warsByCountry,
                   atWarWith,
-                   fogOfWar,
                   occupationTimers,
                   liberationTimers,
                   occupiedProvinces,
@@ -1282,11 +1280,6 @@ export default function MultiplayerGame() {
         // Host's own screen also reads pausedRef eagerly — see setSpeed above.
         pausedRef.current = msg.paused;
         setLivePaused(msg.paused);
-        commitState();
-      } else if (msg.type === "setFogOfWar") {
-        const requester = playersRef.current.find((p) => p.player_id === msg.playerId);
-        if (!requester?.is_admin) return;
-        current.fogOfWar = msg.fogOfWar;
         commitState();
       } else if (msg.type === "renameCountry") {
         // Only the player currently controlling that country may rename it.
@@ -2136,9 +2129,6 @@ export default function MultiplayerGame() {
         // are always correct.  Payload is tiny (few entries in typical game).
         warsByCountry: current.warsByCountry,
         atWarWith: current.atWarWith,
-         // Host-authoritative visibility setting; keep it on the fast delta
-         // path so every map updates immediately after the host toggles it.
-         fogOfWar: current.fogOfWar,
         countryRelations: sendSlow ? current.countryRelations : undefined,
         countryOverrides: sendSlow ? current.countryOverrides : undefined,
         // Occupation/liberation timers on EVERY delta (always, even when empty)
@@ -3071,12 +3061,6 @@ export default function MultiplayerGame() {
           gameChannelRef.current?.send({ type: "setSpeed", speed: s, playerId });
         }}
         canControlSpeed={isHost}
-         fogOfWar={state.fogOfWar}
-         onFogOfWarChange={(enabled) => {
-           if (!isHost) return;
-           gameChannelRef.current?.send({ type: "setFogOfWar", fogOfWar: enabled, playerId });
-         }}
-         fogOfWarChangeDisabled={!isHost}
         onExit={() => navigate("/")}
         exitLabel="Oyundan Çık"
         canSave

@@ -286,6 +286,19 @@ export function setupMultiplayerSocket(httpServer: HttpServer): SocketIOServer {
       },
     );
 
+    socket.on(
+      "room:setFogOfWar",
+      (payload: { roomId: string; playerId: string; fogOfWar: boolean }) => {
+        const room = getRoom(payload.roomId);
+        const player = room?.players.get(payload.playerId);
+        if (!room || !player || !player.isAdmin || room.status !== "lobby") return;
+        room.fogOfWar = Boolean(payload.fogOfWar);
+        room.updatedAt = Date.now();
+        setRoom(room);
+        broadcastRoom(room);
+      },
+    );
+
     socket.on("room:setColor", (payload: { roomId: string; playerId: string; color: string | null }) => {
       const room = getRoom(payload.roomId);
       const player = room?.players.get(payload.playerId);

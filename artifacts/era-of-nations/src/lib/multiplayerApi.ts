@@ -178,6 +178,10 @@ export async function setDifficulty(roomId: string, playerId: string, difficulty
   getSocket().emit("room:setDifficulty", { roomId, playerId, difficulty });
 }
 
+export async function setFogOfWar(roomId: string, playerId: string, fogOfWar: boolean): Promise<void> {
+  getSocket().emit("room:setFogOfWar", { roomId, playerId, fogOfWar });
+}
+
 /** Broadcasts the local player's chosen map colour so every other player sees it too. */
 export async function setPlayerColor(roomId: string, playerId: string, color: string | null): Promise<void> {
   getSocket().emit("room:setColor", { roomId, playerId, color });
@@ -212,7 +216,7 @@ export async function startGame(room: RoomRow, players: RoomPlayerRow[]): Promis
     for (const p of players) if (p.country_iso3) assignments[p.country_iso3] = p.player_id;
     state = createInitialState(assignments, { fogOfWar: room.fog_of_war, difficulty: room.difficulty });
   } else {
-    state = { ...state, difficulty: room.difficulty };
+    state = { ...state, difficulty: room.difficulty, fogOfWar: room.fog_of_war };
   }
   await emitWithAck<void>("room:startGame", { roomId: room.id, gameState: state, dayOffset: room.day_offset ?? 0 });
   return state;
@@ -271,8 +275,6 @@ export type GameChannelMessage =
       warsByCountry?: GameState["warsByCountry"];
       /** Sent on EVERY delta — player's own war state must be always current. */
       atWarWith?: GameState["atWarWith"];
-       /** Shared multiplayer visibility setting — sent on every delta. */
-       fogOfWar?: GameState["fogOfWar"];
       countryOverrides?: GameState["countryOverrides"];
       /**
        * Sent whenever occupation/liberation is active — gives non-host clients
@@ -316,7 +318,6 @@ export type GameChannelMessage =
   | { type: "attack"; sourceProvinceId: string; targetProvinceId: string; playerId: string }
   | { type: "setSpeed"; speed: number; playerId: string }
   | { type: "setPaused"; paused: boolean; playerId: string }
-   | { type: "setFogOfWar"; fogOfWar: boolean; playerId: string }
   | { type: "renameCountry"; iso3: string; name: string; playerId: string }
   | { type: "setCountryFlag"; iso3: string; flagId: string | null; playerId: string }
   | { type: "declareWar"; iso3: string; targetIso3: string; playerId: string }
