@@ -234,7 +234,7 @@ export function CountryGamePanel({ playerCountryIso3, state, gameDayOffset, mili
             )}
             {tab === "eyaletler" && (
               <EyaletlerTab
-                provinces={playerProvinces.slice(0, 20)}
+                provinces={playerProvinces}
                 onProvinceSelect={onProvinceSelect}
               />
             )}
@@ -753,6 +753,14 @@ function EyaletlerTab({
 }) {
   return (
     <div className="px-2 py-2 flex flex-col gap-1">
+      <div className="flex items-center justify-between px-1 pb-1">
+        <span className="text-[9px] uppercase tracking-widest text-muted-foreground">
+          Haritadaki tüm iller
+        </span>
+        <span className="text-[10px] font-mono text-amber-400">
+          {provinces.length} il
+        </span>
+      </div>
       {provinces.map((p) => (
         <button
           key={p.id}
