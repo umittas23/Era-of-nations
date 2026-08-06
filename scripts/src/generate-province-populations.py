@@ -374,6 +374,102 @@ PROVINCE_POPS = {
     'AUS-10':  575000,  # Tasmania
 }
 
+# Corrections for legacy seed rows whose numeric province IDs were mapped to
+# the wrong names in the source table.  Keep these explicit and name-reviewed:
+# an automatic density filter can remove an obvious outlier, but it cannot tell
+# whether a large city belongs to the province next to it.
+#
+# Values are approximate recent census/official estimates.  They are used as
+# relative seeds and are reconciled to the current country total below.
+PROVINCE_POP_CORRECTIONS = {
+    # Argentina — 2022 census
+    'ARG-0': 337000, 'ARG-1': 190000, 'ARG-2': 818000, 'ARG-3': 603000,
+    'ARG-4': 2010000, 'ARG-5': 726000, 'ARG-6': 17570000, 'ARG-7': 361000,
+    'ARG-8': 750000, 'ARG-9': 432000, 'ARG-10': 3980000, 'ARG-11': 429000,
+    'ARG-12': 811000, 'ARG-13': 384000, 'ARG-14': 1440000, 'ARG-15': 1060000,
+    'ARG-16': 1730000, 'ARG-17': 1140000, 'ARG-18': 606000, 'ARG-19': 1210000,
+    'ARG-20': 1430000, 'ARG-21': 3560000, 'ARG-22': 1280000, 'ARG-23': 3120000,
+
+    # Brazil — 2022 census
+    'BRA-0': 7056000, 'BRA-1': 44420000, 'BRA-2': 9050000, 'BRA-3': 830000,
+    'BRA-4': 3940000, 'BRA-5': 6780000, 'BRA-6': 8120000, 'BRA-7': 1580000,
+    'BRA-8': 1510000, 'BRA-9': 2820000, 'BRA-10': 2760000, 'BRA-11': 20540000,
+    'BRA-12': 3660000, 'BRA-13': 10880000, 'BRA-14': 11440000, 'BRA-15': 7610000,
+    'BRA-16': 8790000, 'BRA-17': 3270000, 'BRA-18': 3130000, 'BRA-19': 14140000,
+    'BRA-20': 3830000, 'BRA-21': 3970000, 'BRA-22': 16050000, 'BRA-23': 3300000,
+    'BRA-24': 2210000, 'BRA-25': 636000, 'BRA-26': 733000,
+
+    # Ethiopia — current regional boundaries are not identical to the legacy
+    # map, so these preserve the broad regional concentration without the old
+    # Oromiya/Benishangul ID swap.
+    'ETH-0': 24000000, 'ETH-1': 6000000, 'ETH-2': 2200000, 'ETH-3': 20000000,
+    'ETH-4': 500000, 'ETH-5': 44000000, 'ETH-6': 1300000, 'ETH-7': 6000000,
+    'ETH-8': 8000000, 'ETH-9': 600000, 'ETH-10': 300000,
+
+    # Pakistan — 2023 census / official estimates; FATA remains a separate
+    # game province although it was administratively merged into Khyber
+    # Pakhtunkhwa.
+    'PAK-0': 12300000, 'PAK-1': 4050000, 'PAK-2': 2360000, 'PAK-3': 1700000,
+    'PAK-4': 5000000, 'PAK-5': 127700000, 'PAK-6': 55700000, 'PAK-7': 40900000,
+
+    # Peru — 2017 census with recent scaling; Ancash was accidentally given
+    # the population of a much larger region in the previous seed block.
+    'PER-0': 1130000, 'PER-1': 1300000, 'PER-2': 2050000, 'PER-3': 245000,
+    'PER-4': 530000, 'PER-5': 1500000, 'PER-6': 1400000, 'PER-7': 170000,
+    'PER-8': 1200000, 'PER-9': 185000, 'PER-10': 380000, 'PER-11': 1200000,
+    'PER-12': 1400000, 'PER-13': 760000, 'PER-14': 2100000, 'PER-15': 270000,
+    'PER-16': 900000, 'PER-17': 500000, 'PER-18': 380000, 'PER-19': 1100000,
+    'PER-20': 620000, 'PER-21': 1100000, 'PER-22': 370000, 'PER-23': 1000000,
+    'PER-24': 1400000, 'PER-25': 1000000,
+
+    # Saudi Arabia — 2022 census
+    'SAU-0': 600000, 'SAU-1': 8600000, 'SAU-2': 5100000, 'SAU-3': 2100000,
+    'SAU-4': 1100000, 'SAU-5': 750000, 'SAU-6': 900000, 'SAU-7': 400000,
+    'SAU-8': 600000, 'SAU-9': 340000, 'SAU-10': 2000000, 'SAU-11': 1400000,
+    'SAU-12': 9000000,
+
+    # South Africa — 2022 census
+    'ZAF-0': 1360000, 'ZAF-1': 7430000, 'ZAF-2': 3800000, 'ZAF-3': 2960000,
+    'ZAF-4': 15100000, 'ZAF-5': 5000000, 'ZAF-6': 6570000, 'ZAF-7': 12400000,
+    'ZAF-8': 7230000,
+
+    # Other previously audited ID/name mismatches
+    'DEU-5': 2100000, 'DEU-10': 13400000, 'DEU-11': 3700000,
+    'IRN-7': 14000000, 'IRN-16': 1400000, 'IRN-21': 3900000,
+    'IRN-30': 3200000, 'KEN-2': 4400000, 'KEN-5': 12700000, 'KEN-6': 3300000,
+    'IRQ-7': 9000000, 'IRQ-8': 3300000, 'POL-9': 5500000,
+    'RUS-16': 900000, 'RUS-27': 1100000, 'RUS-30': 700000, 'RUS-32': 1900000,
+
+    # Mexico — 2020 census.  The old block used the state values from a
+    # different ordering (for example it put Estado de México on Durango).
+    'MEX-1': 3770000, 'MEX-2': 800000, 'MEX-3': 3150000, 'MEX-4': 3740000,
+    'MEX-5': 1830000, 'MEX-6': 3000000, 'MEX-7': 3020000, 'MEX-8': 1670000,
+    'MEX-9': 5780000, 'MEX-10': 2820000, 'MEX-11': 3530000, 'MEX-12': 1430000,
+    'MEX-13': 730000, 'MEX-14': 8350000, 'MEX-15': 4750000, 'MEX-16': 1240000,
+    'MEX-17': 930000, 'MEX-18': 4130000, 'MEX-19': 6580000, 'MEX-20': 2400000,
+    'MEX-21': 1340000, 'MEX-22': 9200000, 'MEX-23': 6170000, 'MEX-24': 3540000,
+    'MEX-25': 3080000, 'MEX-26': 16990000, 'MEX-27': 1970000, 'MEX-28': 2370000,
+    'MEX-29': 8060000, 'MEX-30': 5540000, 'MEX-31': 1860000, 'MEX-32': 2320000,
+
+    # Egypt — represented governorates only.  The source map has gaps in the
+    # legacy numbering, so this is keyed to the actual province names/IDs.
+    'EGY-1': 1500000, 'EGY-2': 4800000, 'EGY-3': 10300000, 'EGY-5': 8000000,
+    'EGY-6': 800000, 'EGY-7': 7000000, 'EGY-10': 500000, 'EGY-11': 6700000,
+    'EGY-12': 4000000, 'EGY-14': 9500000, 'EGY-15': 6300000, 'EGY-17': 3800000,
+    'EGY-18': 1700000, 'EGY-19': 5000000, 'EGY-20': 300000, 'EGY-21': 3500000,
+    'EGY-22': 5700000, 'EGY-23': 400000, 'EGY-24': 100000, 'EGY-25': 500000,
+    'EGY-26': 1400000,
+
+    # Peru's map contains separate Lima and Callao records.
+    'PER-0': 1200000, 'PER-21': 1100000, 'PER-25': 10100000,
+
+    # Russia — repair the most consequential city/oblast shifts in the legacy
+    # 86-record block; the remaining records retain the existing census seeds.
+    'RUS-14': 5600000, 'RUS-28': 8600000, 'RUS-29': 13200000,
+    'RUS-56': 3150000, 'RUS-70': 2400000, 'RUS-71': 2800000,
+    'RUS-79': 1300000, 'RUS-85': 550000,
+}
+
 # ── Algorithm ──────────────────────────────────────────────────────────────────
 # For each country:
 #   1. Collect seed values (hard-coded or area-weighted for unknowns)
@@ -394,11 +490,29 @@ for iso3, prov_ids in by_country.items():
     for pid in prov_ids:
         if pid in population_overrides:
             seeds[pid] = population_overrides[pid]
+        elif pid in PROVINCE_POP_CORRECTIONS:
+            seeds[pid] = PROVINCE_POP_CORRECTIONS[pid]
         elif pid in PROVINCE_POPS:
             seeds[pid] = PROVINCE_POPS[pid]
         else:
-            # area-weighted placeholder
-            seeds[pid] = max(1, areas.get(pid, 0))
+            # Area values are normalized fractions and are intentionally below
+            # 1 for almost every province. Do not clamp them to 1 here: doing
+            # so silently turns every unseeded country into an equal split.
+            # A sub-linear exponent avoids making a very large empty polygon
+            # absorb the whole country while retaining geographic differences.
+            seeds[pid] = max(1e-12, areas.get(pid, 0)) ** 0.65
+
+    # For countries without any reviewed province seeds, give the designated
+    # capital a modest urban concentration. This is deliberately additive, not
+    # a hard-coded percentage, so small islands and microstates remain stable.
+    if not any(pid in population_overrides or pid in PROVINCE_POP_CORRECTIONS
+               or pid in PROVINCE_POPS for pid in prov_ids):
+        capital_path = os.path.join(BASE, 'capital-provinces.json')
+        if 'capital_provinces' not in globals():
+            capital_provinces = json.load(open(capital_path, encoding='utf-8'))
+        capital_pid = capital_provinces.get(iso3)
+        if capital_pid in seeds:
+            seeds[capital_pid] += sum(seeds.values()) * 0.35
 
     seed_total = sum(seeds.values())
     if seed_total == 0:
