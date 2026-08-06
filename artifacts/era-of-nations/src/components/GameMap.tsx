@@ -2399,7 +2399,16 @@ export function GameMap({
           sz.id === "SEA_GULF_SUEZ" ||
           sz.id === "SEA_GULF_AQABA"
         ) continue;
-        const pos = snap.provinceCentroidMap.get(sz.id);
+        // Give the Red Sea label a slightly eastern geographic anchor so it
+        // sits in the open-water portion of the zone rather than crowding the
+        // African coast. Keeping this as a projection coordinate preserves
+        // its relative position while zooming.
+        const projectedRedSea = sz.id === "SEA_RED_SEA"
+          ? projection([38.2, 21] as [number, number])
+          : null;
+        const pos = projectedRedSea
+          ? { x: projectedRedSea[0], y: projectedRedSea[1] }
+          : snap.provinceCentroidMap.get(sz.id);
         if (!pos) continue;
         ctx.strokeText(sz.name.toUpperCase(), pos.x, pos.y);
         ctx.fillStyle = "#7ec8e3";
