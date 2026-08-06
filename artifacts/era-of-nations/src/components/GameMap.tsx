@@ -2377,14 +2377,14 @@ export function GameMap({
     // Drawn AFTER the ocean fill but BEFORE country fills so any coastal text
     // overflow is naturally covered by the country province paths above — no
     // expensive canvas clip or Path2D reconstruction needed.
-    if (d3K >= 8 && snap.provinceCentroidMap.size > 0) {
+    if (d3K >= 5 && snap.provinceCentroidMap.size > 0) {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       // Screen size = szFontSz * d3K = (9/√d3K) * d3K = 9√d3K
       // → grows gently with zoom (×1.7 from d3K=1.5 to d3K=10) without
       //   overwhelming country fills at high zoom levels.
       const szFontSz = 9 / Math.sqrt(d3K);
-      const szAlpha  = Math.min(1, (d3K - 8) / 0.7) * 0.82;
+      const szAlpha  = Math.min(1, (d3K - 5) / 0.7) * 0.82;
       ctx.globalAlpha = szAlpha;
       ctx.font = `italic 600 ${szFontSz}px 'Cinzel', Georgia, serif`;
       ctx.strokeStyle = "rgba(2,10,22,0.88)";
@@ -2453,10 +2453,10 @@ export function GameMap({
     }
 
     // ── İstanbul Boğazı label — drawn AFTER land fills so Turkey doesn't cover it ──
-    if (d3K >= 8 && snap.provinceCentroidMap.size > 0) {
+    if (d3K >= 5 && snap.provinceCentroidMap.size > 0) {
       const szFontSzB = 9 / Math.sqrt(d3K);
       const bosphFontSz = szFontSzB * 0.6;
-      const szAlphaB = Math.min(1, (d3K - 8) / 0.8) * 0.88;
+      const szAlphaB = Math.min(1, (d3K - 5) / 0.8) * 0.88;
       const northPt = projection([29.12, 41.22] as [number, number]);
       const southPt = projection([28.98, 40.97] as [number, number]);
       const midPt   = projection([29.07, 41.10] as [number, number]);
@@ -2484,13 +2484,13 @@ export function GameMap({
     }
 
     // ── Suez Canal label — kept on top of the Egyptian land fill ─────────
-    if (d3K >= 8) {
+    if (d3K >= 5) {
       const northPt = projection([32.34, 31.25] as [number, number]);
       const southPt = projection([32.57, 29.95] as [number, number]);
       const midPt = projection([32.52, 30.62] as [number, number]);
       if (northPt && southPt && midPt) {
         const canalFontSz = 8.5 / Math.sqrt(d3K);
-        const canalAlpha = Math.min(1, Math.max(0, (d3K - 8) / 0.7)) * 0.94;
+        const canalAlpha = Math.min(1, Math.max(0, (d3K - 5) / 0.7)) * 0.94;
         const canalAngle = Math.atan2(southPt[1] - northPt[1], southPt[0] - northPt[0]);
         ctx.save();
         ctx.globalAlpha = canalAlpha;
@@ -2512,7 +2512,7 @@ export function GameMap({
     // ── Gulf of Suez label — vertical, inside the gulf ───────────────────
     // Keep it on the eastern side of the water body so it does not compete
     // with the canal label at the land bridge above it.
-    if (d3K >= 8) {
+    if (d3K >= 5) {
       const gulfTop = projection([33.15, 30.0] as [number, number]);
       const gulfBottom = projection([33.15, 27.35] as [number, number]);
       // Anchor in geographic coordinates so the label keeps its position
@@ -2520,7 +2520,7 @@ export function GameMap({
       const gulfMid = projection([33.05, 28.7] as [number, number]);
       if (gulfTop && gulfBottom && gulfMid) {
         const gulfFontSz = 7.6 / Math.sqrt(d3K);
-        const gulfAlpha = Math.min(1, Math.max(0, (d3K - 8) / 0.7)) * 0.9;
+        const gulfAlpha = Math.min(1, Math.max(0, (d3K - 5) / 0.7)) * 0.9;
         const gulfAngle = Math.atan2(
           gulfBottom[1] - gulfTop[1],
           gulfBottom[0] - gulfTop[0],
@@ -2545,7 +2545,7 @@ export function GameMap({
     // ── Gulf of Aqaba label — vertical inside the narrow gulf ────────────
     // Anchor in geographic coordinates so the label remains aligned with the
     // gulf at every zoom level and does not drift like a screen-pixel offset.
-    if (d3K >= 8) {
+    if (d3K >= 5) {
       // The gulf runs from Aqaba/Eilat in the north toward the Strait of
       // Tiran in the south, bending slightly westward as it descends.
       const aqabaTop = projection([34.98, 29.55] as [number, number]);
@@ -2553,7 +2553,7 @@ export function GameMap({
       const aqabaMid = projection([34.68, 28.7] as [number, number]);
       if (aqabaTop && aqabaBottom && aqabaMid) {
         const aqabaFontSz = 7.2 / Math.sqrt(d3K);
-        const aqabaAlpha = Math.min(1, Math.max(0, (d3K - 8) / 0.7)) * 0.9;
+        const aqabaAlpha = Math.min(1, Math.max(0, (d3K - 5) / 0.7)) * 0.9;
         const aqabaAngle = Math.atan2(
           aqabaBottom[1] - aqabaTop[1],
           aqabaBottom[0] - aqabaTop[0],
