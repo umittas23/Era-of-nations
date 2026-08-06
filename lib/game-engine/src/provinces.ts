@@ -37,7 +37,50 @@ export interface SeaZone {
   polygon?: [number, number][];
 }
 
-export const SEA_ZONES: SeaZone[] = seaZonesData as SeaZone[];
+const RAW_SEA_ZONES = seaZonesData as SeaZone[];
+const REMOVED_BLACK_SEA_ZONE_ID = "SEA_BLACK_NE";
+const BLACK_SEA_ZONE_REMAP: Record<string, string> = {
+  [REMOVED_BLACK_SEA_ZONE_ID]: "SEA_BLACK_SE",
+};
+const BLACK_SEA_NAMES: Record<string, string> = {
+  SEA_BLACK_NW: "Karadeniz 01",
+  SEA_BLACK_N: "Karadeniz 02",
+  SEA_BLACK_SW: "Karadeniz 03",
+  SEA_BLACK_S: "Karadeniz 04",
+  SEA_BLACK_SE: "Karadeniz 05",
+};
+// Merge the removed north-eastern basin into the eastern Black Sea zone so
+// there is no unlabeled/unroutable gap after Karadeniz 03 is removed.
+const EASTERN_BLACK_SEA_MERGED_POLYGON: [number, number][] = [
+  [38, 47], [42, 47], [42, 41], [38, 41],
+  [38.8, 41.9], [37.4, 42.7], [38.9, 43.4],
+  [37.4, 45.3], [38.9, 46.1],
+];
+
+export const SEA_ZONES: SeaZone[] = RAW_SEA_ZONES
+  .filter((zone) => zone.id !== REMOVED_BLACK_SEA_ZONE_ID)
+  .map((zone) => {
+    const isMergedEasternZone = zone.id === "SEA_BLACK_SE";
+    const remappedNeighbors = isMergedEasternZone
+      ? ["SEA_BLACK_N", "SEA_BLACK_S", "SEA_AZOV"]
+      : zone.neighbors
+        .map((neighborId) => BLACK_SEA_ZONE_REMAP[neighborId] ?? neighborId)
+        .filter((neighborId, index, all) =>
+          neighborId !== zone.id && all.indexOf(neighborId) === index,
+        );
+    return {
+      ...zone,
+      ...(BLACK_SEA_NAMES[zone.id] ? { name: BLACK_SEA_NAMES[zone.id] } : {}),
+      neighbors: remappedNeighbors,
+      ...(isMergedEasternZone
+        ? {
+            center: [40, 43.4] as [number, number],
+            coastalCountries: ["TUR", "GEO", "RUS", "UKR"],
+            polygon: EASTERN_BLACK_SEA_MERGED_POLYGON,
+          }
+        : {}),
+    };
+  });
 
 /**
  * Pre-computed mapping: province ID → nearest sea zone ID.
@@ -359,10 +402,15 @@ const ISLAND_COUNTRY_SEA_ZONE_OVERRIDES: Record<string, string> = {
   WLF: "SEA_CENT_PAC_SW", WSM: "SEA_CENT_PAC_SW",
 };
 
-export const PROVINCE_SEA_ZONES: Record<string, string> = {
-  ...(provinceSeaZonesData as Record<string, string>),
-  ...PROVINCE_SEA_ZONE_OVERRIDES,
-};
+export const PROVINCE_SEA_ZONES: Record<string, string> = Object.fromEntries(
+  Object.entries({
+    ...(provinceSeaZonesData as Record<string, string>),
+    ...PROVINCE_SEA_ZONE_OVERRIDES,
+  }).map(([provinceId, seaZoneId]) => [
+    provinceId,
+    BLACK_SEA_ZONE_REMAP[seaZoneId] ?? seaZoneId,
+  ]),
+);
 
 export const SEA_ZONES_BY_ID: Map<string, SeaZone> = new Map(
   SEA_ZONES.map((sz) => [sz.id, sz]),

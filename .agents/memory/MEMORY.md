@@ -46,3 +46,4 @@
 - [Fiji map label](fiji-map-label.md) — manual compact label placement avoids the antimeridian centroid/bounds distortion.
 - [River visual style](river-visual-style.md) — layered keyline plus inner blue stroke keeps major and minor rivers readable.
 - [Suez Canal visual](suez-canal-visual.md) — highlighted Port Said–Suez waterway makes the existing naval passage visible.
+- [Black Sea zone regrouping](black-sea-zone-regrouping.md) — removed the north-eastern Karadeniz 03 runtime zone and renumbered the remaining five zones 01–05.

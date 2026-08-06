@@ -2411,12 +2411,6 @@ export function GameMap({
         const projectedGibraltar = sz.id === "SEA_GIBRALTAR"
           ? projection([-5.5, 35.82] as [number, number])
           : null;
-        // The data centre for Karadeniz 03 sits too far north-east and makes
-        // the label spill onto the Russian coast. Keep the sea-zone numbering
-        // intact, but use an open-water anchor for this label.
-        const projectedBlackSea03 = sz.id === "SEA_BLACK_NE"
-          ? projection([39.35, 45.2] as [number, number])
-          : null;
         const projectedBalear = sz.id === "SEA_MED_W_N"
           ? projection([2.0, 40.65] as [number, number])
           : null;
@@ -2427,8 +2421,6 @@ export function GameMap({
           ? { x: projectedRedSea[0], y: projectedRedSea[1] }
           : projectedGibraltar
             ? { x: projectedGibraltar[0], y: projectedGibraltar[1] }
-          : projectedBlackSea03
-            ? { x: projectedBlackSea03[0], y: projectedBlackSea03[1] }
           : projectedBalear
             ? { x: projectedBalear[0], y: projectedBalear[1] }
           : projectedLigurian
