@@ -2408,10 +2408,10 @@ export function GameMap({
           ? projection([38.2, 21] as [number, number])
           : null;
         const projectedBalear = sz.id === "SEA_MED_W_N"
-          ? projection([2.0, 40.25] as [number, number])
+          ? projection([2.0, 40.65] as [number, number])
           : null;
         const projectedLigurian = sz.id === "SEA_LIGURIAN"
-          ? projection([8.5, 42.95] as [number, number])
+          ? projection([8.5, 43.35] as [number, number])
           : null;
         const pos = projectedRedSea
           ? { x: projectedRedSea[0], y: projectedRedSea[1] }
