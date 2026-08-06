@@ -246,6 +246,17 @@ const PROTECTED_COASTAL_DISPLAY_COUNTRY_CODES = new Set([
 ]);
 
 const MICRO_AUSTRALIA_PROVINCES = new Set(["AUS-0", "AUS-1", "AUS-9"]);
+
+// Dedicated narrow-water labels are drawn over the land fill so they remain
+// visible. These nearby province names would otherwise land directly beneath
+// them at province-label zoom.
+const STRAIT_LABEL_PROVINCE_IDS = new Set([
+  "GIB-0",  // Gibraltar
+  "ESP-14", // Ceuta
+  "TUR-9",  // Istanbul
+  "ITA-37", // Reggio Calabria
+  "ITA-53", // Messina
+]);
 for (const province of PROVINCES) {
   if (
     PROTECTED_COASTAL_DISPLAY_COUNTRY_CODES.has(province.countryIso3) &&
@@ -2164,6 +2175,7 @@ export function GameMap({
         p.name &&
         !["ESB-0", "WSB-0"].includes(p.id) &&
         !MICRO_AUSTRALIA_PROVINCES.has(p.id) &&
+        !STRAIT_LABEL_PROVINCE_IDS.has(p.id) &&
         p.area * kLabelQ * kLabelQ >= PROV_MIN_AREA,
       )
       .sort((a, b) => b.area - a.area);
@@ -2408,9 +2420,6 @@ export function GameMap({
         const projectedRedSea = sz.id === "SEA_RED_SEA"
           ? projection([38.2, 21] as [number, number])
           : null;
-        const projectedGibraltar = sz.id === "SEA_GIBRALTAR"
-          ? projection([-5.5, 35.82] as [number, number])
-          : null;
         const projectedBalear = sz.id === "SEA_MED_W_N"
           ? projection([2.0, 40.65] as [number, number])
           : null;
@@ -2419,8 +2428,6 @@ export function GameMap({
           : null;
         const pos = projectedRedSea
           ? { x: projectedRedSea[0], y: projectedRedSea[1] }
-          : projectedGibraltar
-            ? { x: projectedGibraltar[0], y: projectedGibraltar[1] }
           : projectedBalear
             ? { x: projectedBalear[0], y: projectedBalear[1] }
           : projectedLigurian
