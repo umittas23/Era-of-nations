@@ -2524,7 +2524,7 @@ export function GameMap({
         );
         ctx.save();
         ctx.globalAlpha = gulfAlpha;
-        ctx.translate(gulfMid[0], gulfMid[1]);
+        ctx.translate(gulfMid[0] - 14 / d3K, gulfMid[1]);
         ctx.rotate(gulfAngle);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
