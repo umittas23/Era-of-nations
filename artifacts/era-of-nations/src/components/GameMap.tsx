@@ -2393,7 +2393,11 @@ export function GameMap({
       for (const sz of SEA_ZONES) {
         // Narrow straits/canals are drawn after country fills with their own
         // dedicated labels, so the generic sea-zone label would duplicate them.
-        if (sz.id === "SEA_BOSPHORUS" || sz.id === "SEA_SUEZ") continue;
+        if (
+          sz.id === "SEA_BOSPHORUS" ||
+          sz.id === "SEA_SUEZ" ||
+          sz.id === "SEA_GULF_SUEZ"
+        ) continue;
         const pos = snap.provinceCentroidMap.get(sz.id);
         if (!pos) continue;
         ctx.strokeText(sz.name.toUpperCase(), pos.x, pos.y);
@@ -2500,6 +2504,37 @@ export function GameMap({
         ctx.strokeText("SÜVEYŞ KANALI", 0, 0);
         ctx.fillStyle = "#b7edff";
         ctx.fillText("SÜVEYŞ KANALI", 0, 0);
+        ctx.restore();
+      }
+    }
+
+    // ── Gulf of Suez label — vertical, inside the gulf ───────────────────
+    // Keep it on the eastern side of the water body so it does not compete
+    // with the canal label at the land bridge above it.
+    if (d3K >= 2.1) {
+      const gulfTop = projection([33.15, 30.0] as [number, number]);
+      const gulfBottom = projection([33.15, 27.35] as [number, number]);
+      const gulfMid = projection([33.2, 28.7] as [number, number]);
+      if (gulfTop && gulfBottom && gulfMid) {
+        const gulfFontSz = 7.6 / Math.sqrt(d3K);
+        const gulfAlpha = Math.min(1, Math.max(0, (d3K - 2.1) / 0.65)) * 0.9;
+        const gulfAngle = Math.atan2(
+          gulfBottom[1] - gulfTop[1],
+          gulfBottom[0] - gulfTop[0],
+        );
+        ctx.save();
+        ctx.globalAlpha = gulfAlpha;
+        ctx.translate(gulfMid[0], gulfMid[1]);
+        ctx.rotate(gulfAngle);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `italic 700 ${gulfFontSz}px 'Cinzel', Georgia, serif`;
+        ctx.strokeStyle = "rgba(2, 12, 24, 0.94)";
+        ctx.lineWidth = 1.6 / d3K;
+        ctx.lineJoin = "round";
+        ctx.strokeText("SÜVEYŞ KÖRFEZİ", 0, 0);
+        ctx.fillStyle = "#a9e8fa";
+        ctx.fillText("SÜVEYŞ KÖRFEZİ", 0, 0);
         ctx.restore();
       }
     }
